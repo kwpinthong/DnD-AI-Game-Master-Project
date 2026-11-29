@@ -21,7 +21,7 @@ const ADMIN_CODE = 'ทดสอบ-ชุดสำนวน-167';
 describe('GEN-167 the eval set', () => {
   it('C1: 10-20 scenes, at least 5 NPCs, every purpose that writes Thai', () => {
     expect(STYLE_SCENES.length).toBeGreaterThanOrEqual(10);
-    // ISK-026 (pending Nok's answer): 6 narration + 6 NPC chat + 6 turn-line scenes + the 3 summaries no longer fit in 20.
+    // ISK-026: 6 narration + 6 NPC chat + 6 turn-line scenes + the 3 summaries no longer fit in 20.
     expect(STYLE_SCENES.length).toBeLessThanOrEqual(23);
     expect(new Set(STYLE_SCENES.map((s) => s.id)).size).toBe(STYLE_SCENES.length);
     expect(new Set(STYLE_SCENES.flatMap((s) => s.npcs)).size).toBeGreaterThanOrEqual(5);

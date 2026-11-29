@@ -388,6 +388,22 @@ describe('ISK-009 arrival', { timeout: 60_000 }, () => {
       for (const name of [LIN.name, DARIN.name, MEKHA.name]) expect(own).not.toContain(name);
     });
 
+    it('ISK-100_C1_prompt_exception: the segment-per-beat rule says the own arrival beat goes in arrival', () => {
+      const rule = NARRATOR_BLOCK.text.split('\n').find((l) => l.includes('at least 1 segment'))!;
+      expect(rule).toContain('arrival');
+      expect(rule).toMatch(/except/i);
+    });
+
+    it('ISK-100_C6_arrival_masked: a real name the reader does not know yet in arrival is masked, through the loop', async () => {
+      await boot(narrating(() => SAID, `${ARRIVAL_TEXT} ${MEKHA.name} ยืนอยู่`));
+      const { clients } = await table();
+      await travel(clients[0]!, FOUNTAIN);
+      await playTurn(clients, [null, 'นั่งริมน้ำพุ', 'ล้างแก้ว'], S2);
+      const own = ownNarration(clients[0]!, S1);
+      expect(own).toContain(ARRIVAL_TEXT);
+      expect(own).not.toContain(MEKHA.name);
+    });
+
     it('ISK-026 C6: a turn asks the AI as before (same calls); the narration prompt grows by at most 200 tokens', async () => {
       await boot(narrating(() => SAID));
       const { t, clients } = await table();

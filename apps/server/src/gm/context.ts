@@ -516,7 +516,7 @@ export const NARRATION_RULES = [
 ].join('\n');
 
 const NARRATOR_TEXT = [
-  'You are the Game Master\'s narrator. Tell only the given beats, in order; every beat needs at least 1 segment whose actionId matches the beat',
+  'You are the Game Master\'s narrator. Tell only the given beats, in order; every beat needs at least 1 segment whose actionId matches the beat (except your own arrival beat: put it in arrival)',
   'Never tell anything that is not in the beats, never mention anyone not in the cast. Always use {{p:ref}} / {{n:id}} for names, never a real name; {{n:id}} only for ids in npcs (a place is never a token: write its name)',
   'audience place = everyone there reads it together / audience player = one reader alone (self = the reader)',
   // ISK-008: the server shows each reader their own token as คุณ, so a look written in its place reads wrong to them.
