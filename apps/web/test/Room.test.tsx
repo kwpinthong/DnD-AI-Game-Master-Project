@@ -727,6 +727,19 @@ describe('GEN-101 history, companions, arrival line (Q-268)', () => {
     expect(await screen.findByRole('region', { name: FEED })).toBeTruthy();
   });
 
+  it('ISK103_C1_history_in_play_has_rematch_panel', async () => {
+    loggedIn(gameView(), {
+      'GET /api/game/log': () => Response.json(CONTRACT_FIXTURES.GameLogResponse[1]),
+      'GET /api/game/rating': () => Response.json(CONTRACT_FIXTURES.GameRatingResponse[1]),
+    });
+    render(<App apiBaseUrl="" />);
+    await openRoom();
+    fireEvent.click(within(topBar()).getByRole('button', { name: 'ประวัติ' }));
+    const panel = within(await screen.findByRole('region', { name: 'เล่นรอบใหม่' }));
+    expect(panel.getByRole('button', { name: 'เล่นรอบใหม่' })).toBeTruthy();
+    expect(await panel.findByText(/^พร้อมเล่นรอบใหม่ 0\/\d+$/)).toBeTruthy();
+  });
+
   const around = (npcs: { ref: string; name: string; nameRevealed: boolean }[]) => () => Response.json({ ...CONTRACT_FIXTURES.SurroundingsResponse[0], npcs });
   const mine = [{ ref: 'n-1', name: 'เด็กชายตัวผอม', nameRevealed: false, role: 'main' as const }];
   const doc = { ref: 'n-9', name: 'หมอยาจร', nameRevealed: false, role: 'secondary' as const };

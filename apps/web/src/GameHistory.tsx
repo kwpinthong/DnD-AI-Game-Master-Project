@@ -1,8 +1,9 @@
-import type { GameLogResponse, RoomEntry } from '@isekai/protocol';
+import type { GameLogResponse, Member, RoomEntry } from '@isekai/protocol';
 import { useEffect, useId, useState } from 'react';
 import { EndingReveal, EndingToc, LearningRetry, RatingSection, useRating, when as at } from './Ending.tsx';
 import { fetchGameLog } from './history-api.ts';
-import { forgetToken, loadKnownTokens } from './session.ts';
+import { RematchPanel } from './Rematch.tsx';
+import { loadKnownTokens } from './session.ts';
 import { TurnChangesList } from './play/TurnChanges.tsx';
 import { Button } from './ui/Button.tsx';
 import { FeedbackButton } from './ui/FeedbackDialog.tsx';
@@ -11,10 +12,13 @@ import { endText, gameClosedText, playText } from './ui/strings.ts';
 
 /**
  * The game list (GEN-037 C3): every game this browser joined or created, newest first, and a read-only
- * summary + log of one. A token the server refuses (expired, logged out, kicked) is dropped from the list.
+ * summary + log of one. A token the server refuses (expired, logged out, kicked) is left out of this list.
  */
 
-type Loaded = { token: string; log: GameLogResponse } | { token: string; log: 'unreachable' };
+/** ISK-024: the new round's member + token, after [เล่นรอบใหม่] / [ไปรอบล่าสุด] got its session. */
+type EnterRound = (member: Member, token: string) => void;
+
+type Loaded ={ token: string; log: GameLogResponse } | { token: string; log: 'unreachable' };
 
 function statusText(game: GameLogResponse['game']): string {
   if (game.status === 'lobby') return 'ยังไม่เริ่ม';
@@ -26,7 +30,7 @@ function statusText(game: GameLogResponse['game']): string {
 const KIND_LABEL: Record<RoomEntry['kind'], string> = { feed: 'สิ่งที่เห็น', narration: 'เฉพาะคุณ', whisper: 'กระซิบ', hit: 'เกิดกับคุณ', changes: 'ค่าที่เปลี่ยน', omen: 'ลางสังหรณ์', npc: 'NPC พูด', player: 'ผู้เล่นอื่นทำ', time: 'เวลา', news: 'ข่าวเช้า' };
 const EVENT_STATUS: Record<string, string> = { pending: 'ยังไม่ถึง', active: 'กำลังเกิด', resolved: 'จบแล้ว' };
 
-export function GameHistory({ apiBaseUrl, onClose }: { apiBaseUrl: string; onClose: () => void }) {
+export function GameHistory({ apiBaseUrl, onClose, onEnterRound }: { apiBaseUrl: string; onClose: () => void; onEnterRound?: EnterRound }) {
   const [games, setGames] = useState<Loaded[] | null>(null);
   const [open, setOpen] = useState<{ token: string; log: GameLogResponse } | null>(null);
 
@@ -35,7 +39,7 @@ export function GameHistory({ apiBaseUrl, onClose }: { apiBaseUrl: string; onClo
     const tokens = loadKnownTokens();
     Promise.all(tokens.map(async (token) => ({ token, log: await fetchGameLog(apiBaseUrl, token) }))).then((results) => {
       if (cancelled) return;
-      for (const r of results) if (r.log === null) forgetToken(r.token);
+      // ISK-022: a refused token stays kept: เกมของฉัน asks for its PIN.
       setGames(results.filter((r): r is Loaded => r.log !== null));
     });
     return () => {
@@ -43,7 +47,7 @@ export function GameHistory({ apiBaseUrl, onClose }: { apiBaseUrl: string; onClo
     };
   }, [apiBaseUrl]);
 
-  if (open) return <GameLog log={open.log} apiBaseUrl={apiBaseUrl} token={open.token} onBack={() => setOpen(null)} />;
+  if (open) return <GameLog log={open.log} apiBaseUrl={apiBaseUrl} token={open.token} onBack={() => setOpen(null)} {...(onEnterRound ? { onEnterRound } : {})} />;
 
   return (
     <section aria-label="รายการเกม">
@@ -116,11 +120,14 @@ function FullLog({ log }: { log: GameLogResponse }) {
  * everyone's fate and secrets (GEN-059), the game score + 👍 (GEN-078 contract), then the full log.
  * `apiBaseUrl` + `token` are the session of that game; without them the rating part cannot load.
  */
-export function GameLog({ log, onBack, apiBaseUrl, token }: { log: GameLogResponse; onBack: () => void; apiBaseUrl?: string; token?: string }) {
+export function GameLog({ log, onBack, apiBaseUrl, token, onEnterRound }: { log: GameLogResponse; onBack: () => void; apiBaseUrl?: string; token?: string; onEnterRound?: EnterRound }) {
   const ended = log.game.status === 'ended' && log.reveal !== null;
   const rating = useRating(apiBaseUrl, token, ended);
   const id = useId();
+  /** ISK-024: the round before, opened from its link (by its kept token). */
+  const [before, setBefore] = useState<string | null>(null);
   const ids = { ending: `${id}ending`, fates: `${id}fates`, secrets: `${id}secrets`, rating: `${id}rating` };
+  if (before && apiBaseUrl !== undefined) return <GameSummaryPage apiBaseUrl={apiBaseUrl} token={before} onBack={() => setBefore(null)} {...(onEnterRound ? { onEnterRound } : {})} />;
   return (
     <section aria-label={`สรุปเกม ${log.game.name}`} className="end">
       {/* ISK-011: the report goes with the session of this game, so only a page that has one shows the button. */}
@@ -132,6 +139,7 @@ export function GameLog({ log, onBack, apiBaseUrl, token }: { log: GameLogRespon
           {log.game.status === 'ended' && log.game.at ? ` · หยุดที่ ${at(log.game.at)}` : ''}
         </p>
       </header>
+      {ended && apiBaseUrl !== undefined && token && onEnterRound && <RematchPanel apiBaseUrl={apiBaseUrl} token={token} onEnterRound={onEnterRound} onOpenRound={setBefore} />}
       {ended && (
         <EndingToc
           parts={[
@@ -173,7 +181,7 @@ export function GameLog({ log, onBack, apiBaseUrl, token }: { log: GameLogRespon
 }
 
 /** The end page of the game a session belongs to, loaded by itself (the gallery; GEN-103 can open it from the play room). */
-export function GameSummaryPage({ apiBaseUrl, token, onBack }: { apiBaseUrl: string; token: string; onBack: () => void }) {
+export function GameSummaryPage({ apiBaseUrl, token, onBack, onEnterRound }: { apiBaseUrl: string; token: string; onBack: () => void; onEnterRound?: EnterRound }) {
   const [log, setLog] = useState<GameLogResponse | 'failed' | null>(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -186,5 +194,5 @@ export function GameSummaryPage({ apiBaseUrl, token, onBack }: { apiBaseUrl: str
   }, [apiBaseUrl, token, attempt]);
   if (log === null) return <Skeleton lines={4} />;
   if (log === 'failed') return <ErrorState message="โหลดสรุปเกมไม่ได้" onRetry={() => setAttempt((n) => n + 1)} />;
-  return <GameLog log={log} apiBaseUrl={apiBaseUrl} token={token} onBack={onBack} />;
+  return <GameLog log={log} apiBaseUrl={apiBaseUrl} token={token} onBack={onBack} {...(onEnterRound ? { onEnterRound } : {})} />;
 }

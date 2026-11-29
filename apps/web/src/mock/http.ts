@@ -11,6 +11,8 @@ export interface MockRequest {
   method: string;
   path: string;
   body?: unknown;
+  /** The bearer token sent, for the scenario's `byToken` answers (ISK-022). */
+  token?: string;
 }
 
 const ROUTES = CONTRACT.filter((c): c is HttpItem => c.kind === 'http').map((item) => ({
@@ -38,7 +40,6 @@ const REPORTS = [
 /** Defaults for every scenario: the game has started (so the app goes on to the play room). */
 const DEFAULTS: Readonly<Record<string, MockReply>> = {
   'GET /api/game': ok(CONTRACT_FIXTURES.GameView[1]),
-  'POST /api/game/start': ok(CONTRACT_FIXTURES.GameView[1]),
   // GEN-091: a delete answers with what is left, so the library visibly loses the entry / the game.
   'DELETE /api/admin/learning/:id': ok({ entries: LIBRARY.entries.slice(1), counts: { ...LIBRARY.counts, [LIBRARY.entries[0]!.type]: 0 } }),
   'DELETE /api/admin/learning/games/:gameId': ok(CONTRACT_FIXTURES.LearningLibraryResponse[1]),
@@ -80,6 +81,16 @@ function closeGameReply(scenario: MockScenario, request: MockRequest): MockReply
   return ok({ ...game, phase: 'ended', endedReason: 'closed' });
 }
 
+const KICK = 'POST /api/admin/games/:id/members/:memberId/kick';
+
+/** ISK-020: a kick answers with the scenario's members (or the default fixture) where that member is now kicked. */
+function kickReply(scenario: MockScenario, request: MockRequest): MockReply {
+  const shown = scenario.http['GET /api/admin/games/:id/members'];
+  const list = (shown && 'status' in shown && shown.status === 200 ? shown.body : CONTRACT_FIXTURES.AdminMembersResponse[0]) as (typeof CONTRACT_FIXTURES.AdminMembersResponse)[number];
+  const id = decodeURIComponent(request.path.split('/').at(-2)!);
+  return ok({ members: list.members.map((m) => (m.id === id ? { ...m, kickedAt: new Date().toISOString() } : m)) });
+}
+
 function invalidInput(issues: readonly { path: readonly PropertyKey[]; message: string }[]): MockReply {
   const fields: Record<string, string> = {};
   for (const issue of issues) {
@@ -98,7 +109,8 @@ export function mockHttp(scenario: MockScenario, request: MockRequest, elapsedMs
   // Not in the contract: the screens must not call it, so it fails the way an unreachable server does.
   if (!route) return { fail: 'network' };
   const due = (scenario.httpScript?.[routeKey(route)] ?? []).filter((step) => step.afterMs <= elapsedMs).at(-1);
-  const reply = due?.reply ?? scenario.http[routeKey(route)] ?? DEFAULTS[routeKey(route)];
+  const byToken = request.token === undefined ? undefined : scenario.byToken?.[request.token]?.[routeKey(route)];
+  const reply = due?.reply ?? byToken ?? scenario.http[routeKey(route)] ?? DEFAULTS[routeKey(route)];
   if (reply && !('status' in reply)) return reply;
   if (route.request) {
     const parsed = CONTRACT_SCHEMAS[route.request].safeParse(request.body);
@@ -107,6 +119,7 @@ export function mockHttp(scenario: MockScenario, request: MockRequest, elapsedMs
   if (reply) return reply;
   if (routeKey(route) === RULING_VOTE) return rulingVoteReply(scenario, request);
   if (routeKey(route) === CLOSE_GAME) return closeGameReply(scenario, request);
+  if (routeKey(route) === KICK) return kickReply(scenario, request);
   if (routeKey(route) === FEEDBACK_STATUS) return feedbackStatusReply(request);
   if (route.response === null) return { status: 204, body: null };
   return ok(CONTRACT_FIXTURES[route.response][0]);

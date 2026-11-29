@@ -1,5 +1,7 @@
-import { GameView, OriginResponse, isVotableEntry, RoomEntry, RoomState, SurroundingsResponse, type CharacterView } from '@isekai/protocol';
+import { defaultScenario, GameView, OriginResponse, isVotableEntry, RoomEntry, RoomState, SurroundingsResponse, type CharacterView, type LobbyReadyEvent, type LobbyStartBlockedEvent } from '@isekai/protocol';
 import { CONTRACT_FIXTURES as F, CONTRACT_SCREENS, type ScreenId } from '@isekai/protocol/contract';
+import type { CreateDraft } from '../CreateGameForm.tsx';
+import type { KnownSession } from '../session.ts';
 
 /**
  * isekai-mock-layer (GEN-100): the states the web can be put in without a server, all built from the GEN-099
@@ -39,7 +41,15 @@ export interface MockScenario {
     state: RoomState;
     entries: readonly RoomEntry[];
     script: readonly MockStep[];
+    /** ISK-019: what a lobby socket (`hello` + `lobby: true`) hears right after its hello. */
+    lobby?: readonly (LobbyReadyEvent | LobbyStartBlockedEvent)[];
   };
+  /** ISK-019: the create form's half-filled state (the gallery's `create-game` frame). */
+  createDraft?: CreateDraft;
+  /** ISK-022: answers for one bearer token, over `http` (each row of เกมของฉัน is its own session). */
+  byToken?: Readonly<Record<string, Readonly<Record<string, MockReply>>>>;
+  /** ISK-022: the rows of เกมของฉัน (boot.tsx stores them; the gallery's home frame lists them). */
+  myGames?: readonly KnownSession[];
 }
 
 const ok = (body: unknown): MockReply => ({ status: 200, body });
@@ -100,6 +110,26 @@ const noCharacterGame: GameView = {
   ...LOBBY_GAME,
   members: LOBBY_GAME.members.map((m) => (m.id === ME ? { ...m, hasCharacter: false } : m)),
   startBlockers: ['ยังไม่สร้างตัวละคร: นก, ต้น'],
+};
+
+// --- ISK-024: GET /api/game of an ended round: who pressed เล่นรอบใหม่, which round this is ---
+const rematchGame = ({ ready = [], round }: { ready?: string[]; round?: NonNullable<GameView['round']> }): GameView => ({
+  ...STARTED_GAME,
+  members: STARTED_GAME.members.map((m) => ({ ...m, rematchReady: ready.includes(m.id) })),
+  round: round ?? { roundNo: 1, previousGameId: null, latestGameId: null },
+});
+
+// --- ISK-019: the lobby with no host ---
+const readyAs = (game: GameView, ready: Record<string, boolean>): GameView => ({ ...game, members: game.members.map((m) => ({ ...m, ready: ready[m.id] ?? m.ready })) });
+const aloneGame: GameView = { ...LOBBY_GAME, members: [{ ...LOBBY_GAME.members[0]!, ready: false }], players: { ...LOBBY_GAME.players, count: 1 }, startBlockers: ['ขาดผู้เล่นอีก 1 คน (Online ต้องมีผู้เล่นอย่างน้อย 2 คน)'] };
+const waitingGame = readyAs(LOBBY_GAME, { [ME]: false, 'm-bell': true });
+const LOBBY_GAME_TWO_READY = readyAs(LOBBY_GAME, { 'm-bell': true });
+const allReadyGame: GameView = { ...readyAs(LOBBY_GAME, Object.fromEntries(LOBBY_GAME.members.map((m) => [m.id, true]))), startBlockers: [] };
+const singleGame: GameView = { ...aloneGame, mode: 'single', players: { count: 1, min: 1, max: 1 }, startBlockers: [] };
+const START_BLOCKED = F.LobbyStartBlockedEvent[0]!.reason;
+const FILLED_DRAFT: CreateDraft = {
+  values: { createCode: 'ลับเฉพาะ', gameName: 'เมืองก่อนอุกกาบาต', mode: 'online', humanGm: true, npcDialogue: 'high', tone: 'C', name: 'ต้น', pin: '1234' },
+  scenario: { ...defaultScenario(), timeline: defaultScenario().timeline.map((e, i) => (i === 0 ? { ...e, title: 'คาราวานมาถึงก่อนรุ่งสาง' } : e)) },
 };
 
 // --- GEN-090: the pages before the game starts ---
@@ -190,6 +220,10 @@ const ADMIN_GAMES = {
     { ...ADMIN_ROW, id: 'g-closed', name: 'ทดลองระบบ', phase: 'ended', endedReason: 'closed', day: 2, period: 'SOLARION', aiUsd: 0.1 },
   ],
 };
+/** ISK-020: a GM, a player with a character, a kicked one and one ready (every state of the player panel). */
+const ADMIN_MEMBERS = {
+  members: [...F.AdminMembersResponse[0]!.members, { id: 'm-3', name: 'ลิน', role: 'player' as const, hasCharacter: true, ready: true, kickedAt: null }],
+};
 /** ISK-099: two players' memory: one with topics (a token the names read, a script as text), one with none yet. */
 const MEMORY = {
   ...F.AdminPlayerMemory[0]!,
@@ -210,7 +244,7 @@ const MEMORY_SET = {
   set: { name: 'Player_Memory', file: 'player-memory.json', records: 1, updatedAt: '2026-11-22T12:00:00.000Z', canUndo: false },
   value: { maxChars: 10_000, maxTopics: 6, promptTokens: 2_500 },
 };
-const CLOSED_LOG =F.GameLogResponse.find((l) => l.game.closedEarly)!;
+const CLOSED_LOG = F.GameLogResponse.find((l) => l.game.closedEarly)!;
 
 // --- ISK-016: joining a game that already started ---
 /** A newcomer of a started game on day 4: their character is saved, the loot kept, not spawned yet. */
@@ -240,6 +274,55 @@ const ARRIVAL_PEOPLE = (() => {
   return { 'GET /api/game/surroundings': ok({ ...base, people: [...base.people, newcomer] }) };
 })();
 
+// --- ISK-022: เกมของฉัน, one row per kept session, each answered by its own token (`byToken`) ---
+const PLAYING_LOG = F.GameLogResponse[0]!;
+const row = (key: string, gameName: string, hoursAgo: number): KnownSession => ({
+  token: `mg-${key}`,
+  gameId: `g-${key}`,
+  gameName,
+  inviteCode: 'K7Q2MX',
+  playerName: 'นก',
+  lastSeen: new Date(Date.UTC(2026, 10, 27, 12 - hoursAgo)).toISOString(),
+});
+/** Every row state of the home page's เกมของฉัน, newest first (as stored). */
+export const MY_GAMES = {
+  playing: row('playing', 'เมืองก่อนอุกกาบาต', 1),
+  lobby: row('lobby', 'ห้องรอวันหยุด', 2),
+  setup: row('setup', 'ตั้งตัวละครกันอยู่', 3),
+  ended: row('ended', 'คืนจันทราโลหิต', 4),
+  closed: row('closed', 'ทดลองระบบ', 5),
+  expired: row('expired', 'เกมเมื่อเดือนก่อน', 6),
+  kicked: row('kicked', 'ห้องที่โดนเชิญออก', 7),
+  gone: row('gone', 'เกมที่ถูกลบ', 8),
+  offline: row('offline', 'เกมที่เน็ตหลุด', 9),
+} as const;
+const asGame = (r: KnownSession, game: GameView): GameView => ({ ...game, id: r.gameId!, name: r.gameName! });
+const SESSION_EXPIRED: MockReply = { status: 401, body: { code: 'session_expired', message: 'session หมดอายุ เข้าเกมใหม่ด้วยชื่อและ PIN เดิม' } };
+const MY_GAME_REPLIES: Readonly<Record<string, Readonly<Record<string, MockReply>>>> = {
+  [MY_GAMES.playing.token]: {
+    'GET /api/game': ok(asGame(MY_GAMES.playing, STARTED_GAME)),
+    'GET /api/game/log': ok({ ...PLAYING_LOG, game: { ...PLAYING_LOG.game, id: MY_GAMES.playing.gameId, at: { day: 3, phase: 'SOLARION', turn: 1 } } }),
+  },
+  [MY_GAMES.lobby.token]: { 'GET /api/game': ok(asGame(MY_GAMES.lobby, LOBBY_GAME)) },
+  [MY_GAMES.setup.token]: {
+    'GET /api/game': ok({ ...asGame(MY_GAMES.setup, STARTED_GAME), members: STARTED_GAME.members.map((m) => (m.id === ME ? { ...m, hasCharacter: false } : m)) }),
+    'GET /api/game/character': ok({ character: null }),
+  },
+  [MY_GAMES.ended.token]: { 'GET /api/game': ok(asGame(MY_GAMES.ended, STARTED_GAME)), 'GET /api/game/log': ok(ENDED_LOG), 'GET /api/game/rating': ok(F.GameRatingResponse[1]) },
+  [MY_GAMES.closed.token]: {
+    'GET /api/game': ok({ ...asGame(MY_GAMES.closed, STARTED_GAME), closed: { reason: 'ทดสอบระบบ', hasSummary: true } }),
+    'GET /api/game/log': ok(CLOSED_LOG),
+    'GET /api/game/rating': ok(F.GameRatingResponse[1]),
+  },
+  [MY_GAMES.expired.token]: { 'GET /api/game': SESSION_EXPIRED },
+  [MY_GAMES.kicked.token]: { 'GET /api/game': { status: 403, body: { code: 'kicked', message: 'ชื่อนี้ถูกเชิญออกจากเกมแล้ว เข้าเกมนี้อีกไม่ได้' } } },
+  [MY_GAMES.gone.token]: { 'GET /api/game': { status: 404, body: { code: 'game_not_found', message: 'ไม่พบเกมนี้' } } },
+  [MY_GAMES.offline.token]: { 'GET /api/game': { fail: 'network' } },
+  // the expired row after a right PIN (`my-games-expired`): the same game, a new token
+  'mg-renewed': { 'GET /api/game': ok(asGame(MY_GAMES.expired, STARTED_GAME)), 'GET /api/game/log': ok(PLAYING_LOG) },
+};
+const RENEWED_JOIN = ok({ token: 'mg-renewed', expiresAt: '2026-12-27T12:00:00.000Z', created: false, member: { id: ME, gameId: MY_GAMES.expired.gameId, name: 'นก' } });
+
 const ALL_SCREENS =CONTRACT_SCREENS.map((s) => s.id);
 const room = (state: RoomState, script: readonly MockStep[] = [], entries: readonly RoomEntry[] = START_ENTRIES) => ({ state, entries, script });
 
@@ -265,11 +348,69 @@ export const SCENARIOS: readonly MockScenario[] = [
   {
     id: 'lobby',
     title: 'ห้องรอ ก่อนเริ่ม',
-    note: 'เจ้าของเกม ยังมีคนไม่สร้างตัวละคร',
+    note: 'เรากด [พร้อม] แล้ว (1/3) ยังมีคนไม่สร้างตัวละคร',
     session: 'player',
     screens: ['home', 'lobby'],
     http: { 'GET /api/game': ok(LOBBY_GAME), 'GET /api/game/character': ok(DRAFT_CHARACTER) },
     room: room(BASE_ROOM),
+  },
+  // ISK-019: the lobby with no host, one frame per state.
+  {
+    id: 'lobby-alone',
+    title: 'ห้องรอ ยังมีผู้เล่นคนเดียว',
+    note: 'Online ต้องมีผู้เล่นอย่างน้อย 2 คน: รอผู้เล่นอีกอย่างน้อย 1 คน',
+    session: 'player',
+    screens: ['lobby'],
+    http: { 'GET /api/game': ok(aloneGame), 'POST /api/game/ready': ok(aloneGame) },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'lobby-waiting',
+    title: 'ห้องรอ รอทุกคนพร้อม',
+    note: 'เรายังไม่กด [พร้อม]; อีกคนพร้อมแล้ว (1/3) กดแล้วได้ (2/3)',
+    session: 'player',
+    screens: ['lobby'],
+    http: { 'GET /api/game': ok(waitingGame), 'POST /api/game/ready': ok(LOBBY_GAME_TWO_READY) },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'lobby-start-blocked',
+    title: 'ทุกคนพร้อมแต่ AI GM ยังไม่พร้อม',
+    note: 'lobby_start_blocked: แถบเหตุผล + [ลองเริ่มอีกครั้ง] (ตอบ 503)',
+    session: 'player',
+    screens: ['lobby'],
+    http: { 'GET /api/game': ok(allReadyGame), 'POST /api/game/ready': { status: 503, body: { code: 'ai_not_ready', message: START_BLOCKED } } },
+    room: { ...room(BASE_ROOM), lobby: [{ type: 'lobby_start_blocked', reason: START_BLOCKED }] },
+  },
+  {
+    id: 'lobby-single',
+    title: 'ห้องรอ เล่นคนเดียว',
+    note: 'กดพร้อมเพื่อเริ่มเกม',
+    session: 'player',
+    screens: ['lobby'],
+    http: { 'GET /api/game': ok(singleGame), 'POST /api/game/ready': ok(singleGame) },
+    room: room(BASE_ROOM),
+  },
+  // ISK-019: the create form filled from a draft; `create-error` refuses the memory (409, Q-400) when you press สร้าง.
+  {
+    id: 'create-filled',
+    title: 'สร้างเกม กรอกแล้ว',
+    note: 'ฟอร์มที่กรอกครบ GM คน + scenario แก้แล้ว',
+    session: 'guest',
+    screens: ['create-game'],
+    http: {},
+    room: room(BASE_ROOM),
+    createDraft: FILLED_DRAFT,
+  },
+  {
+    id: 'create-error',
+    title: 'สร้างเกมไม่สำเร็จ',
+    note: 'กด [สร้างเกมและรับโค้ด]: 409 ความทรงจำใช้ไม่ได้ ข้อความ error ค่าที่กรอกยังอยู่',
+    session: 'guest',
+    screens: ['create-game'],
+    http: { 'POST /api/games': { status: 409, body: { code: 'not_allowed', message: 'เลือกเกมนี้เป็นความทรงจำไม่ได้' } } },
+    room: room(BASE_ROOM),
+    createDraft: FILLED_DRAFT,
   },
   {
     id: 'no-character',
@@ -352,7 +493,7 @@ export const SCENARIOS: readonly MockScenario[] = [
   {
     id: 'start-while-creating',
     title: 'เกมเริ่มระหว่างสร้างตัวละคร',
-    note: 'เจ้าของกดเริ่มเกมตอนหน้าสร้างตัวละครยังเปิดอยู่: พาไปหน้าเล่น แก้ไม่ได้แล้ว',
+    note: 'ทุกคนพร้อมแล้วเกมเริ่มเองตอนหน้าสร้างตัวละครยังเปิดอยู่: พาไปหน้าเล่น แก้ไม่ได้แล้ว',
     session: 'player',
     screens: ['lobby'],
     http: { 'GET /api/game': ok({ ...LOBBY_GAME, startBlockers: [] }), 'GET /api/game/character': ok(DRAFT_CHARACTER), 'GET /api/game/character/loot': ok(LOOT_KEPT), ...DRAFT_SAVES },
@@ -579,7 +720,7 @@ export const SCENARIOS: readonly MockScenario[] = [
   {
     id: 'ended-learning-failed',
     title: 'จบเกม สกัดความรู้ไม่สำเร็จ',
-    note: 'Q-363: เจ้าของเกมเห็น "สกัดไม่สำเร็จ" พร้อมปุ่มลองใหม่ (คนอื่นได้ 403 ไม่เห็นกล่องนี้)',
+    note: 'Q-363: ผู้สร้างเกมเห็น "สกัดไม่สำเร็จ" พร้อมปุ่มลองใหม่ (คนอื่นได้ 403 ไม่เห็นกล่องนี้)',
     session: 'player',
     screens: ['ending'],
     http: { 'GET /api/game/log': ok(F.GameLogResponse[1]), 'GET /api/game/learning': ok(F.GameLearningResponse[1]) },
@@ -661,6 +802,54 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: { 'GET /api/admin/games': ok(ADMIN_GAMES), 'POST /api/admin/games/:id/close': { pending: true } },
     room: room(BASE_ROOM),
   },
+  // ISK-020 C1-C6: a game's players, the kick and a new invite code (press a game's name)
+  {
+    id: 'admin-members',
+    title: 'ผู้เล่นในเกม',
+    note: 'กดชื่อเกม: GM / มีตัวละคร / พร้อม / ถูกเตะแล้ว; [เตะ] แล้วแถวเป็น ถูกเตะแล้ว; [ออกรหัสเชิญใหม่] แสดงรหัสครั้งเดียว; เกมที่จบแล้วไม่มีทั้งสองปุ่ม',
+    session: 'guest',
+    screens: ['admin-games'],
+    http: { 'GET /api/admin/games': ok(ADMIN_GAMES), 'GET /api/admin/games/:id/members': ok(ADMIN_MEMBERS) },
+    room: room(BASE_ROOM),
+  },
+  { id: 'admin-members-loading', title: 'ผู้เล่นกำลังโหลด', note: 'กดชื่อเกม: คำตอบไม่มาเลย', session: 'guest', screens: ['admin-games'], http: { 'GET /api/admin/games': ok(ADMIN_GAMES), 'GET /api/admin/games/:id/members': { pending: true } }, room: room(BASE_ROOM) },
+  { id: 'admin-members-error', title: 'ผู้เล่นโหลดไม่ได้', note: 'กดชื่อเกม: ติดต่อ server ไม่ได้ มีปุ่มลองใหม่', session: 'guest', screens: ['admin-games'], http: { 'GET /api/admin/games': ok(ADMIN_GAMES), 'GET /api/admin/games/:id/members': { fail: 'network' } }, room: room(BASE_ROOM) },
+  { id: 'admin-members-empty', title: 'เกมยังไม่มีผู้เล่น', note: 'กดชื่อเกม: รายชื่อว่าง', session: 'guest', screens: ['admin-games'], http: { 'GET /api/admin/games': ok(ADMIN_GAMES), 'GET /api/admin/games/:id/members': ok(F.AdminMembersResponse[1]) }, room: room(BASE_ROOM) },
+  {
+    id: 'admin-kick-error',
+    title: 'เตะไม่สำเร็จ',
+    note: 'กดชื่อเกม → [เตะ] → ยืนยัน: server ตอบ 409 already_kicked ข้อความอยู่ในกล่อง แถวไม่เปลี่ยน',
+    session: 'guest',
+    screens: ['admin-games'],
+    http: {
+      'GET /api/admin/games': ok(ADMIN_GAMES),
+      'GET /api/admin/games/:id/members': ok(ADMIN_MEMBERS),
+      'POST /api/admin/games/:id/members/:memberId/kick': { status: 409, body: { code: 'already_kicked', message: 'ผู้เล่นคนนี้ถูกเชิญออกไปแล้ว' } },
+    },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'admin-invite-error',
+    title: 'ออกรหัสใหม่ไม่สำเร็จ',
+    note: 'กดชื่อเกม → [ออกรหัสเชิญใหม่] → ยืนยัน: server ตอบ 409 already_ended ข้อความอยู่ในกล่อง',
+    session: 'guest',
+    screens: ['admin-games'],
+    http: {
+      'GET /api/admin/games': ok(ADMIN_GAMES),
+      'GET /api/admin/games/:id/members': ok(ADMIN_MEMBERS),
+      'POST /api/admin/games/:id/invite-code': { status: 409, body: { code: 'already_ended', message: 'เกมนี้จบหรือถูกปิดไปแล้ว' } },
+    },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'admin-members-unauthorized',
+    title: 'admin token หมดอายุ',
+    note: 'กดชื่อเกม: server ตอบ 401 กลับไปหน้าใส่รหัส admin',
+    session: 'guest',
+    screens: ['admin-games'],
+    http: { 'GET /api/admin/games': ok(ADMIN_GAMES), 'GET /api/admin/games/:id/members': { status: 401, body: { code: 'unauthorized', message: 'หน้านี้สำหรับเจ้าของ server เท่านั้น เข้าด้วย admin code ก่อน' } } },
+    room: room(BASE_ROOM),
+  },
   // ISK-099: what the AI remembers of each player (click [ดูความจำผู้เล่น] on a game), and the ceilings in the game data editor
   ...[
     ['admin-memory', 'ความจำผู้เล่น (2 คน)', 'กด [ดูความจำผู้เล่น] ที่เกมไหนก็ได้: ผู้เล่นคนแรกมีหัวข้อ (กดหัวข้อดูข้อความเต็ม; ชื่อ NPC แทน token; <script> เป็นตัวอักษร) คนที่สองยังไม่มีความจำ', ok(MEMORY)],
@@ -738,6 +927,107 @@ export const SCENARIOS: readonly MockScenario[] = [
     screens: ['ending', 'home'],
     http: { 'GET /api/game/log': ok(CLOSED_LOG), 'GET /api/game/rating': ok(F.GameRatingResponse[1]) },
     room: room(endedRoom),
+  },
+  // ISK-024: เล่นรอบใหม่ on the end page (GET /api/game of the ended round: marks, round number, latest round)
+  {
+    id: 'ended-rematch',
+    title: 'จบเกม พร้อมเล่นรอบใหม่ 2/3',
+    note: 'ISK-024: ปุ่ม [เล่นรอบใหม่] / [ยกเลิก] (aria-pressed), "พร้อมเล่นรอบใหม่ x/y" และรายชื่อเครื่องหมายพร้อม (ตามรอบที่ server ส่งหลัง reload)',
+    session: 'player',
+    screens: ['ending'],
+    http: { 'GET /api/game/log': ok(F.GameLogResponse[1]), 'GET /api/game': ok(rematchGame({ ready: [ME, 'm-bell'] })), 'GET /api/game/rating': ok(F.GameRatingResponse[1]) },
+    room: room(endedRoom),
+  },
+  {
+    id: 'ended-rematch-round2',
+    title: 'จบเกม รอบที่ 2',
+    note: 'ISK-024: "รอบที่ 2" และปุ่มดูรอบที่ 1 (เมื่อเครื่องนี้ยังเก็บ token ของรอบ 1)',
+    session: 'player',
+    screens: ['ending'],
+    http: { 'GET /api/game/log': ok(F.GameLogResponse[1]), 'GET /api/game': ok(rematchGame({ round: { roundNo: 2, previousGameId: 'g-round-1', latestGameId: null } })), 'GET /api/game/rating': ok(F.GameRatingResponse[1]) },
+    room: room(endedRoom),
+  },
+  {
+    id: 'ended-old-round',
+    title: 'จบเกม รอบเก่า มีรอบใหม่แล้ว',
+    note: 'ISK-024: ไม่มีปุ่มเล่นรอบใหม่ มีแค่ [ไปรอบล่าสุด] (กดแล้วขอ token รอบล่าสุด)',
+    session: 'player',
+    screens: ['ending'],
+    http: { 'GET /api/game/log': ok(F.GameLogResponse[1]), 'GET /api/game': ok(rematchGame({ round: { roundNo: 1, previousGameId: null, latestGameId: 'g-round-2' } })), 'GET /api/game/rating': ok(F.GameRatingResponse[1]) },
+    room: room(endedRoom),
+  },
+  {
+    id: 'ended-rematch-ai-down',
+    title: 'จบเกม กดเล่นรอบใหม่ AI ไม่พร้อม',
+    note: 'ISK-024: กดแล้ว 503 → แถบเหตุผล AI GM ไม่พร้อม ปุ่มกลับมากดได้',
+    session: 'player',
+    screens: ['ending'],
+    http: {
+      'GET /api/game/log': ok(F.GameLogResponse[1]),
+      'GET /api/game': ok(rematchGame({})),
+      'GET /api/game/rating': ok(F.GameRatingResponse[1]),
+      'POST /api/game/rematch-ready': { status: 503, body: { code: 'ai_not_ready', message: START_BLOCKED } },
+    },
+    room: room(endedRoom),
+  },
+  {
+    id: 'ended-rematch-failed',
+    title: 'จบเกม เข้ารอบใหม่ไม่สำเร็จ',
+    note: 'ISK-024: กด [ไปรอบล่าสุด] แล้วขอ token ล้ม → ข้อความ + [ลองอีกครั้ง]',
+    session: 'player',
+    screens: ['ending'],
+    http: {
+      'GET /api/game/log': ok(F.GameLogResponse[1]),
+      'GET /api/game': ok(rematchGame({ round: { roundNo: 1, previousGameId: null, latestGameId: 'g-round-2' } })),
+      'GET /api/game/rating': ok(F.GameRatingResponse[1]),
+      'POST /api/game/rematch/session': { status: 404, body: { code: 'member_not_found', message: 'ไม่พบชื่อของคุณในรอบล่าสุดของห้องนี้' } },
+    },
+    room: room(endedRoom),
+  },
+  // ISK-022: เกมของฉัน on the home page (`/?scenario=my-games` stores the rows; the gallery lists them)
+  {
+    id: 'my-games',
+    title: 'เกมของฉัน หลายเกม',
+    note: 'ทุกสถานะ: รอเริ่ม / กำลังเตรียมตัว / กำลังเล่น วันที่ 3 / จบแล้ว / ปิดโดยผู้ดูแล / session หมดอายุ / ถูกเชิญออก / หาเกมไม่พบ / เน็ตหลุด',
+    session: 'guest',
+    screens: ['home'],
+    http: {},
+    byToken: MY_GAME_REPLIES,
+    myGames: Object.values(MY_GAMES),
+    room: room(BASE_ROOM),
+  },
+  { id: 'my-games-empty', title: 'เกมของฉัน ยังว่าง', note: 'เครื่องนี้ยังไม่เคยเข้าเกม', session: 'guest', screens: ['home'], http: {}, myGames: [], room: room(BASE_ROOM) },
+  {
+    id: 'my-games-expired',
+    title: 'เกมของฉัน session หมดอายุ',
+    note: 'กดเข้าเกม: ฟอร์มเติมโค้ดเกมกับชื่อไว้ ใส่ PIN แล้วกลับเข้าเกมเดิม',
+    session: 'guest',
+    screens: ['home'],
+    http: { 'POST /api/join': RENEWED_JOIN },
+    byToken: MY_GAME_REPLIES,
+    myGames: [MY_GAMES.expired],
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'my-games-wrong-pin',
+    title: 'เกมของฉัน PIN ผิด',
+    note: 'session หมดอายุ ใส่ PIN ผิด: ข้อความ error โค้ดเกมกับชื่อยังอยู่',
+    session: 'guest',
+    screens: ['home'],
+    http: { 'POST /api/join': { status: 401, body: { code: 'wrong_pin', message: 'PIN ไม่ถูกต้อง เหลือ 4 ครั้ง', attemptsLeft: 4 } } },
+    byToken: MY_GAME_REPLIES,
+    myGames: [MY_GAMES.expired],
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'my-games-error',
+    title: 'เกมของฉัน ต่อ server ไม่ได้',
+    note: 'ทุกแถว: ต่อไม่ได้ + [ลองใหม่]',
+    session: 'guest',
+    screens: ['home'],
+    http: { 'GET /api/game': { fail: 'network' } },
+    myGames: [MY_GAMES.playing, MY_GAMES.lobby],
+    room: room(BASE_ROOM),
   },
   // ISK-016: joining a game that already started (the join errors: `join-*`; the newcomer's setup: `late-join*`).
   ...(['game_full', 'join_closed_day', 'single_mode', 'game_ended'] as const).map((code) => ({

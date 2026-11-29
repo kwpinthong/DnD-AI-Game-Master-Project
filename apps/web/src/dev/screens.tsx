@@ -1,6 +1,6 @@
 import type { ScreenId } from '@isekai/protocol/contract';
 import { useState, type ReactNode } from 'react';
-import { AdminDashboard } from '../AdminDashboard.tsx';
+import { AdminDashboard, AdminLogin } from '../AdminDashboard.tsx';
 import { AdminGames } from '../AdminGames.tsx';
 import { GameClosedModal, type GameClosure } from '../GameClosed.tsx';
 import { App } from '../App.tsx';
@@ -11,12 +11,14 @@ import { JoinForm } from '../JoinForm.tsx';
 import { LearningLibrary } from '../LearningLibrary.tsx';
 import { GameDataEditor } from '../GameDataEditor.tsx';
 import { Lobby } from '../Lobby.tsx';
+import { MyGames } from '../MyGames.tsx';
 import { MyStyle } from '../MyStyle.tsx';
 import { OriginCard } from '../OriginCard.tsx';
 import { PlayRoom } from '../PlayRoom.tsx';
-import { ScenarioEditor } from '../ScenarioEditor.tsx';
+import { ScenarioViewer } from '../ScenarioEditor.tsx';
 import { VoteReview } from '../VoteReview.tsx';
 import { FeedbackAdmin } from '../FeedbackAdmin.tsx';
+import { scenarioById } from '../mock/scenarios.ts';
 import { FeedbackFrame, GmConsoleFrame } from './previews.tsx';
 
 /**
@@ -26,6 +28,8 @@ import { FeedbackFrame, GmConsoleFrame } from './previews.tsx';
 export interface FrameContext {
   baseUrl: string;
   token: string;
+  /** The mock scenario of the frame (ISK-019: the create form's draft comes from it). */
+  scenario: string;
 }
 
 export interface ScreenView {
@@ -58,21 +62,51 @@ const END: ScreenView = {
   socket: false,
   render: ({ baseUrl, token }) => (
     <div className="preview">
-      <GameSummaryPage apiBaseUrl={baseUrl} token={token} onBack={noop} />
+      <GameSummaryPage apiBaseUrl={baseUrl} token={token} onBack={noop} onEnterRound={noop} />
     </div>
   ),
 };
 /** The mock admin routes answer any token; the real page gets one from the admin code (AdminDashboard). */
 const MOCK_ADMIN_TOKEN = 'mock-admin';
 
+/** ISK-020 C6: a 401 goes to the admin code page, as AdminDashboard does. */
+function AdminGamesFrame({ baseUrl }: { baseUrl: string }) {
+  const [signedOut, setSignedOut] = useState<string | null>(null);
+  return (
+    <div className="preview gallery-inline">
+      {signedOut === null ? (
+        <AdminGames apiBaseUrl={baseUrl} token={MOCK_ADMIN_TOKEN} onForbidden={setSignedOut} />
+      ) : (
+        <AdminLogin apiBaseUrl={baseUrl} notice={signedOut} onSignedIn={() => setSignedOut(null)} />
+      )}
+    </div>
+  );
+}
+
 export const SCREEN_VIEWS: Record<ScreenId, ScreenView> = {
-  home: { page: 'App', socket: false, render: ({ baseUrl }) => <App apiBaseUrl={baseUrl} /> },
-  join: { page: 'JoinForm', socket: false, render: ({ baseUrl }) => <JoinForm apiBaseUrl={baseUrl} onJoined={noop} /> },
-  'create-game': { page: 'CreateGameForm', socket: false, render: ({ baseUrl }) => <CreateGameForm apiBaseUrl={baseUrl} onCreated={noop} onBack={noop} /> },
-  'scenario-editor': {
-    page: 'ScenarioEditor',
+  home: {
+    page: 'App',
     socket: false,
-    render: ({ baseUrl, token }) => <ScenarioEditor apiBaseUrl={baseUrl} token={token} onClose={noop} onSessionLost={noop} />,
+    // ISK-022: a เกมของฉัน scenario lists its own rows (the app reads this browser's, shared by every frame).
+    render: ({ baseUrl, scenario }) => {
+      const rows = scenarioById(scenario).myGames;
+      return rows ? <MyGames apiBaseUrl={baseUrl} sessions={rows} onOpen={noop} /> : <App apiBaseUrl={baseUrl} />;
+    },
+  },
+  join: { page: 'JoinForm', socket: false, render: ({ baseUrl }) => <JoinForm apiBaseUrl={baseUrl} onJoined={noop} /> },
+  'create-game': {
+    page: 'CreateGameForm',
+    socket: false,
+    render: ({ baseUrl, scenario }) => {
+      const draft = scenarioById(scenario).createDraft;
+      return <CreateGameForm apiBaseUrl={baseUrl} onCreated={noop} onBack={noop} {...(draft ? { draft } : {})} />;
+    },
+  },
+  'scenario-editor': {
+    // ISK-019: the editor itself is a step of the create form (`create-filled`); after creation the GM reads it.
+    page: 'ScenarioViewer',
+    socket: false,
+    render: ({ baseUrl, token }) => <ScenarioViewer apiBaseUrl={baseUrl} token={token} onClose={noop} onSessionLost={noop} />,
   },
   lobby: {
     page: 'Lobby',
@@ -154,15 +188,7 @@ export const SCREEN_VIEWS: Record<ScreenId, ScreenView> = {
     ),
   },
   // ISK-002: the close dialog stays inside the frame (`gallery-inline`).
-  'admin-games': {
-    page: 'AdminGames',
-    socket: false,
-    render: ({ baseUrl }) => (
-      <div className="preview gallery-inline">
-        <AdminGames apiBaseUrl={baseUrl} token={MOCK_ADMIN_TOKEN} onForbidden={noop} />
-      </div>
-    ),
-  },
+  'admin-games': { page: 'AdminGames', socket: false, render: ({ baseUrl }) => <AdminGamesFrame baseUrl={baseUrl} /> },
   // ISK-011
   feedback: { page: 'FeedbackDialog', socket: false, render: ({ baseUrl, token }) => <FeedbackFrame apiBaseUrl={baseUrl} token={token} /> },
   'admin-feedback': {

@@ -8,6 +8,7 @@ import {
   CreateGameResponse,
   GameView,
   InventoryResponse,
+  JoinResponse,
   LootResponse,
   MemorySourcesResponse,
   type MemorySourcesRequest,
@@ -27,10 +28,10 @@ import {
   type Member,
   type NpcDialogueLevel,
   type GameTone,
+  type Scenario,
+  CreateGameRequest,
 } from '@isekai/protocol';
-
-/** The old PATCH /api/game body: the server removed the route in ISK-017 (404); ISK-019 removes the lobby edits. */
-type UpdateGameRequest = { gameName?: string; mode?: 'online' | 'single'; npcDialogue?: NpcDialogueLevel; tone?: GameTone; memory?: GameMemorySetting };
+import { fetchGameLog } from './history-api.ts';
 import { apiUrl, fetchWithTimeout } from './session.ts';
 
 const UNREACHABLE = 'ติดต่อ server ไม่ได้ ลองใหม่อีกครั้ง';
@@ -50,11 +51,16 @@ export interface CreateGameInput {
   /** GEN-201: the creator's opt-out tick (absent = keep). */
   noStyle?: boolean;
   memory?: GameMemorySetting;
+  /** ISK-017 / ISK-019: the Human GM's edited scenario, set once here (absent = the default). */
+  scenario?: Scenario;
 }
 
+/** `scenarioFields`: the refused scenario's messages by its own paths (`timeline.0.title`), for the scenario step. */
 export type CreateGameResult =
   | { ok: true; member: Member; token: string; game: GameView }
-  | { ok: false; fields: Partial<Record<CreateGameField, string>>; form?: string };
+  | { ok: false; fields: Partial<Record<CreateGameField, string>>; form?: string; scenarioFields?: Record<string, string> };
+
+const FORM_FIELDS = new Set<string>(Object.keys(CreateGameRequest.shape).filter((k) => k !== 'scenario'));
 
 async function send(url: string, init: RequestInit): Promise<{ res: Response; json: unknown } | undefined> {
   try {
@@ -80,8 +86,12 @@ export async function postCreateGame(baseUrl: string, body: CreateGameInput): Pr
   const error = ApiError.safeParse(answer.json);
   if (!error.success) return { ok: false, fields: {}, form: UNREACHABLE };
   switch (error.data.code) {
-    case 'invalid_input':
-      return { ok: false, fields: error.data.fields };
+    case 'invalid_input': {
+      const fields: Record<string, string> = {};
+      const scenarioFields: Record<string, string> = {};
+      for (const [path, message] of Object.entries(error.data.fields)) (FORM_FIELDS.has(path) ? fields : scenarioFields)[path] = message;
+      return { ok: false, fields, ...(Object.keys(scenarioFields).length > 0 ? { scenarioFields } : {}) };
+    }
     case 'wrong_create_code':
       return { ok: false, fields: { createCode: error.data.message } };
     default:
@@ -89,26 +99,18 @@ export async function postCreateGame(baseUrl: string, body: CreateGameInput): Pr
   }
 }
 
-/** A lobby call's result: the game, the session is gone (kicked / expired), or a Thai error to show. */
+/**
+ * A lobby call's result: the game, the session is gone (kicked / expired), the AI GM not ready so the game did not
+ * start (ISK-017 503, `blocked`), or a Thai error to show.
+ */
 export type GameResult =
   | { kind: 'ok'; game: GameView }
   | { kind: 'session_lost' }
-  | { kind: 'error'; message: string; reasons?: string[] };
+  | { kind: 'blocked'; message: string }
+  | { kind: 'error'; message: string };
 
-export type GameAction =
-  | { method: 'GET'; path: '/api/game' }
-  | { method: 'POST'; path: '/api/game/invite-code' | '/api/game/start' }
-  | { method: 'DELETE'; path: `/api/game/members/${string}` }
-  /** GEN-127: the owner edits the game before the start (npcDialogue). */
-  | { method: 'PATCH'; path: '/api/game'; body: UpdateGameRequest };
-
-export async function gameCall(baseUrl: string, token: string, action: GameAction): Promise<GameResult> {
-  const patch = action.method === 'PATCH';
-  const answer = await send(apiUrl(baseUrl, action.path), {
-    method: action.method,
-    headers: { authorization: `Bearer ${token}`, ...(patch ? { 'content-type': 'application/json' } : {}) },
-    ...(patch ? { body: JSON.stringify(action.body) } : {}),
-  });
+async function lobbyCall(baseUrl: string, token: string, path: string, init: RequestInit): Promise<GameResult> {
+  const answer = await send(apiUrl(baseUrl, path), { ...init, headers: { authorization: `Bearer ${token}`, ...init.headers } });
   if (!answer) return { kind: 'error', message: UNREACHABLE };
   if (answer.res.ok) {
     const parsed = GameView.safeParse(answer.json);
@@ -117,25 +119,58 @@ export async function gameCall(baseUrl: string, token: string, action: GameActio
   if (answer.res.status === 401) return { kind: 'session_lost' };
   const error = ApiError.safeParse(answer.json);
   if (!error.success) return { kind: 'error', message: UNREACHABLE };
-  if (error.data.code === 'cannot_start') return { kind: 'error', message: error.data.message, reasons: error.data.reasons };
+  if (error.data.code === 'ai_not_ready') return { kind: 'blocked', message: error.data.message };
   return { kind: 'error', message: error.data.message };
 }
 
-/** DELETE /api/game (GEN-112): the owner deletes the game for everyone; `confirmName` is the typed game name. */
-export async function deleteGameCall(baseUrl: string, token: string, confirmName: string): Promise<{ ok: true } | { ok: false; message: string }> {
-  try {
-    // 204 has no body, so this does not go through `send` (which reads JSON).
-    const res = await fetchWithTimeout(apiUrl(baseUrl, '/api/game'), {
-      method: 'DELETE',
-      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ confirmName }),
-    });
-    if (res.ok) return { ok: true };
-    const error = ApiError.safeParse(await res.json());
-    return { ok: false, message: error.success ? error.data.message : UNREACHABLE };
-  } catch {
-    return { ok: false, message: UNREACHABLE };
+/** GET /api/game: the lobby as the caller sees it. */
+export const getGame = (baseUrl: string, token: string) => lobbyCall(baseUrl, token, '/api/game', { method: 'GET' });
+
+/** ISK-022: where the game of one เกมของฉัน row is, asked with that row's own token. */
+export type MyGameState =
+  | { kind: 'lobby' | 'setup' | 'ended' | 'closed'; game: GameView }
+  | { kind: 'playing'; game: GameView; day: number }
+  | { kind: 'expired' | 'kicked' | 'gone' | 'offline' };
+
+export async function myGameState(baseUrl: string, token: string): Promise<MyGameState> {
+  const answer = await send(apiUrl(baseUrl, '/api/game'), { headers: { authorization: `Bearer ${token}` } });
+  if (!answer) return { kind: 'offline' };
+  // 401 = session_expired or any other refused token: the join form asks for the PIN (ISK-021).
+  if (answer.res.status === 401) return { kind: 'expired' };
+  if (answer.res.status === 403) return { kind: 'kicked' };
+  if (answer.res.status === 404) return { kind: 'gone' };
+  const parsed = GameView.safeParse(answer.json);
+  if (!answer.res.ok || !parsed.success) return { kind: 'offline' };
+  const game = parsed.data;
+  if (game.closed) return { kind: 'closed', game };
+  if (game.status === 'lobby') return { kind: 'lobby', game };
+  // A started game whose player has no character yet: the character step (the lobby's own rule for [เข้าห้องเล่น]).
+  if (game.you.role === 'player' && !game.members.find((m) => m.id === game.you.memberId)?.hasCharacter) return { kind: 'setup', game };
+  // shortcut: the day and the end come from GET /api/game/log (GameView has neither); one request less once GameView carries them.
+  const log = await fetchGameLog(baseUrl, token);
+  if (log === null) return { kind: 'expired' };
+  if (log === 'unreachable') return { kind: 'offline' };
+  return log.game.status === 'ended' ? { kind: 'ended', game } : { kind: 'playing', game, day: log.game.at?.day ?? 1 };
+}
+
+/** POST /api/game/ready (ISK-017): press / release ready; the server starts the game itself once everyone is ready. */
+export const readyCall = (baseUrl: string, token: string, ready: boolean) =>
+  lobbyCall(baseUrl, token, '/api/game/ready', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ready }) });
+
+/** POST /api/game/rematch-ready (ISK-023): press / take back "เล่นรอบใหม่"; `blocked` = 503 the AI GM is not ready (the press stays). */
+export const rematchReadyCall = (baseUrl: string, token: string, ready: boolean) =>
+  lobbyCall(baseUrl, token, '/api/game/rematch-ready', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ready }) });
+
+/** POST /api/game/rematch/session (ISK-023): this member's token for the room's latest round. */
+export async function rematchSessionCall(baseUrl: string, token: string): Promise<{ kind: 'ok'; member: Member; token: string } | { kind: 'error'; message: string }> {
+  const answer = await send(apiUrl(baseUrl, '/api/game/rematch/session'), { method: 'POST', headers: { authorization: `Bearer ${token}` } });
+  if (!answer) return { kind: 'error', message: UNREACHABLE };
+  if (answer.res.ok) {
+    const parsed = JoinResponse.safeParse(answer.json);
+    return parsed.success ? { kind: 'ok', member: parsed.data.member, token: parsed.data.token } : { kind: 'error', message: UNREACHABLE };
   }
+  const error = ApiError.safeParse(answer.json);
+  return { kind: 'error', message: error.success ? error.data.message : UNREACHABLE };
 }
 
 /** A character call's result (GEN-047): the character (null = none yet), field errors, or a Thai error. */
