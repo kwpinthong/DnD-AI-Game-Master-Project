@@ -87,6 +87,13 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
     setAuth({ state: 'member', member, token, ...(game ? { game } : {}), enter });
   }
 
+  /** ISK-024: the new round's token (the old rows stay): on to its character step. */
+  function enterRound(member: Member, token: string) {
+    setShowHistory(false);
+    setSummary(null);
+    joined(member, token);
+  }
+
   /** ISK-022: a row of เกมของฉัน pressed. */
   function openGame(open: MyGameOpen) {
     if (open.kind === 'summary') return setSummary(open.session.token);
@@ -135,14 +142,14 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
               รายการเกม
             </button>
           )}
-          {showHistory && <GameHistory apiBaseUrl={apiBaseUrl} onClose={() => setShowHistory(false)} />}
+          {showHistory && <GameHistory apiBaseUrl={apiBaseUrl} onClose={() => setShowHistory(false)} onEnterRound={enterRound} />}
           <button type="button" aria-pressed={showStyle} onClick={() => setShowStyle((v) => !v)}>
             สไตล์ของฉัน
           </button>
           {showStyle && <MyStyle apiBaseUrl={apiBaseUrl} onClose={() => setShowStyle(false)} />}
         </>
       )}
-      {auth.state === 'guest' && summary && <GameSummaryPage apiBaseUrl={apiBaseUrl} token={summary} onBack={() => setSummary(null)} />}
+      {auth.state === 'guest' && summary && <GameSummaryPage apiBaseUrl={apiBaseUrl} token={summary} onBack={() => setSummary(null)} onEnterRound={enterRound} />}
       {auth.state === 'guest' && !summary && guestView === 'join' && (
         <>
           <MyGames apiBaseUrl={apiBaseUrl} onOpen={openGame} />
@@ -184,6 +191,7 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
             {...(auth.game ? { initial: auth.game } : {})}
             enter={auth.enter ?? false}
             onSessionLost={sessionLost}
+            onEnterRound={enterRound}
             onPlayingChange={setPlaying}
             onGameList={() => setShowHistory(true)}
             onLeave={() => {

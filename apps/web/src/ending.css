@@ -441,6 +441,68 @@
   min-height: 44px;
 }
 
+/* ISK-024: เล่นรอบใหม่ (round number, ready count + marks, the one button); tokens only, wraps at 390px. */
+.rematch {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+}
+
+.rematch p,
+.rematch__list {
+  margin: 0;
+}
+
+.rematch__round {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.rematch__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.rematch__mark {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.rematch__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border: var(--line-w) solid var(--highlight);
+  border-radius: var(--radius-sm);
+}
+
+.rematch__bar p {
+  flex: 1 1 12em;
+}
+
+.rematch .rematch__act {
+  min-height: 44px;
+  min-width: 44px;
+  justify-self: start;
+}
+
+@media (max-width: 767px) {
+  .rematch .rematch__act {
+    justify-self: stretch;
+  }
+}
+
 /* ISK-013: a clue in the log reads in the clue colour (the word เบาะแส replaces the kind). */
 .history-clue {
   color: var(--clue);

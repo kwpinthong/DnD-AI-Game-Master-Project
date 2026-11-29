@@ -8,6 +8,7 @@ import {
   CreateGameResponse,
   GameView,
   InventoryResponse,
+  JoinResponse,
   LootResponse,
   MemorySourcesResponse,
   type MemorySourcesRequest,
@@ -155,6 +156,22 @@ export async function myGameState(baseUrl: string, token: string): Promise<MyGam
 /** POST /api/game/ready (ISK-017): press / release ready; the server starts the game itself once everyone is ready. */
 export const readyCall = (baseUrl: string, token: string, ready: boolean) =>
   lobbyCall(baseUrl, token, '/api/game/ready', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ready }) });
+
+/** POST /api/game/rematch-ready (ISK-023): press / take back "เล่นรอบใหม่"; `blocked` = 503 the AI GM is not ready (the press stays). */
+export const rematchReadyCall = (baseUrl: string, token: string, ready: boolean) =>
+  lobbyCall(baseUrl, token, '/api/game/rematch-ready', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ready }) });
+
+/** POST /api/game/rematch/session (ISK-023): this member's token for the room's latest round. */
+export async function rematchSessionCall(baseUrl: string, token: string): Promise<{ kind: 'ok'; member: Member; token: string } | { kind: 'error'; message: string }> {
+  const answer = await send(apiUrl(baseUrl, '/api/game/rematch/session'), { method: 'POST', headers: { authorization: `Bearer ${token}` } });
+  if (!answer) return { kind: 'error', message: UNREACHABLE };
+  if (answer.res.ok) {
+    const parsed = JoinResponse.safeParse(answer.json);
+    return parsed.success ? { kind: 'ok', member: parsed.data.member, token: parsed.data.token } : { kind: 'error', message: UNREACHABLE };
+  }
+  const error = ApiError.safeParse(answer.json);
+  return { kind: 'error', message: error.success ? error.data.message : UNREACHABLE };
+}
 
 /** A character call's result (GEN-047): the character (null = none yet), field errors, or a Thai error. */
 export type CharacterResult =

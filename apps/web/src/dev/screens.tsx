@@ -62,7 +62,7 @@ const END: ScreenView = {
   socket: false,
   render: ({ baseUrl, token }) => (
     <div className="preview">
-      <GameSummaryPage apiBaseUrl={baseUrl} token={token} onBack={noop} />
+      <GameSummaryPage apiBaseUrl={baseUrl} token={token} onBack={noop} onEnterRound={noop} />
     </div>
   ),
 };

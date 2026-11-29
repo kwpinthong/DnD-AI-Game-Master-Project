@@ -662,3 +662,21 @@ export const lateJoinText = {
     back: 'กลับไปแก้ตัวละคร',
   },
 } as const;
+
+// ISK-024: the end page's "เล่นรอบใหม่".
+export const rematchText = {
+  title: 'เล่นรอบใหม่',
+  play: 'เล่นรอบใหม่',
+  cancel: 'ยกเลิก',
+  latest: 'ไปรอบล่าสุด',
+  round: (n: number) => `รอบที่ ${n}`,
+  previous: (n: number) => `ดูรอบที่ ${n}`,
+  count: (ready: number, players: number) => `พร้อมเล่นรอบใหม่ ${ready}/${players}`,
+  listLabel: 'พร้อมเล่นรอบใหม่',
+  ready: 'พร้อม',
+  notReady: 'ยังไม่พร้อม',
+  aiDown: (reason: string) => `AI GM ยังไม่พร้อม: ${reason}`,
+  failed: (reason: string) => `เข้ารอบใหม่ไม่สำเร็จ: ${reason}`,
+  retry: 'ลองอีกครั้ง',
+  entering: 'กำลังเข้ารอบใหม่…',
+} as const;

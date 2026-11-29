@@ -29,6 +29,10 @@ export interface RoomListener {
   omenReply?(reply: { ok: true } | { ok: false; message: string }): void;
   /** ISK-001: the server owner closed the game. */
   gameClosed?(closed: { reason: string | null; hasSummary: boolean }): void;
+  /** ISK-023: after the end, a player pressed / took back "เล่นรอบใหม่". */
+  rematchReady?(memberId: string, ready: boolean): void;
+  /** ISK-023: everyone was ready, the next round exists. */
+  rematchStarted?(gameId: string): void;
 }
 
 export interface RoomConnection {
@@ -157,6 +161,10 @@ export function connectRoom(baseUrl: string, token: string, listener: RoomListen
           // ISK-001: nothing changes in the game any more; the server may end the socket (4010), so no reconnect.
           stopped = true;
           return listener.gameClosed?.({ reason: message.reason, hasSummary: message.hasSummary });
+        case 'rematch_ready':
+          return listener.rematchReady?.(message.memberId, message.ready);
+        case 'rematch_started':
+          return listener.rematchStarted?.(message.gameId);
         case 'error':
           stopped = true;
           listener.status('closed');

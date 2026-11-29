@@ -1,4 +1,4 @@
-import { formatInviteCode, type CharacterView, type GameMember, type GameView } from '@isekai/protocol';
+import { formatInviteCode, type CharacterView, type GameMember, type GameView, type Member } from '@isekai/protocol';
 import { useEffect, useRef, useState } from 'react';
 import { CharacterScreen } from './CharacterScreen.tsx';
 import { GameClosedModal, type GameClosure } from './GameClosed.tsx';
@@ -66,6 +66,7 @@ export function Lobby({
   onPlayingChange,
   onGameList,
   onLeave,
+  onEnterRound,
   enter = false,
   pollMs = 3000,
 }: {
@@ -79,6 +80,8 @@ export function Lobby({
   onGameList?: () => void;
   /** ISK-002: out of a closed game, to the home page's game list. */
   onLeave?: () => void;
+  /** ISK-024: the end page of a closed game opens the next round (its member + token). */
+  onEnterRound?: (member: Member, token: string) => void;
   /** ISK-022: opened from เกมของฉัน: a started `initial` game goes straight on, as [เข้าห้องเล่น] does. */
   enter?: boolean;
   pollMs?: number;
@@ -235,7 +238,7 @@ export function Lobby({
 
   // ISK-002: a closed game shows only the modal (nothing behind it can be used), then its end page or home.
   if (closed) {
-    if (summaryOpen) return <GameSummaryPage apiBaseUrl={apiBaseUrl} token={token} onBack={() => onLeave?.()} />;
+    if (summaryOpen) return <GameSummaryPage apiBaseUrl={apiBaseUrl} token={token} onBack={() => onLeave?.()} {...(onEnterRound ? { onEnterRound } : {})} />;
     return <GameClosedModal closed={closed} onSummary={() => setSummaryOpen(true)} onHome={() => onLeave?.()} />;
   }
 

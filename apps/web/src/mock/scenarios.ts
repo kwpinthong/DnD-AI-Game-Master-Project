@@ -112,6 +112,13 @@ const noCharacterGame: GameView = {
   startBlockers: ['ยังไม่สร้างตัวละคร: นก, ต้น'],
 };
 
+// --- ISK-024: GET /api/game of an ended round: who pressed เล่นรอบใหม่, which round this is ---
+const rematchGame = ({ ready = [], round }: { ready?: string[]; round?: NonNullable<GameView['round']> }): GameView => ({
+  ...STARTED_GAME,
+  members: STARTED_GAME.members.map((m) => ({ ...m, rematchReady: ready.includes(m.id) })),
+  round: round ?? { roundNo: 1, previousGameId: null, latestGameId: null },
+});
+
 // --- ISK-019: the lobby with no host ---
 const readyAs = (game: GameView, ready: Record<string, boolean>): GameView => ({ ...game, members: game.members.map((m) => ({ ...m, ready: ready[m.id] ?? m.ready })) });
 const aloneGame: GameView = { ...LOBBY_GAME, members: [{ ...LOBBY_GAME.members[0]!, ready: false }], players: { ...LOBBY_GAME.players, count: 1 }, startBlockers: ['ขาดผู้เล่นอีก 1 คน (Online ต้องมีผู้เล่นอย่างน้อย 2 คน)'] };
@@ -919,6 +926,62 @@ export const SCENARIOS: readonly MockScenario[] = [
     session: 'player',
     screens: ['ending', 'home'],
     http: { 'GET /api/game/log': ok(CLOSED_LOG), 'GET /api/game/rating': ok(F.GameRatingResponse[1]) },
+    room: room(endedRoom),
+  },
+  // ISK-024: เล่นรอบใหม่ on the end page (GET /api/game of the ended round: marks, round number, latest round)
+  {
+    id: 'ended-rematch',
+    title: 'จบเกม พร้อมเล่นรอบใหม่ 2/3',
+    note: 'ISK-024: ปุ่ม [เล่นรอบใหม่] / [ยกเลิก] (aria-pressed), "พร้อมเล่นรอบใหม่ x/y" และรายชื่อเครื่องหมายพร้อม (ตามรอบที่ server ส่งหลัง reload)',
+    session: 'player',
+    screens: ['ending'],
+    http: { 'GET /api/game/log': ok(F.GameLogResponse[1]), 'GET /api/game': ok(rematchGame({ ready: [ME, 'm-bell'] })), 'GET /api/game/rating': ok(F.GameRatingResponse[1]) },
+    room: room(endedRoom),
+  },
+  {
+    id: 'ended-rematch-round2',
+    title: 'จบเกม รอบที่ 2',
+    note: 'ISK-024: "รอบที่ 2" และปุ่มดูรอบที่ 1 (เมื่อเครื่องนี้ยังเก็บ token ของรอบ 1)',
+    session: 'player',
+    screens: ['ending'],
+    http: { 'GET /api/game/log': ok(F.GameLogResponse[1]), 'GET /api/game': ok(rematchGame({ round: { roundNo: 2, previousGameId: 'g-round-1', latestGameId: null } })), 'GET /api/game/rating': ok(F.GameRatingResponse[1]) },
+    room: room(endedRoom),
+  },
+  {
+    id: 'ended-old-round',
+    title: 'จบเกม รอบเก่า มีรอบใหม่แล้ว',
+    note: 'ISK-024: ไม่มีปุ่มเล่นรอบใหม่ มีแค่ [ไปรอบล่าสุด] (กดแล้วขอ token รอบล่าสุด)',
+    session: 'player',
+    screens: ['ending'],
+    http: { 'GET /api/game/log': ok(F.GameLogResponse[1]), 'GET /api/game': ok(rematchGame({ round: { roundNo: 1, previousGameId: null, latestGameId: 'g-round-2' } })), 'GET /api/game/rating': ok(F.GameRatingResponse[1]) },
+    room: room(endedRoom),
+  },
+  {
+    id: 'ended-rematch-ai-down',
+    title: 'จบเกม กดเล่นรอบใหม่ AI ไม่พร้อม',
+    note: 'ISK-024: กดแล้ว 503 → แถบเหตุผล AI GM ไม่พร้อม ปุ่มกลับมากดได้',
+    session: 'player',
+    screens: ['ending'],
+    http: {
+      'GET /api/game/log': ok(F.GameLogResponse[1]),
+      'GET /api/game': ok(rematchGame({})),
+      'GET /api/game/rating': ok(F.GameRatingResponse[1]),
+      'POST /api/game/rematch-ready': { status: 503, body: { code: 'ai_not_ready', message: START_BLOCKED } },
+    },
+    room: room(endedRoom),
+  },
+  {
+    id: 'ended-rematch-failed',
+    title: 'จบเกม เข้ารอบใหม่ไม่สำเร็จ',
+    note: 'ISK-024: กด [ไปรอบล่าสุด] แล้วขอ token ล้ม → ข้อความ + [ลองอีกครั้ง]',
+    session: 'player',
+    screens: ['ending'],
+    http: {
+      'GET /api/game/log': ok(F.GameLogResponse[1]),
+      'GET /api/game': ok(rematchGame({ round: { roundNo: 1, previousGameId: null, latestGameId: 'g-round-2' } })),
+      'GET /api/game/rating': ok(F.GameRatingResponse[1]),
+      'POST /api/game/rematch/session': { status: 404, body: { code: 'member_not_found', message: 'ไม่พบชื่อของคุณในรอบล่าสุดของห้องนี้' } },
+    },
     room: room(endedRoom),
   },
   // ISK-022: เกมของฉัน on the home page (`/?scenario=my-games` stores the rows; the gallery lists them)
