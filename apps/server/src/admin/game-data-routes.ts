@@ -10,6 +10,8 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isDataSetName, type DataSetSummary, type GameDataStore, type SaveOutcome, type UndoOutcome } from '../assets/game-data.ts';
 import type { Clock } from '../auth/join.ts';
+import type { Db } from '../db/client.ts';
+import { fitStoredTopics } from '../gm/player-memory.ts';
 import { sendError } from '../auth/routes.ts';
 
 const NOT_FOUND = { code: 'data_set_not_found', message: 'ไม่พบชุดข้อมูลนี้' } as const;
@@ -25,7 +27,23 @@ export function registerGameDataRoutes(
   store: GameDataStore,
   refuse: (request: FastifyRequest, reply: FastifyReply) => boolean,
   now: Clock,
+  db: Db,
+  log: (line: string) => void = () => {},
 ) {
+  /** ISK-101: a lower maxChars / maxTopics squeezes the stored topics now; a failed player is logged and left to the next summary. */
+  function savedWithFit(name: string, run: () => SaveOutcome | UndoOutcome) {
+    const { maxChars, maxTopics } = store.assets.playerMemory;
+    const outcome = run();
+    if (outcome.ok && name === 'Player_Memory') {
+      const limits = store.assets.playerMemory;
+      // shortcut: a summary running while the admin saves keeps the old limits (GEN-174) and may write over the new ones until the next summary.
+      if (limits.maxChars < maxChars || limits.maxTopics < maxTopics) {
+        fitStoredTopics(db, { maxChars: limits.maxChars, maxTopics: limits.maxTopics }, now(), log);
+      }
+    }
+    return outcome;
+  }
+
   const noStore = (reply: FastifyReply) => reply.header('cache-control', 'no-store');
 
   function sendSet(reply: FastifyReply, name: string, outcome: SaveOutcome | UndoOutcome = { ok: true }) {
@@ -64,14 +82,14 @@ export function registerGameDataRoutes(
     if (!parsed.success || parsed.data.value === undefined) {
       return sendError(reply, 400, { code: 'invalid_input', message: 'ข้อมูลไม่ถูกต้อง', fields: { value: 'ส่งข้อมูลทั้งชุดใน value' } });
     }
-    return sendSet(reply, name, store.save(name, parsed.data.value));
+    return sendSet(reply, name, savedWithFit(name, () => store.save(name, parsed.data.value)));
   });
 
   app.post<{ Params: { name: string } }>('/api/admin/game-data/:name/undo', async (request, reply) => {
     if (refuse(request, reply)) return reply;
     const { name } = request.params;
     if (!isDataSetName(name)) return sendError(reply, 404, NOT_FOUND);
-    return sendSet(reply, name, store.undo(name));
+    return sendSet(reply, name, savedWithFit(name, () => store.undo(name)));
   });
 
   // GEN-173: the asset file (after `pnpm assets:import`) and its diff; the admin confirms it with the PUT above.
