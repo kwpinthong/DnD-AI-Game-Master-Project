@@ -3,8 +3,11 @@
 import { AdminPlayerMemory, defaultScenario, SurroundingsResponse, type RoomServerMessage } from '@isekai/protocol';
 import { CONTRACT, type HttpItem } from '@isekai/protocol/contract';
 import Database from 'better-sqlite3';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
+import { migrationsFolder } from '../src/db/client.ts';
 import type { AiCallRequest, AiCallResult, AiProvider } from '../src/ai/provider.ts';
 import { mockReply } from '../src/ai/providers/mock.ts';
 import { hashPin } from '../src/auth/pin.ts';
@@ -490,8 +493,13 @@ describe('ISK-098 player memory', { timeout: 120_000 }, () => {
     const sqlite = new Database(`${dir}/isekai.sqlite`);
     sqlite.exec('drop table player_memory');
     sqlite.exec('alter table member drop column memory_pending_from_day');
-    const last = sqlite.prepare('delete from __drizzle_migrations where created_at = (select max(created_at) from __drizzle_migrations)').run();
-    expect(last.changes).toBe(1);
+    // Drizzle only runs migrations newer than the last applied one, so the later ones (ISK-023's round columns) go too.
+    sqlite.exec('drop index game_previous_game_id');
+    for (const [table, column] of [['game', 'previous_game_id'], ['game', 'round_no'], ['member', 'rematch_ready_at']]) sqlite.exec(`alter table ${table} drop column ${column}`);
+    const journal = JSON.parse(readFileSync(join(migrationsFolder, 'meta', '_journal.json'), 'utf8')) as { entries: { tag: string; when: number }[] };
+    const memoryWhen = journal.entries.find((e) => e.tag.endsWith('_player_memory'))!.when;
+    const last = sqlite.prepare('delete from __drizzle_migrations where created_at >= ?').run(memoryWhen);
+    expect(last.changes).toBeGreaterThanOrEqual(1);
     sqlite.close();
     await boot();
     return { t, refA };
