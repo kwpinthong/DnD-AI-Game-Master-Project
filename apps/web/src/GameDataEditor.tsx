@@ -11,6 +11,8 @@ import {
   type AdminResult,
 } from './admin-api.ts';
 import { FORM_SETS, GameDataForm } from './GameDataForm.tsx';
+import { memoryOf, memoryProblems, PlayerMemoryForm } from './PlayerMemoryForm.tsx';
+import { playerMemoryText } from './ui/strings.ts';
 import { VoiceForm, voiceOf } from './VoiceForm.tsx';
 
 /**
@@ -116,6 +118,13 @@ export function GameDataEditor({ apiBaseUrl, token, onForbidden }: { apiBaseUrl:
       setProblem({ message: `JSON ไม่ถูกต้อง ยังไม่ได้ส่ง: ${error instanceof Error ? error.message : String(error)}` });
       return;
     }
+    // ISK-099: a ceiling out of range / not a whole number is shown at its box and never sent
+    const memoryValue = selected.name === 'Player_Memory' ? memoryOf(value) : undefined;
+    if (memoryValue && Object.keys(memoryProblems(memoryValue)).length > 0) {
+      setStatus(undefined);
+      setProblem({ message: playerMemoryText.settings.notSent });
+      return;
+    }
     void run(async () => take(await saveGameDataSet(apiBaseUrl, token, selected.name, value)), 'บันทึกแล้ว');
   }
 
@@ -151,6 +160,8 @@ export function GameDataEditor({ apiBaseUrl, token, onForbidden }: { apiBaseUrl:
   const formSet = selected && FORM_SETS[selected.name];
   const formRows = formSet ? recordsOf(text) : undefined;
   const voice = isVoice ? voiceOf(parsed(text)) : undefined;
+  const isMemory = selected?.name === 'Player_Memory';
+  const memory = isMemory ? memoryOf(parsed(text)) : undefined;
   const jsonBox = selected && (
     <label>
       JSON ของ {selected.name}
@@ -209,17 +220,20 @@ export function GameDataEditor({ apiBaseUrl, token, onForbidden }: { apiBaseUrl:
         </div>
       )}
       {status && <p role="status">{status}</p>}
+      {busy && <p aria-live="polite">กำลังทำงาน…</p>}
       {selected && (
         <section aria-label={`แก้ ${selected.name}`} className="gdata__editor">
           <h3>
             {selected.name} <small>({selected.file}, แก้ล่าสุด {when(selected.updatedAt)})</small>
           </h3>
-          {formSet || isVoice ? (
+          {formSet || isVoice || isMemory ? (
             <>
               {formSet && formRows ? (
                 <GameDataForm set={formSet} rows={formRows} problems={problem?.fields ?? {}} onChange={(rows) => setText(pretty(rows))} />
               ) : voice ? (
                 <VoiceForm value={voice} problems={problem?.fields ?? {}} onChange={(v) => setText(pretty(v))} />
+              ) : memory ? (
+                <PlayerMemoryForm value={memory} problems={problem?.fields ?? {}} onChange={(v) => setText(pretty(v))} />
               ) : isVoice ? (
                 <p>JSON ดิบอ่านเป็นชุด Voice ไม่ได้ แก้ JSON ให้ถูกก่อนจึงจะใช้แบบฟอร์มได้</p>
               ) : (

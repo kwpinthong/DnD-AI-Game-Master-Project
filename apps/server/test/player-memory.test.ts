@@ -13,6 +13,7 @@ import { mockReply } from '../src/ai/providers/mock.ts';
 import { hashPin } from '../src/auth/pin.ts';
 import { estimateTokens, type DialogueContext, type JournalContext, type NarrationContext } from '../src/gm/context.ts';
 import { cannedGmAnswer, contextOf } from '../src/gm/mock-gm.ts';
+import { fitTopics } from '../src/gm/player-memory.ts';
 import type { NpcChatContext } from '../src/npc-chat/prompt.ts';
 import { ensurePhaseState, insertEntry, savePhaseState } from '../src/room/store.ts';
 import { startServer, type RunningServer } from '../src/server.ts';
@@ -717,12 +718,177 @@ describe('ISK-098 player memory', { timeout: 120_000 }, () => {
     expect((await http('GET', '/api/admin/game-data/Player_Memory', token)).body).toMatchObject({ value: { maxChars: 30_000, maxTopics: 12, promptTokens: 8_000 } });
   });
 
-  it('ISK-098 C22: the migration of a 12,000 code point saga gives เรื่องที่ผ่านมา within maxChars, firstDay 1, lastDay the last day summarised', async () => {
-    const { t } = await oldGameWithSaga(thaiText(12_000));
+  // ISK-101 (Q-643 A): a migrated saga longer than maxChars stays whole until the next summary or an admin lowering the limit.
+  it('ISK-098 C22: the migration of a 12,000 code point saga gives เรื่องที่ผ่านมา kept whole, firstDay 1, lastDay the last day summarised', async () => {
+    const saga = thaiText(12_000);
+    const { t } = await oldGameWithSaga(saga);
     const topics = topicsOf(t.a.memberId);
     expect(topics).toHaveLength(1);
-    expect(topics[0]).toMatchObject({ title: 'เรื่องที่ผ่านมา', firstDay: 1, lastDay: 1 });
-    expect(charsOf(topics)).toBeLessThanOrEqual(10_000);
+    expect(topics[0]).toMatchObject({ title: 'เรื่องที่ผ่านมา', summary: saga, firstDay: 1, lastDay: 1 });
+  });
+
+  // ISK-101: lowering maxChars / maxTopics squeezes the stored topics at once (not at server start).
+  const seedMany = (t: Table, who: Seat, n: number, total: number) => {
+    for (let i = 0; i < n; i++) {
+      const title = `หัวข้อ${i}`;
+      seedTopic(t, who, { topicId: `s${i}`, title, summary: thaiText(Math.floor(total / n) - cps(title)), firstDay: i + 1, lastDay: i + 1 });
+    }
+  };
+  const rowsOf = (memberId: string) => db().prepare('select topic_id as topicId, title, summary, updated_at as updatedAt from player_memory where member_id = ? order by topic_id').all(memberId);
+  const byId = <T extends { topicId: string }>(topics: T[]) => [...topics].sort((a, b) => (a.topicId < b.topicId ? -1 : 1));
+  const limitsOf = (maxChars: number, maxTopics: number, promptTokens = 2_500) => ({ maxChars, maxTopics, promptTokens });
+
+  it('ISK-101 C1_squeeze_all_games: lowering the limits fits every game (playing or closed) and leaves a player already within them', async () => {
+    await boot();
+    const t1 = await startedTable(server!, false);
+    const t2 = await startedTable(server!, false);
+    for (const t of [t1, t2]) {
+      seedMany(t, t.a, 6, 9_000);
+      seedMany(t, t.b, 2, 1_000);
+    }
+    const token = await admin();
+    const name = (db().prepare('select name from game where id = ?').get(gameIdOf(t2)) as { name: string }).name;
+    expect((await http('POST', `/api/admin/games/${gameIdOf(t2)}/close`, token, { confirmName: name })).status).toBe(200);
+    const before = [t1, t2].map((t) => ({ a: topicsOf(t.a.memberId), b: rowsOf(t.b.memberId) }));
+    expect((await saveSettings(token, limitsOf(5_000, 4))).status).toBe(200);
+    for (const [i, t] of [t1, t2].entries()) {
+      const after = topicsOf(t.a.memberId);
+      expect(byId(after)).toEqual(byId(fitTopics(before[i]!.a, { maxChars: 5_000, maxTopics: 4 })));
+      expect(after.length).toBeLessThanOrEqual(4);
+      expect(charsOf(after)).toBeLessThanOrEqual(5_000);
+      expect(rowsOf(t.b.memberId)).toEqual(before[i]!.b);
+    }
+  });
+
+  it('ISK-101 C2_raise_or_prompt_only: a higher or equal limit, or only promptTokens, leaves the topics alone', async () => {
+    await boot();
+    const t = await startedTable(server!, false);
+    seedMany(t, t.a, 8, 25_000); // over the current 10,000/6 on purpose: a fit on every save would change it
+    const token = await admin();
+    const before = rowsOf(t.a.memberId);
+    expect((await saveSettings(token, limitsOf(10_000, 6, 4_000))).status).toBe(200);
+    expect(rowsOf(t.a.memberId)).toEqual(before);
+    expect((await saveSettings(token, limitsOf(10_000, 6, 2_500))).status).toBe(200);
+    expect(rowsOf(t.a.memberId)).toEqual(before);
+    expect((await saveSettings(token, limitsOf(12_000, 7))).status).toBe(200);
+    expect(rowsOf(t.a.memberId)).toEqual(before);
+  });
+
+  it('ISK-101 C3_no_fit_at_start: a restart on the same DB leaves topics over the limits as they are, and server.ts no longer fits', async () => {
+    await boot();
+    const t = await startedTable(server!, false);
+    seedMany(t, t.a, 8, 25_000);
+    const before = rowsOf(t.a.memberId);
+    await server!.close();
+    server = undefined;
+    await boot();
+    expect(rowsOf(t.a.memberId)).toEqual(before);
+    expect(readFileSync(new URL('../src/server.ts', import.meta.url), 'utf8')).not.toContain('fitStoredTopics');
+  });
+
+  it('ISK-101 C4_invalid_save: maxChars 1,000 is 400, the value and the topics stay', async () => {
+    await boot();
+    const t = await startedTable(server!, false);
+    seedMany(t, t.a, 8, 25_000);
+    const token = await admin();
+    const before = rowsOf(t.a.memberId);
+    const value = (await http('GET', '/api/admin/game-data/Player_Memory', token)).body;
+    expect((await saveSettings(token, limitsOf(1_000, 4))).status).toBe(400);
+    expect((await http('GET', '/api/admin/game-data/Player_Memory', token)).body).toEqual(value);
+    expect(rowsOf(t.a.memberId)).toEqual(before);
+  });
+
+  it('ISK-101 C5_other_set: saving another data set leaves the topics alone', async () => {
+    await boot();
+    const t = await startedTable(server!, false);
+    seedMany(t, t.a, 8, 25_000);
+    const token = await admin();
+    const before = rowsOf(t.a.memberId);
+    const other = (await http('GET', '/api/admin/game-data/Server_Lines', token)).body as { value: unknown };
+    expect((await http('PUT', '/api/admin/game-data/Server_Lines', token, { value: other.value })).status).toBe(200);
+    expect(rowsOf(t.a.memberId)).toEqual(before);
+  });
+
+  it('ISK-101 C6_undo_and_preview: undo to a lower limit fits like a save; GET asset-file alone does not touch topics', async () => {
+    await boot();
+    const t = await startedTable(server!, false);
+    const token = await admin();
+    expect((await saveSettings(token, limitsOf(10_000, 3))).status).toBe(200);
+    expect((await saveSettings(token, limitsOf(10_000, 6))).status).toBe(200);
+    seedMany(t, t.a, 8, 25_000); // over the current 10,000/6 on purpose: a fit on GET would change it
+    const before = topicsOf(t.a.memberId);
+    const rows = rowsOf(t.a.memberId);
+    expect((await http('GET', '/api/admin/game-data/Player_Memory/asset-file', token)).status).toBe(200);
+    expect(rowsOf(t.a.memberId)).toEqual(rows);
+    expect(topicsOf(t.a.memberId)).toEqual(before);
+    expect((await http('POST', '/api/admin/game-data/Player_Memory/undo', token)).status).toBe(200);
+    const after = topicsOf(t.a.memberId);
+    expect(byId(after)).toEqual(byId(fitTopics(before, { maxChars: 10_000, maxTopics: 3 })));
+    expect(after.length).toBeLessThanOrEqual(3);
+  });
+
+  it('ISK-101 C7_admin_memory_view: after the squeeze GET memory shows charCount and topics within the new limits', async () => {
+    await boot();
+    const t = await startedTable(server!, false);
+    seedMany(t, t.a, 6, 9_000);
+    const token = await admin();
+    expect((await saveSettings(token, limitsOf(5_000, 4))).status).toBe(200);
+    const body = AdminPlayerMemory.parse((await http('GET', `/api/admin/games/${gameIdOf(t)}/memory`, token)).body);
+    expect(body).toMatchObject({ maxChars: 5_000, maxTopics: 4 });
+    for (const p of body.players) {
+      expect(p.charCount).toBeLessThanOrEqual(5_000);
+      expect(p.topics.length).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it('ISK-101 C8_topics_only: only maxTopics lowered still squeezes the topics', async () => {
+    await boot();
+    const t = await startedTable(server!, false);
+    seedMany(t, t.a, 6, 9_000);
+    const token = await admin();
+    expect((await saveSettings(token, limitsOf(30_000, 4))).status).toBe(200);
+    expect(topicsOf(t.a.memberId).length).toBeLessThanOrEqual(4);
+  });
+
+  it('ISK-101 C9_fit_fails_for_one: A fails and is logged, the save is 200, B is squeezed, the next summary of A fits', async () => {
+    await boot();
+    const t = await startedTable(server!, false);
+    const refA = refOf(t.a);
+    seedMany(t, t.a, 6, 9_000);
+    seedMany(t, t.b, 6, 9_000);
+    const before = rowsOf(t.a.memberId);
+    db().exec(`create trigger block_a before delete on player_memory when old.member_id = '${t.a.memberId}' begin select raise(abort, 'blocked'); end`);
+    const token = await admin();
+    expect((await saveSettings(token, limitsOf(5_000, 4))).status).toBe(200);
+    expect((await http('GET', '/api/admin/game-data/Player_Memory', token)).body).toMatchObject({ value: { maxChars: 5_000, maxTopics: 4 } });
+    expect(logs.some((l) => l.startsWith(`[player-memory] fit failed member=${t.a.memberId}:`))).toBe(true);
+    expect(rowsOf(t.a.memberId)).toEqual(before);
+    expect(topicsOf(t.b.memberId).length).toBeLessThanOrEqual(4);
+    db().exec('drop trigger block_a');
+    await endDay(t, 7);
+    await settled(t.a, refA, 7);
+    expect(charsOf(topicsOf(t.a.memberId))).toBeLessThanOrEqual(5_000);
+  });
+
+  it('ISK-101 C10_running_summary: a summary running during the save keeps the old limits; the next one uses the new', async () => {
+    await boot();
+    const t = await startedTable(server!, false);
+    const refA = refOf(t.a);
+    let release: (r: AiCallResult) => void = () => {};
+    const gate = new Promise<AiCallResult>((r) => (release = r));
+    provider.use((req) => (req.purpose === 'summarize_journal' && journalOf(req).player === refA && journalOf(req).day === 1 ? gate : undefined));
+    await endDay(t, 1);
+    await until(() => journalReqs(refA, 1).length > 0);
+    const token = await admin();
+    expect((await saveSettings(token, limitsOf(10_000, 3))).status).toBe(200);
+    const topics = Array.from({ length: 6 }, (_, i) => ({ topicId: `n${i}`, title: `เรื่อง${i}`, summary: `สรุปเรื่องที่ ${i} ของวันแรกที่ยาวพอใช้` }));
+    release(mockReply.ok({ journal: 'วันแรก', topics }));
+    await settled(t.a, refA, 1);
+    expect(topicsOf(t.a.memberId)).toHaveLength(6);
+    provider.use(() => undefined);
+    await endDay(t, 2);
+    await settled(t.a, refA, 2);
+    expect(topicsOf(t.a.memberId).length).toBeLessThanOrEqual(3);
   });
 
   it('ISK-098 C23: GET memory matches AdminPlayerMemory, charCount counts title + summary, names has every token used', async () => {

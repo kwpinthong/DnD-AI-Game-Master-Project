@@ -190,7 +190,27 @@ const ADMIN_GAMES = {
     { ...ADMIN_ROW, id: 'g-closed', name: 'ทดลองระบบ', phase: 'ended', endedReason: 'closed', day: 2, period: 'SOLARION', aiUsd: 0.1 },
   ],
 };
-const CLOSED_LOG = F.GameLogResponse.find((l) => l.game.closedEarly)!;
+/** ISK-099: two players' memory: one with topics (a token the names read, a script as text), one with none yet. */
+const MEMORY = {
+  ...F.AdminPlayerMemory[0]!,
+  players: [
+    {
+      memberId: 'm-1',
+      name: 'ลิน',
+      charCount: 143,
+      topics: [
+        { topicId: 'a1', title: 'พ่อค้า', summary: 'ต่อราคาผ้าไหมกับ {{n:merchant}} ไม่สำเร็จ แล้วรับปากว่าจะกลับมา', firstDay: 1, lastDay: 2 },
+        { topicId: 'a2', title: 'ข้อความแปลก', summary: 'มีคนทิ้งโน้ต <script>alert(1)</script> ไว้หน้าร้าน', firstDay: 2, lastDay: 2 },
+      ],
+    },
+    { memberId: 'm-2', name: 'ดาริน', charCount: 0, topics: [] },
+  ],
+};
+const MEMORY_SET = {
+  set: { name: 'Player_Memory', file: 'player-memory.json', records: 1, updatedAt: '2026-11-22T12:00:00.000Z', canUndo: false },
+  value: { maxChars: 10_000, maxTopics: 6, promptTokens: 2_500 },
+};
+const CLOSED_LOG =F.GameLogResponse.find((l) => l.game.closedEarly)!;
 
 // --- ISK-016: joining a game that already started ---
 /** A newcomer of a started game on day 4: their character is saved, the loot kept, not spawned yet. */
@@ -641,6 +661,47 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: { 'GET /api/admin/games': ok(ADMIN_GAMES), 'POST /api/admin/games/:id/close': { pending: true } },
     room: room(BASE_ROOM),
   },
+  // ISK-099: what the AI remembers of each player (click [ดูความจำผู้เล่น] on a game), and the ceilings in the game data editor
+  ...[
+    ['admin-memory', 'ความจำผู้เล่น (2 คน)', 'กด [ดูความจำผู้เล่น] ที่เกมไหนก็ได้: ผู้เล่นคนแรกมีหัวข้อ (กดหัวข้อดูข้อความเต็ม; ชื่อ NPC แทน token; <script> เป็นตัวอักษร) คนที่สองยังไม่มีความจำ', ok(MEMORY)],
+    ['admin-memory-loading', 'ความจำผู้เล่นกำลังโหลด', 'กด [ดูความจำผู้เล่น] แล้วคำตอบไม่มาเลย', { pending: true } as MockReply],
+    ['admin-memory-error', 'ความจำผู้เล่นโหลดไม่ได้', 'กด [ดูความจำผู้เล่น] แล้วขึ้นข้อความ + ปุ่มลองอีกครั้ง', { fail: 'network' } as MockReply],
+    ['admin-memory-empty', 'ยังไม่มีความจำ', 'ยังไม่จบวันแรก: ไม่มีผู้เล่นที่มีความจำ', ok(F.AdminPlayerMemory[1])],
+  ].map(([id, title, note, reply]) => ({
+    id: id as string,
+    title: title as string,
+    note: note as string,
+    session: 'guest' as const,
+    screens: ['admin-games'] as ScreenId[],
+    http: { 'GET /api/admin/games': ok(ADMIN_GAMES), 'GET /api/admin/games/:id/memory': reply as MockReply },
+    room: room(BASE_ROOM),
+  })),
+  {
+    id: 'admin-memory-401',
+    title: 'ความจำผู้เล่น: session หมดอายุ',
+    note: 'server ตอบ 401 ตอนโหลดความจำ: กลับไปหน้าใส่ admin code (หน้านี้คือหน้าที่เห็น)',
+    session: 'guest',
+    screens: ['ai-usage'],
+    http: { 'GET /api/admin/games/:id/memory': { status: 401, body: { code: 'unauthorized', message: 'เข้าด้วย admin code ก่อน' } } },
+    room: room(BASE_ROOM),
+  },
+  ...[
+    ['memory-settings', 'ตั้งค่าความจำผู้เล่น', 'กดชุด Player_Memory: ค่าเริ่ม 10,000 / 6 / 2,500 แก้แล้วบันทึกได้ ค่านอกช่วงขึ้น error ที่ช่อง', ok(MEMORY_SET)],
+    ['memory-settings-saving', 'กำลังบันทึกความจำผู้เล่น', 'กดบันทึกแล้วคำตอบยังไม่มา', { pending: true } as MockReply],
+    ['memory-settings-error', 'บันทึกความจำผู้เล่นไม่สำเร็จ', 'กดบันทึกแล้ว server ตอบผิดพลาด: ข้อความขึ้น ค่าที่แก้ยังอยู่', { status: 400, body: { code: 'invalid_input', message: 'บันทึกไม่ได้ ลองอีกครั้ง', fields: {} } } as MockReply],
+  ].map(([id, title, note, put]) => ({
+    id: id as string,
+    title: title as string,
+    note: note as string,
+    session: 'guest' as const,
+    screens: ['game-data'] as ScreenId[],
+    http: {
+      'GET /api/admin/game-data': ok({ sets: [...F.GameDataListResponse[0]!.sets, MEMORY_SET.set] }),
+      'GET /api/admin/game-data/:name': ok(MEMORY_SET),
+      'PUT /api/admin/game-data/:name': id === 'memory-settings' ? ok(MEMORY_SET) : (put as MockReply),
+    },
+    room: room(BASE_ROOM),
+  })),
   // ISK-002 C4-C7: the players' side of a close
   {
     id: 'closed-play',

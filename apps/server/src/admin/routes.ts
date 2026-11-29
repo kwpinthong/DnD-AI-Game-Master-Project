@@ -99,7 +99,7 @@ export function registerAdminRoutes(app: FastifyInstance, db: Db, now: Clock, op
     return reply.header('cache-control', 'no-store').send(overviewUsageReport(db, options.ai, now()));
   });
 
-  registerGameDataRoutes(app, options.gameData, refuse, now);
+  registerGameDataRoutes(app, options.gameData, refuse, now, db, options.log);
   registerVoteReviewRoutes(app, db, refuse, now, options.log ?? (() => {}));
   registerStyleRoutes(app, db, refuse, options.gameData);
   registerNpcLibraryRoutes(app, db, refuse, now);

@@ -100,13 +100,21 @@ export function fitTopics(topics: readonly MemoryTopic[], { maxTopics, maxChars 
   return out;
 }
 
-/** At start-up: every player's topics within the limits (a migrated saga longer than maxChars, C22). */
-export function fitStoredTopics(db: Db, limits: Limits, now: number): void {
+/**
+ * ISK-101: when the admin lowers maxChars / maxTopics, every player's topics (any game, any status) fit the new limits
+ * at once. A migrated saga longer than maxChars stays whole until then or the next summary (C22). A player it fails
+ * for is logged and skipped; the next summary of that player fits as usual.
+ */
+export function fitStoredTopics(db: Db, limits: Limits, now: number, log: (line: string) => void = () => {}): void {
   const owners = db.selectDistinct({ gameId: playerMemory.gameId, memberId: playerMemory.memberId }).from(playerMemory).all();
   for (const { gameId, memberId } of owners) {
-    const topics = topicsOf(db, memberId);
-    const fitted = fitTopics(topics, limits);
-    if (JSON.stringify(fitted) !== JSON.stringify(topics)) saveTopics(db, gameId, memberId, fitted, now);
+    try {
+      const topics = topicsOf(db, memberId);
+      const fitted = fitTopics(topics, limits);
+      if (JSON.stringify(fitted) !== JSON.stringify(topics)) saveTopics(db, gameId, memberId, fitted, now);
+    } catch (error) {
+      log(`[player-memory] fit failed member=${memberId}: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 }
 
