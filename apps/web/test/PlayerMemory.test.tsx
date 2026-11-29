@@ -65,7 +65,16 @@ describe('ISK-099 settings form', () => {
     expect(field('จำนวนหัวข้อสูงสุด').value).toBe('6');
     expect(field('token ที่ส่งให้ AI').value).toBe('2500');
     expect(screen.getByText(/ค่าเริ่ม 10,000/)).toBeTruthy();
-    expect(screen.getByText(/มีผลตั้งแต่การสรุปวันถัดไป/)).toBeTruthy();
+    expect(screen.getByText(/ถูกบีบทันทีตอนบันทึก กู้คืนไม่ได้.*ไม่ได้ข้อความคืน.*มีผลตั้งแต่การสรุปวันถัดไป/)).toBeTruthy();
+  });
+
+  it('ISK-102_C1_shrink_warning', async () => {
+    dataServer();
+    await openSettings();
+    const p = screen.getByText(/ลดตัวอักษรรวมสูงสุดหรือจำนวนหัวข้อสูงสุด/).textContent ?? '';
+    expect(p).toMatch(/บีบทันทีตอนบันทึก/);
+    expect(p).toMatch(/undo/);
+    expect(p).toMatch(/promptTokens|token ที่ส่งให้ AI/);
   });
 
   it('ISK-099_C2_out_of_range_not_sent', async () => {

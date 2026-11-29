@@ -756,12 +756,14 @@ describe('ISK-098 player memory', { timeout: 120_000 }, () => {
   it('ISK-101 C2_raise_or_prompt_only: a higher or equal limit, or only promptTokens, leaves the topics alone', async () => {
     await boot();
     const t = await startedTable(server!, false);
-    seedMany(t, t.a, 8, 25_000);
+    seedMany(t, t.a, 8, 25_000); // over the current 10,000/6 on purpose: a fit on every save would change it
     const token = await admin();
     const before = rowsOf(t.a.memberId);
-    expect((await saveSettings(token, limitsOf(30_000, 12))).status).toBe(200);
+    expect((await saveSettings(token, limitsOf(10_000, 6, 4_000))).status).toBe(200);
     expect(rowsOf(t.a.memberId)).toEqual(before);
-    expect((await saveSettings(token, limitsOf(30_000, 12, 4_000))).status).toBe(200);
+    expect((await saveSettings(token, limitsOf(10_000, 6, 2_500))).status).toBe(200);
+    expect(rowsOf(t.a.memberId)).toEqual(before);
+    expect((await saveSettings(token, limitsOf(12_000, 7))).status).toBe(200);
     expect(rowsOf(t.a.memberId)).toEqual(before);
   });
 
@@ -806,9 +808,11 @@ describe('ISK-098 player memory', { timeout: 120_000 }, () => {
     const token = await admin();
     expect((await saveSettings(token, limitsOf(10_000, 3))).status).toBe(200);
     expect((await saveSettings(token, limitsOf(10_000, 6))).status).toBe(200);
-    seedMany(t, t.a, 6, 3_000);
+    seedMany(t, t.a, 8, 25_000); // over the current 10,000/6 on purpose: a fit on GET would change it
     const before = topicsOf(t.a.memberId);
+    const rows = rowsOf(t.a.memberId);
     expect((await http('GET', '/api/admin/game-data/Player_Memory/asset-file', token)).status).toBe(200);
+    expect(rowsOf(t.a.memberId)).toEqual(rows);
     expect(topicsOf(t.a.memberId)).toEqual(before);
     expect((await http('POST', '/api/admin/game-data/Player_Memory/undo', token)).status).toBe(200);
     const after = topicsOf(t.a.memberId);
