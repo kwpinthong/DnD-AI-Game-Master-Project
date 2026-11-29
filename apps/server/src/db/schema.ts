@@ -65,6 +65,8 @@ export const member = sqliteTable(
     kickedAt: integer('kicked_at'),
     /** ISK-017: when the player pressed ready in the lobby; null = not ready (a newcomer, and everyone of an old game). */
     readyAt: integer('ready_at'),
+    /** ISK-098: the first day whose talk is not in the player's memory yet (its summary failed); null = none waiting. */
+    memoryPendingFromDay: integer('memory_pending_from_day'),
     /** ISK-023: when the player pressed "เล่นรอบใหม่" after the end; null = not (everyone of an old game). */
     rematchReadyAt: integer('rematch_ready_at'),
     createdAt: integer('created_at').notNull(),

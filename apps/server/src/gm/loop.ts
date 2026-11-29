@@ -23,7 +23,7 @@ import { applyPhaseActions, crisesOf, crossPlayerState, seatedKarmaByMember, sea
 import { outdoorLocationIds, tagContexts, weatherTagging, type TaggingOptions } from '../crossplayer/tags.ts';
 import { eq } from 'drizzle-orm';
 import type { Db, DbOrTx } from '../db/client.ts';
-import { game, gamePhase } from '../db/schema.ts';
+import { game, gamePhase, travelPending } from '../db/schema.ts';
 import type { GmFallbackCause } from '@isekai/protocol';
 import type { ClosedPhase, DialogueStage, PhaseResolution, PhaseResolver, ResolutionEntry, ResolutionHit, ResolverStuck } from '../room/resolver.ts';
 import { spentOnTurn } from '../ai/core/usage.ts';
@@ -47,7 +47,6 @@ import {
   CONTEXT_BUDGET,
   FINALE_BLOCK,
   JOURNAL_BLOCK,
-  JOURNAL_BUDGET,
   DIALOGUE_BLOCK,
   NARRATOR_BLOCK,
   REPAIR_INSTRUCTION,
@@ -56,29 +55,28 @@ import {
   SUMMARY_BLOCK,
   TOKEN_PATTERN,
   buildTurnContext,
-  estimateTokens,
   loadWorld,
-  narrationJournal,
+  npcToken,
   requestTokens,
   stripStrayTokens,
-  withinTokens,
+  type Arrival,
   type Beat,
   type DayContext,
   type DialogueContext,
   type GmWorld,
-  type JournalContext,
   type NarrationContext,
   type TurnAction,
 } from './context.ts';
+import { journalContext, memoryJournal, storeTopics, topicsForPrompt, topicsOf } from './player-memory.ts';
 import { createStageTimer, type StageTimer } from './timing.ts';
 import { learningContext, turnTags } from '../learning/memory.ts';
 import { introduceNpcs } from './npc-intro.ts';
 import { dialoguePrompt } from './npc-examples.ts';
 import { recordNpcMemories } from './npc-memory.ts';
-import { capTotal, cleanNpcLines, lingerAfter, lingersNow, npcAnswers, npcLineLimits, npcPlacesNow, npcPrompt, npcsPresentAt, saveLingers, withVoice } from './npc-lines.ts';
+import { capTotal, clampLine, cleanNpcLines, lingerAfter, lingersNow, npcAnswers, npcLineLimits, npcPlacesNow, npcPrompt, npcsPresentAt, saveLingers, withVoice } from './npc-lines.ts';
 import { npcFarewellFor } from './server-lines.ts';
 import { newsSources, publicNews, saveNews, storedNews } from './news.ts';
-import { periodScenes } from './scene.ts';
+import { arrivalAt, arrivalBeatId, periodScenes } from './scene.ts';
 import { GM_OUTPUT, GmDaySummary, GmDialogue, GmFinale, GmJournal, GmNarration, GmTurnProposal } from './schema.ts';
 import { gateStyle, styleIssues, type StyleScope } from './style-check.ts';
 import { gameTone, styleBlock, toneBlock } from './tone.ts';
@@ -93,10 +91,8 @@ import {
   type DialogueJob,
   hasDaySummary,
   hasJournal,
-  latestJournalSaga,
   latestSaga,
   saveJournal,
-  seenOnDay,
   markApplied,
   releaseConstraint,
   saveAdjudicated,
@@ -149,9 +145,6 @@ function fallbackCause(error: AiServiceError): GmFallbackCause {
 
 /** GEN-162: the code plus the provider's error kind (`max_tokens`, `timeout`...), never its detail text, for a server log. */
 const failureOf = (error: AiServiceError) => (error.detail ? `${error.code} (${error.detail.split(':')[0]})` : error.code);
-
-/** What of a player's day goes into `summarize_journal` (cap 6k with the rules and the saga, ADR §6.2). */
-const JOURNAL_SEEN_TOKENS = 4_000;
 
 const RESULT_OF =(o: ActionOutcome): string => (o.status === 'resolved' ? o.log.degree : o.status);
 
@@ -479,20 +472,19 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
     const start = locationSnapshot(db, gameId);
     const investigators = new Set(proposal.actions.filter((a) => a.investigate).map((a) => a.actionId));
     // Q-135: found Hidden Evidence is narrated from its id + place + day only (never who left it).
+    const discoveredBy = (o: ActionOutcome) => (o.status === 'resolved' && investigators.has(o.actionId) ? discoverHiddenEvidence(db, gameId, o.actorId, at.day, o.log.degree) : []);
     const evidenceFor = (o: ActionOutcome): Beat[] =>
-      o.status === 'resolved' && investigators.has(o.actionId)
-        ? discoverHiddenEvidence(db, gameId, o.actorId, at.day, o.log.degree).map((f) => ({
-            actionId: `evidence:${f.id}`,
-            kind: 'evidence' as const,
-            actor: world.players.get(o.actorId)!.ref,
-            text: `พบร่องรอยลับ (หลักฐาน ${f.id}) ที่${placeName.get(f.locationId) ?? f.locationId} ซึ่งมีคนทิ้งไว้ในวันที่ ${f.day}`,
-            result: 'scene',
-            target: null,
-            targetNpc: null,
-            moved: null,
-            items: [],
-          }))
-        : [];
+      discoveredBy(o).map((f) => ({
+        actionId: `evidence:${f.id}`,
+        kind: 'evidence' as const,
+        actor: world.players.get(o.actorId)!.ref,
+        text: `พบร่องรอยลับ (หลักฐาน ${f.id}) ที่${placeName.get(f.locationId) ?? f.locationId} ซึ่งมีคนทิ้งไว้ในวันที่ ${f.day}`,
+        result: 'scene',
+        target: null,
+        targetNpc: null,
+        moved: null,
+        items: [],
+      }));
     const karmaOf = (memberId: string) => state.players[memberId]?.karma ?? 0;
     // GEN-143: who a place was talking to last turn answers an action there that names nobody.
     const partnerAt = (placeId: string) => lastTurn.find((l) => l.talked && l.placeId === placeId)?.npcId ?? null;
@@ -538,7 +530,17 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
     // GEN-117 (Q-292): who learned whose real name this turn, before any text is rendered. Idempotent, so a replay after a restart is safe.
     introduce(db, world, order, start, lookedAt, now());
     introduceNpcs(db, assets, world, order, proposal.actions, start, hereAt, now());
-    const audiences = narrationAudiences(world, resolved.log, textOf, start, events.active, evidenceFor, npcsFor, (m) => karmaBand(karmaOf(m)), (id) => targetNpcs.get(id) ?? null, (m) => lookedAt.get(m) ?? new Set());
+    // ISK-009: where each player is when the turn ends, whatever moved them (the AI's moveTo, a trip or a rift visit that ends at
+    // the close), against where they were when it opened (`movedFrom`: a same-zone move during the turn).
+    const trips = new Map(db.select().from(travelPending).where(eq(travelPending.gameId, gameId)).all().map((p) => [p.memberId, p.locationId]));
+    const endOf = (m: string) => trips.get(m) ?? resolved.state.players[m]?.locationId ?? start.get(m);
+    const arrivalOf = (m: string) => {
+      const to = endOf(m);
+      if (to === undefined || to === (input.movedFrom?.get(m) ?? start.get(m)) || !world.places.some((p) => p.id === to)) return null;
+      const others = [...world.players.values()].filter((p) => p.memberId !== m && endOf(p.memberId) === to).map((p) => p.ref);
+      return arrivalAt(world, assets, to, { ...presence([karmaOf(m)]), lingering }, others);
+    };
+    const audiences = narrationAudiences(world, resolved.log, textOf, start, events.active, evidenceFor, npcsFor, (m) => karmaBand(karmaOf(m)), (id) => targetNpcs.get(id) ?? null, (m) => lookedAt.get(m) ?? new Set(), arrivalOf);
     const journalWait = writing.get(gameId)?.journals;
     if (journalWait) await timer.time('journal_wait', () => journalWait);
     // GEN-115: the narrations do not depend on each other, so they run together: the wait is the slowest one, not the sum.
@@ -555,14 +557,18 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
         place: { id: audience.placeId, name: placeName.get(audience.placeId) ?? audience.placeId },
         answers: npcAnswers(audience.ctx.beats, new Set(audience.ctx.npcs.filter((n) => n.here).map((n) => n.id)), partnerAt(audience.placeId)),
         privateLines: 'player' in audience.ctx.audience && secretBy.has(audience.readers[0]!),
-        journal: 'player' in audience.ctx.audience ? narrationJournal(db, audience.readers[0]!, at.day) : null,
+        journal: 'player' in audience.ctx.audience ? memoryJournal(db, audience.readers[0]!, at.day, assets.playerMemory.promptTokens) : null,
       };
       const saved = stored.narrations[audience.key];
       const forbidden = forbiddenNamesFor(world, audience.readers);
       const aliases = aliasesOf(world, forbidden);
       const purpose = 'player' in ctx.audience ? 'narrate_player' : 'narrate_place';
       const output = { name: GM_OUTPUT.narration, schema: GmNarration };
-      const sanitize = (n: GmNarration): GmNarration => ({ ...n, segments: n.segments.map((s) => ({ ...s, text: maskNames(s.text, aliases) })) });
+      const sanitize = (n: GmNarration): GmNarration => ({
+        ...n,
+        segments: n.segments.map((s) => ({ ...s, text: maskNames(s.text, aliases) })),
+        ...(n.arrival !== undefined ? { arrival: maskNames(n.arrival, aliases) } : {}),
+      });
       const check = (n: GmNarration) => checkNarration(ctx, n, forbidden);
       const out: StoredNarration =
         saved ??
@@ -594,7 +600,7 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
                 answer: value,
                 value,
                 scope: 'narration',
-                texts: (n) => n.segments.map((s) => ({ text: s.text, npcId: null })),
+                texts: (n) => [...n.segments.map((s) => s.text), ...(n.arrival !== undefined ? [n.arrival] : [])].map((text) => ({ text, npcId: null })),
                 accept: (n) => {
                   const clean = sanitize(n);
                   return check(clean).length === 0 ? clean : undefined;
@@ -634,7 +640,9 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
     // 6: what the room publishes and applies. GEN-116: the result and narration only; the NPC lines are the second stage below.
     const perAudience = narrations.map(({ ctx, out, readers }): ResolutionEntry[] => {
       const reader = 'player' in ctx.audience ? world.byRef.get(ctx.audience.player)!.memberId : null;
-      const render = (who: string | null, shared: boolean) => out.segments.map((s) => renderTokens(db, world, s.text, who, shared)).join('\n');
+      // ISK-026: each action's result cut to 120 as this reader reads it (names filled in); the arrival paragraph whole, last (ISK-009).
+      const render = (who: string | null, shared: boolean) =>
+        [...out.segments.map((s) => clampLine(renderTokens(db, world, s.text, who, shared))), ...(out.arrival !== undefined ? [renderTokens(db, world, out.arrival, who, shared)] : [])].join('\n');
       const fallback = out.fallback ? { fallback: out.fallback } : {};
       if (reader !== null) {
         const roll = rollOf.has(reader) ? { roll: rollOf.get(reader)! } : {};
@@ -644,7 +652,8 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
       const text = render(null, true);
       const own = new Map<string, string[]>();
       for (const r of readers) {
-        const t = render(r, true);
+        // ISK-008: their own token in the feed reads "คุณ" too.
+        const t = render(r, false);
         if (t !== text) own.set(t, [...(own.get(t) ?? []), r]);
       }
       const feed = { kind: 'feed' as const, locationId: ctx.place.id, actorMemberId: null, ...fallback };
@@ -653,7 +662,11 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
         ...[...own].map(([t, only]): ResolutionEntry => ({ ...feed, text: t, only })),
       ];
     });
-    const entries: ResolutionEntry[] = [...farewellEntries, ...perAudience.flat()];
+    // ISK-013 (Q-389 = A): each found Hidden Evidence is also its own private clue entry, last so `firstEntry` below holds.
+    const clueEntries = resolved.log.outcomes.flatMap((o) =>
+      discoveredBy(o).map((f): ResolutionEntry => ({ kind: 'narration', memberId: o.actorId, text: `พบร่องรอยลับที่${placeName.get(f.locationId) ?? f.locationId} ซึ่งมีคนทิ้งไว้ในวันที่ ${f.day}`, clue: true })),
+    );
+    const entries: ResolutionEntry[] = [...farewellEntries, ...perAudience.flat(), ...clueEntries];
     // GEN-128: where each audience's own text (its narration, or its place feed as most read it) sits in `entries`.
     const firstEntry = (i: number) => farewellEntries.length + perAudience.slice(0, i).reduce((n, e) => n + e.length, 0);
 
@@ -673,8 +686,12 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
         const system = [...dialogueSystem, ...libSystem.slice(1)];
         // GEN-128 C3: the lines follow the narration the players read, a Human GM's edit included (names back to tokens).
         const edited = published[firstEntry(i)]?.text;
-        const narration = edited !== undefined && edited !== entries[firstEntry(i)]!.text ? [world.tokenise(edited)] : out.segments.map((s) => s.text);
-        const context: DialogueContext = { ...rest, npcs, kind: 'gm_dialogue', narration, limits };
+        const narration =
+          edited !== undefined && edited !== entries[firstEntry(i)]!.text ? [world.tokenise(edited)] : [...out.segments.map((s) => clampLine(s.text)), ...(out.arrival !== undefined ? [out.arrival] : [])];
+        // ISK-098: lines to one reader alone carry that reader's memory, the topics naming an NPC here first.
+        const here = rest.npcs.filter((n) => n.here).map((n) => npcToken(n.id));
+        const memory = reader === null ? {} : { memory: topicsForPrompt(topicsOf(db, reader), assets.playerMemory.promptTokens / 2, here) };
+        const context: DialogueContext = { ...rest, npcs, kind: 'gm_dialogue', narration, limits, ...memory };
         if (requestTokens(system, [{ text: JSON.stringify(context) }]) > CONTEXT_BUDGET.npc_dialogue) {
           log(`[gm] game=${gameId} purpose=npc_dialogue audience=${key} skipped: limit_exceeded`);
           return [];
@@ -850,7 +867,8 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
     const before = writing.get(gameId);
     const endingDay = typeof parts.day === 'number' ? parts.day : undefined;
     // `one` → null: nothing was missing for that day; false: a call failed (later days wait for the next run).
-    const chain = (after: Promise<void> | undefined, stage: string, one: (d: number) => Promise<boolean | null>) =>
+    // ISK-098: journals go on past a failed day (no saga chains them any more): its talk waits in the next day's summary (C9).
+    const chain = (after: Promise<void> | undefined, stage: string, one: (d: number) => Promise<boolean | null>, goOn = false) =>
       (async () => {
         await after;
         const current = db.select({ state: gamePhase.state }).from(gamePhase).where(eq(gamePhase.gameId, gameId)).get()?.state;
@@ -860,14 +878,14 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
         for (let d = 1; d < day; d++) {
           const done = await one(d);
           asked ||= done !== null;
-          if (done === false) break;
+          if (done === false && !goOn) break;
         }
         if (asked) log(`[gm] game=${gameId} ${stage} timing total_ms=${Math.round(performance.now() - start)}`);
       })().catch((error) => log(`[gm] game=${gameId} ${stage} failed: ${error instanceof Error ? error.name : 'unknown error'}`));
     const entry = {
       day: parts.day === null ? (before?.day ?? Promise.resolve()) : chain(before?.day, 'summarize_day', (d) => summarizeDay(gameId, d, signal, parts.reserveUsdMicros)),
       // A journal reads the published texts, so never during the turn.
-      journals: parts.journals ? chain(before?.journals, 'summarize_journal', (d) => summarizeJournals(gameId, d, signal)) : (before?.journals ?? Promise.resolve()),
+      journals: parts.journals ? chain(before?.journals, 'summarize_journal', (d) => summarizeJournals(gameId, d, signal), true) : (before?.journals ?? Promise.resolve()),
     };
     writing.set(gameId, entry);
     return Promise.all([entry.day, entry.journals]).then(() => {
@@ -884,19 +902,14 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
     return done.every(Boolean);
   }
 
-  /** One player's journal of day `d`; false when the call failed. */
+  /**
+   * One player's journal of day `d` and (ISK-098) their memory topics, in the same call; false when the journal
+   * failed (asked again after the next turn, as before). Wrong topics or a failed call keep the topics and let the
+   * day wait for the next summary.
+   */
   async function summarizeJournal(gameId: string, world: GmWorld, p: { memberId: string; ref: string }, d: number, signal?: AbortSignal): Promise<boolean> {
-    const seen: string[] = [];
-    let used = 0;
-    // Newest kept within the budget (the saga carries the rest).
-    for (const text of seenOnDay(db, gameId, p.memberId, d).map(world.tokenise).reverse()) {
-      const cost = estimateTokens(text);
-      if (used + cost > JOURNAL_SEEN_TOKENS) break;
-      used += cost;
-      seen.unshift(text);
-    }
-    const saga = latestJournalSaga(db, p.memberId, d);
-    const context: JournalContext = { kind: 'gm_journal', day: d, player: p.ref, saga: saga === null ? null : withinTokens(saga, JOURNAL_BUDGET.saga * 2), seen };
+    const { context, plan, names, topics } = journalContext(db, world, assets, p, d);
+    const memory = { gameId, memberId: p.memberId, plan, topics, names, limits: assets.playerMemory };
     const system = [JOURNAL_BLOCK];
     const messages = [{ role: 'user' as const, text: JSON.stringify(context) }];
     if (requestTokens(system, messages) > CONTEXT_BUDGET.summarize_journal) {
@@ -911,14 +924,22 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
       messages,
       output: { name: GM_OUTPUT.journal, schema: GmJournal },
       // GEN-161 (Q-327): 800 hit max_tokens on every real call; GEN-180 (Q-342): 1500 still did 2 of 8 times.
-      maxOutputTokens: 3_000,
+      // ISK-098: + the topics it may rewrite (about 1 token per Thai character).
+      maxOutputTokens: 3_000 + assets.playerMemory.maxChars,
       ...(signal ? { signal } : {}),
     });
     if (!result.ok) {
       log(`[gm] game=${gameId} summarize_journal day=${d} player=${p.ref} failed: ${failureOf(result.error)}`);
+      storeTopics(db, memory, null, now());
       return false;
     }
-    saveJournal(db, gameId, p.memberId, d, result.value, now());
+    if (result.value.topics === null) log(`[gm] game=${gameId} summarize_journal day=${d} player=${p.ref} topics invalid`);
+    storeTopics(db, memory, result.value.topics, now());
+    if (result.value.journal === '') {
+      log(`[gm] game=${gameId} summarize_journal day=${d} player=${p.ref} journal invalid`);
+      return false;
+    }
+    saveJournal(db, gameId, p.memberId, d, result.value.journal, now());
     return true;
   }
 
@@ -940,8 +961,8 @@ export function createAiGmResolver(deps: AiGmDeps): PhaseResolver {
       system,
       messages,
       output: { name: GM_OUTPUT.daySummary, schema: GmDaySummary },
-      // ISK-014: +300 for the news, at most.
-      maxOutputTokens: 1_800,
+      // ISK-028: day 2 hit max_tokens 3 of 3 (in=1462 out=1500, Railway 2026-11-23); 3,000 like summarize_journal (Q-342), room for ISK-014's news.
+      maxOutputTokens: 3_000,
       ...(reserveUsdMicros !== undefined ? { reserveUsdMicros } : {}),
       ...(signal ? { signal } : {}),
     });
@@ -1031,7 +1052,7 @@ interface Audience {
   placeId: string;
   /** Members who read the text (the player, or everyone at the place when the turn closed). */
   readers: string[];
-  ctx: Pick<NarrationContext, 'audience' | 'cast' | 'npcs' | 'beats'>;
+  ctx: Pick<NarrationContext, 'audience' | 'cast' | 'npcs' | 'beats' | 'arrival'>;
 }
 
 function narrationAudiences(
@@ -1047,6 +1068,8 @@ function narrationAudiences(
   targetNpcOf: (actionId: string) => string | null,
   /** GEN-117: the player refs this member's action really looked at (target or `looksAt`); only they get looks in that member's narration. */
   lookedAt: (memberId: string) => ReadonlySet<string>,
+  /** ISK-009: what a player who arrived somewhere this turn sees there; null = did not arrive. */
+  arrivalOf: (memberId: string) => Arrival | null,
 ): Audience[] {
   const ref = (memberId: string) => world.players.get(memberId)!.ref;
   const placeBeats = new Map<string, Beat[]>();
@@ -1090,6 +1113,18 @@ function narrationAudiences(
       if (placeId) push(placeBeats, placeId, { actionId: `event:${e.id}`, kind: 'event', actor: null, text: e.title, result: 'scene', target: null, targetNpc: null, moved: null, items: [] });
     }
   }
+  // ISK-009: an arrival ends the arriver's own narration, and joins the feed of a place that has one already (never a new call).
+  const arrivals = new Map<string, Arrival>();
+  for (const p of world.players.values()) {
+    const arrival = arrivalOf(p.memberId);
+    if (!arrival) continue;
+    const beat: Beat = { actionId: arrivalBeatId(p.ref), kind: 'arrival', actor: p.ref, text: `มาถึง${arrival.place.name}`, result: 'scene', target: null, targetNpc: null, moved: null, items: [] };
+    if (playerBeats.has(p.memberId)) {
+      push(playerBeats, p.memberId, beat);
+      arrivals.set(p.memberId, arrival);
+    }
+    if (placeBeats.has(arrival.place.id)) push(placeBeats, arrival.place.id, beat);
+  }
 
   // GEN-117: looks only of the reader themself and of whoever the reader looked at; a place feed (many readers) has none.
   const castOf = (beats: Beat[], extra: string[], self: string | null, looked: ReadonlySet<string> = new Set()) => {
@@ -1114,7 +1149,8 @@ function narrationAudiences(
     if (!p) continue;
     const placeId = start.get(memberId) ?? p.locationId;
     const cast = castOf(beats, [p.ref], p.ref, lookedAt(memberId));
-    out.push({ key: `player:${p.ref}`, placeId, readers: [memberId], ctx: { audience: { player: p.ref }, cast, npcs: npcsAt(placeId, cast), beats } });
+    const arrival = arrivals.get(memberId);
+    out.push({ key: `player:${p.ref}`, placeId, readers: [memberId], ctx: { audience: { player: p.ref }, cast, npcs: npcsAt(placeId, cast), beats, ...(arrival ? { arrival } : {}) } });
   }
   return out;
 }
@@ -1134,15 +1170,16 @@ const TEMPLATE_RESULT: Record<string, string> = {
  * after its repair. Built only from the audience's beats (the validated outcome), with tokens for people,
  * so it never names someone the reader does not know nor tells what happened elsewhere.
  */
-export function templateNarration(ctx: Pick<NarrationContext, 'beats'>): GmNarration {
-  return {
-    segments: ctx.beats.map((b) => {
-      const who = b.actor === null ? '' : `{{p:${b.actor}}}`;
-      const outcome = TEMPLATE_RESULT[b.result] ?? '';
-      const text = [who, b.text, outcome].filter((s) => s.length > 0).join(' ');
-      return { actionId: b.actionId, text: (text.length > 0 ? text : 'มีบางอย่างเกิดขึ้น').slice(0, 800) };
-    }),
-  };
+export function templateNarration(ctx: Pick<NarrationContext, 'beats' | 'arrival'>): GmNarration {
+  const told = ctx.beats.map((b) => {
+    const who = b.actor === null ? '' : `{{p:${b.actor}}}`;
+    const outcome = TEMPLATE_RESULT[b.result] ?? '';
+    const text = [who, b.text, outcome].filter((s) => s.length > 0).join(' ');
+    return { actionId: b.actionId, text: (text.length > 0 ? text : 'มีบางอย่างเกิดขึ้น').slice(0, 800), arrival: ctx.arrival !== undefined && b.kind === 'arrival' };
+  });
+  // ISK-026: the reader's own arrival is `arrival`, as the AI writes it.
+  const own = told.find((s) => s.arrival);
+  return { segments: told.filter((s) => !s.arrival).map(({ actionId, text }) => ({ actionId, text })), ...(own ? { arrival: own.text } : {}) };
 }
 
 /** Real names (players and NPCs) at least one reader does not know (GEN-050 / GEN-067). */

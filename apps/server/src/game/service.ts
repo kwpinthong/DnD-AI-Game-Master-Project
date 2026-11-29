@@ -195,6 +195,7 @@ export async function createGame(db: Db, input: CreateGameRequest, now: Clock, d
       role: input.humanGm ? 'gm' : 'player',
       kickedAt: null,
       readyAt: null,
+      memoryPendingFromDay: null,
       rematchReadyAt: null,
       createdAt: t,
     };

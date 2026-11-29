@@ -1,7 +1,8 @@
 import { FALLBACK_NARRATION_LABEL, PHASES, type EntryVote, type RoomEntry, type RoomState, type VoteReason } from '@isekai/protocol';
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { hitChangeText } from '../../screen-models.ts';
-import { VoteButtons, playText } from '../../ui/index.ts';
+import investigateIcon from '../../assets/icons/action-investigate.svg';
+import { MaskIcon, VoteButtons, playText } from '../../ui/index.ts';
 import { FeedDivider, NarrationLine, NpcBubble, OwnBubble, PlayerBubble, ResultBadge, RollBadge, TypingBubble } from './Bubbles.tsx';
 import { changeBadges, dividerText, entryLook, shownVote } from './chat-model.ts';
 import { awaitingDialogue, npcSlots, revealBubbles, revealPhase, revealPlan, revealShare, splitBubbles, useReducedMotion, type Reveal, type RevealPhase } from './stream.ts';
@@ -29,6 +30,8 @@ export interface ChatFeedProps {
   acknowledged?: ReadonlySet<number>;
   /** Our own action of this turn (`RoomState.you.action`), drawn last on the right. */
   ownAction?: RoomState['you']['action'];
+  /** ISK-007: our character, for the avatar beside our own action. */
+  self?: { name: string; avatarId: string | null } | undefined;
   voting?: FeedVoting | undefined;
   /** GEN-148: seq → when it arrived (ms) of the entries that came in while online; only those are revealed piece by piece. */
   live?: ReadonlyMap<number, number> | undefined;
@@ -49,7 +52,7 @@ interface Shown {
  * amber box, an NPC's line on the left with avatar and name, GM narration and NPC reactions are italic text with
  * no box, rolls and changed values are capsules in the centre, a divider opens each turn / place.
  */
-export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledged, ownAction, voting, live = NO_LIVE }: ChatFeedProps) {
+export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledged, ownAction, self, voting, live = NO_LIVE }: ChatFeedProps) {
   const [only, setOnly] = useState('');
   const selectId = useId();
   const scroller = useRef<HTMLDivElement>(null);
@@ -162,7 +165,7 @@ export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledge
             )}
             {ownAction && (
               <li className="chat-item">
-                <OwnBubble text={ownAction.text} secret={ownAction.visibility === 'secret'} />
+                <OwnBubble text={ownAction.text} secret={ownAction.visibility === 'secret'} self={self} />
               </li>
             )}
           </ol>
@@ -191,6 +194,17 @@ function entryView(e: RoomEntry, look: ReturnType<typeof entryLook>, vote: (entr
           {e.roll && done && <RollBadge roll={e.roll} />}
         </>
       );
+    case 'clue':
+      // ISK-013: found Hidden Evidence, the server's text for us alone (no votes).
+      return (
+        <div className="chat-clue">
+          <p className="chat-clue-title">
+            <MaskIcon src={investigateIcon} />
+            {t.chat.clue}
+          </p>
+          <p className="chat-clue__text">{e.text}</p>
+        </div>
+      );
     case 'npc-dialogue':
       if (view.phase === 'typing') return <TypingBubble name={e.npc!.name} grade={e.npc!.grade} slot={view.slot} />;
       return (
@@ -206,7 +220,7 @@ function entryView(e: RoomEntry, look: ReturnType<typeof entryLook>, vote: (entr
         </NpcBubble>
       );
     case 'player-action':
-      return <PlayerBubble alias={e.actor!.name} text={e.text} />;
+      return <PlayerBubble alias={e.actor!.name} text={e.text} avatarId={e.actor!.avatarId} />;
     case 'npc-reaction':
       return (
         <NarrationLine text={text}>
