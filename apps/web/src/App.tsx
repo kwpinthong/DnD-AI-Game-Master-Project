@@ -6,6 +6,7 @@ import { Lobby } from './Lobby.tsx';
 import { GameHistory, GameSummaryPage } from './GameHistory.tsx';
 import { MyStyle } from './MyStyle.tsx';
 import { MyGames, type MyGameOpen } from './MyGames.tsx';
+import { getGame } from './game-api.ts';
 import { takeLateJoin } from './late-join.ts';
 import { apiUrl, fetchMe, fetchWithTimeout, loadKnownSessions, loadToken, rememberSession, saveToken, type KnownSession } from './session.ts';
 import { lateJoinText } from './ui/strings.ts';
@@ -33,7 +34,7 @@ const label: Record<Status, string> = {
 type Auth =
   | { state: 'restoring' }
   | { state: 'guest' }
-  | { state: 'member'; member: Member; token: string; game?: GameView; enter?: boolean };
+  | { state: 'member'; member: Member; token: string; game?: GameView; enter?: boolean | 'round' };
 
 export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
   const [status, setStatus] = useState<Status>('checking');
@@ -78,7 +79,7 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
     };
   }, [apiBaseUrl]);
 
-  function joined(member: Member, token: string, game?: GameView, enter = false) {
+  function joined(member: Member, token: string, game?: GameView, enter: boolean | 'round' = false) {
     saveToken(token);
     // ISK-022: a join of the same game again replaces its row (new token); the lobby adds the name and the code.
     rememberSession({ token, gameId: member.gameId, playerName: member.name, ...(game ? { gameName: game.name, inviteCode: game.inviteCode } : {}) });
@@ -88,10 +89,13 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
   }
 
   /** ISK-024: the new round's token (the old rows stay): on to its character step. */
-  function enterRound(member: Member, token: string) {
+  async function enterRound(member: Member, token: string) {
+    // ISK-103: the round's own phase decides the page (started: Play, lobby: character step); a failed read opens the lobby.
+    const result = await getGame(apiBaseUrl, token);
     setShowHistory(false);
     setSummary(null);
-    joined(member, token);
+    if (result.kind === 'ok') joined(member, token, result.game, 'round');
+    else joined(member, token);
   }
 
   /** ISK-022: a row of เกมของฉัน pressed. */

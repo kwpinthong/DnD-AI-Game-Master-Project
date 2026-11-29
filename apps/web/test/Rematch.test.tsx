@@ -181,6 +181,33 @@ describe('ISK-024', () => {
     expect(loadKnownSessions()!.map((r) => r.token)).toEqual(expect.arrayContaining(['tok-new', 'tok-old']));
   });
 
+  it('ISK103_C2_latest_started_goes_to_play', async () => {
+    const r2 = view({ id: 'g-2', round: { roundNo: 2, previousGameId: ENDED_LOG.game.id, latestGameId: null } });
+    const sv = server({ games: { 'tok-old': view({ round: { roundNo: 1, previousGameId: null, latestGameId: 'g-2' } }), 'tok-new': r2 } });
+    localStorage.setItem('isekai.knownSessions', JSON.stringify([{ token: 'tok-old', gameId: ENDED_LOG.game.id }]));
+    render(<App apiBaseUrl="" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'รายการเกม' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^ดูสรุป/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'ไปรอบล่าสุด' }));
+    await screen.findByRole('region', { name: 'ห้องเล่น' });
+    expect(count(sv, SESSION_CALL)).toBe(1);
+    expect(loadKnownSessions()!.map((r) => r.token)).toEqual(expect.arrayContaining(['tok-new', 'tok-old']));
+  });
+
+  it('ISK103_C3_rematch_started_opens_character_screen', async () => {
+    server({ games: { 'tok-old': view(), 'tok-new': NEW_ROUND } });
+    localStorage.setItem('isekai.knownSessions', JSON.stringify([{ token: 'tok-old', gameId: ENDED_LOG.game.id }]));
+    render(<App apiBaseUrl="" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'รายการเกม' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^ดูสรุป/ }));
+    await playButton();
+    const s = await socket();
+    s.open();
+    s.receive({ type: 'rematch_started', gameId: 'g-2' });
+    expect(await screen.findByRole('region', { name: 'สร้างตัวละคร' })).toBeTruthy();
+    expect(loadKnownSessions()!.find((r) => r.token === 'tok-new')?.gameId).toBe('g-2');
+  });
+
   it('ISK024_C4_session_failed_retry', async () => {
     let fail = true;
     const sv = server({ session: () => (fail ? Response.json({ code: 'member_not_found', message: 'ขอ token ไม่สำเร็จ' }, { status: 404 }) : Response.json(SESSION)) });

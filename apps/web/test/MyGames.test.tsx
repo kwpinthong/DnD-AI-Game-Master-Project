@@ -44,7 +44,7 @@ async function rowWith(name: string, status: string): Promise<HTMLElement> {
   return row;
 }
 
-describe('C10 the stored list (session.ts)', () => {
+describe('ISK022_C10_the stored list (session.ts)', () => {
   it('reads every token of the old string array, as rows with the token only', () => {
     localStorage.setItem(KNOWN_TOKENS_KEY, JSON.stringify(['tok-a', 'tok-b']));
     expect(loadKnownSessions()).toEqual([{ token: 'tok-a' }, { token: 'tok-b' }]);
@@ -85,7 +85,7 @@ describe('C10 the stored list (session.ts)', () => {
   });
 });
 
-describe('C1 two joins', () => {
+describe('ISK022_C1_two joins', () => {
   const view = (id: string, name: string, inviteCode: string): GameView => ({ ...(CONTRACT_FIXTURES.GameView[1] as GameView), id, name, inviteCode });
   const games: Record<string, GameView> = { 'tok-a': view('g-a', 'เกมแรก', 'AAA111'), 'tok-b': view('g-b', 'เกมสอง', 'BBB222') };
 
@@ -131,7 +131,7 @@ describe('C1 two joins', () => {
   });
 });
 
-describe('C11 / C12 / C7 each row says where its game is (GET /api/game with its own token)', () => {
+describe('ISK022_C11_C12_C7 each row says where its game is (GET /api/game with its own token)', () => {
   it('lobby / setup / playing day 3 / ended / closed, newest first', async () => {
     onMock('my-games');
     await rowWith(MY_GAMES.lobby.gameName!, 'รอเริ่ม');
@@ -143,7 +143,7 @@ describe('C11 / C12 / C7 each row says where its game is (GET /api/game with its
     expect(names).toEqual(Object.values(MY_GAMES).map((r) => r.gameName));
   });
 
-  it('C12: kicked = "ถูกเชิญออกจากเกมนี้" and no way in; a row that cannot connect says so with [ลองใหม่], the others still show', async () => {
+  it('ISK022_C12_kicked = "ถูกเชิญออกจากเกมนี้" and no way in; a row that cannot connect says so with [ลองใหม่], the others still show', async () => {
     onMock('my-games');
     const kicked = await rowWith(MY_GAMES.kicked.gameName!, 'ถูกเชิญออกจากเกมนี้');
     expect(within(kicked).queryByRole('button', { name: 'เข้าเกม' })).toBeNull();
@@ -156,7 +156,7 @@ describe('C11 / C12 / C7 each row says where its game is (GET /api/game with its
     await rowWith(MY_GAMES.lobby.gameName!, 'รอเริ่ม');
   });
 
-  it('C7: a game the server does not have (404) = "หาเกมไม่พบ" with [เอาออกจากรายการ], no way in', async () => {
+  it('ISK022_C7_a game the server does not have (404) = "หาเกมไม่พบ" with [เอาออกจากรายการ], no way in', async () => {
     onMock('my-games');
     const gone = await rowWith(MY_GAMES.gone.gameName!, 'หาเกมไม่พบ');
     expect(within(gone).queryByRole('button', { name: 'เข้าเกม' })).toBeNull();
@@ -165,20 +165,20 @@ describe('C11 / C12 / C7 each row says where its game is (GET /api/game with its
 });
 
 describe('pressing a row opens the page of its phase', () => {
-  it('C2: a game being played with a good token opens Play at once', async () => {
+  it('ISK022_C2_a game being played with a good token opens Play at once', async () => {
     onMock('my-games');
     fireEvent.click(within(await rowWith(MY_GAMES.playing.gameName!, 'กำลังเล่น วันที่ 3')).getByRole('button', { name: 'เข้าเกม' }));
     expect(await screen.findByText('เชื่อมต่อแล้ว')).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'ห้องรอ' })).toBeNull();
   });
 
-  it('C11: lobby opens the lobby', async () => {
+  it('ISK022_C11_lobby opens the lobby', async () => {
     onMock('my-games');
     fireEvent.click(within(await rowWith(MY_GAMES.lobby.gameName!, 'รอเริ่ม')).getByRole('button', { name: 'เข้าเกม' }));
     expect(await screen.findByRole('region', { name: 'ห้องรอ' })).toBeTruthy();
   });
 
-  it('C11: setup opens the character step', async () => {
+  it('ISK022_C11_setup opens the character step', async () => {
     onMock('my-games');
     fireEvent.click(within(await rowWith(MY_GAMES.setup.gameName!, 'กำลังเตรียมตัว')).getByRole('button', { name: 'เข้าเกม' }));
     expect((await screen.findAllByRole('region', { name: 'สร้างตัวละคร' })).length).toBeGreaterThan(0);
@@ -187,13 +187,13 @@ describe('pressing a row opens the page of its phase', () => {
   it.each([
     ['ended', MY_GAMES.ended.gameName!, 'จบแล้ว'],
     ['closed', MY_GAMES.closed.gameName!, 'ปิดโดยผู้ดูแล'],
-  ])('C4: a game that is %s opens its end page', async (_kind, name, status) => {
+  ])('ISK022_C4_a game that is %s opens its end page', async (_kind, name, status) => {
     onMock('my-games');
     fireEvent.click(within(await rowWith(name, status)).getByRole('button', { name: 'ดูสรุป' }));
     expect(await screen.findByRole('region', { name: /^สรุปเกม / })).toBeTruthy();
   });
 
-  it('C3: 401 session_expired asks for the PIN only (code and name filled in); the right PIN goes back into the same game', async () => {
+  it('ISK022_C3_401 session_expired asks for the PIN only (code and name filled in); the right PIN goes back into the same game', async () => {
     onMock('my-games-expired');
     const row = await rowWith(MY_GAMES.expired.gameName!, 'session หมดอายุ ใส่ PIN เพื่อกลับเข้าเกม');
     fireEvent.click(within(row).getByRole('button', { name: 'เข้าเกม' }));
@@ -209,7 +209,7 @@ describe('pressing a row opens the page of its phase', () => {
     expect(rows).toEqual([expect.objectContaining({ token: 'mg-renewed', inviteCode: 'K7Q2MX', playerName: 'นก' })]);
   });
 
-  it('C13: a wrong PIN in the filled form shows the error and keeps the code and the name', async () => {
+  it('ISK022_C13_a wrong PIN in the filled form shows the error and keeps the code and the name', async () => {
     onMock('my-games-wrong-pin');
     fireEvent.click(within(await rowWith(MY_GAMES.expired.gameName!, 'session หมดอายุ ใส่ PIN เพื่อกลับเข้าเกม')).getByRole('button', { name: 'เข้าเกม' }));
     await waitFor(() => expect((screen.getByLabelText('โค้ดเกม') as HTMLInputElement).value).toBe('K7Q2MX'));
@@ -222,8 +222,8 @@ describe('pressing a row opens the page of its phase', () => {
   });
 });
 
-describe('C5 / C6 the list on this device only', () => {
-  it('C5: [เอาออกจากรายการ] drops the row from this device and says the game itself is still there', async () => {
+describe('ISK022_C5_C6 the list on this device only', () => {
+  it('ISK022_C5_[เอาออกจากรายการ] drops the row from this device and says the game itself is still there', async () => {
     onMock('my-games');
     const row = await rowWith(MY_GAMES.lobby.gameName!, 'รอเริ่ม');
     fireEvent.click(within(row).getByRole('button', { name: 'เอาออกจากรายการ' }));
@@ -233,7 +233,7 @@ describe('C5 / C6 the list on this device only', () => {
     expect(loadKnownSessions()!.some((r) => r.token === MY_GAMES.lobby.token)).toBe(false);
   });
 
-  it('C6: storage that throws: the home page works and has no เกมของฉัน', async () => {
+  it('ISK022_C6_storage that throws: the home page works and has no เกมของฉัน', async () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new DOMException('blocked', 'SecurityError');
     });
@@ -250,7 +250,7 @@ describe('C5 / C6 the list on this device only', () => {
   });
 });
 
-describe('C8 390 px', () => {
+describe('ISK022_C8_390 px', () => {
   const src = (file: string) => readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', file), 'utf8').replace(/\r\n/g, '\n');
 
   it('rows wrap instead of overflowing, every button is a 44 x 44 target, colours come from tokens', async () => {
@@ -266,7 +266,7 @@ describe('C8 390 px', () => {
   });
 });
 
-describe('C9 gallery', () => {
+describe('ISK022_C9_gallery', () => {
   it('has empty, several games, expired and error frames on the home screen', () => {
     const home = SCENARIOS.filter((s) => s.screens.includes('home')).map((s) => s.id);
     expect(home).toEqual(expect.arrayContaining(['my-games-empty', 'my-games', 'my-games-expired', 'my-games-error']));

@@ -126,7 +126,7 @@ afterEach(() => {
 });
 
 describe('ISK-019 create game in one step', () => {
-  it('C1: settings + an edited scenario go in one POST /api/games, then the lobby opens', async () => {
+  it('ISK019_C1_settings + an edited scenario go in one POST /api/games, then the lobby opens', async () => {
     const game = view({ humanGm: true, you: { memberId: ME, role: 'gm' }, members: [{ id: ME, name: 'ต้น', role: 'gm', ready: false, hasCharacter: false }], players: { count: 0, min: 2, max: 6 } });
     const fetchMock = stubApi({
       'POST /api/games': () => Response.json(created(game)),
@@ -154,7 +154,7 @@ describe('ISK-019 create game in one step', () => {
     expect((sent.scenario as { timeline: { title: string }[] }).timeline[0]!.title).toBe('คาราวานมาถึง');
   });
 
-  it('C2: skipping the scenario sends no scenario; [ยกเลิก] before creating sends nothing', async () => {
+  it('ISK019_C2_skipping the scenario sends no scenario; [ยกเลิก] before creating sends nothing', async () => {
     const fetchMock = stubApi({ 'POST /api/games': () => Response.json(created(view())) });
     const onCreated = vi.fn();
     render(<CreateGameForm apiBaseUrl="" onCreated={onCreated} onBack={noop} />);
@@ -175,7 +175,7 @@ describe('ISK-019 create game in one step', () => {
     expect(sessionStorage.getItem(CREATE_DRAFT_KEY)).toBeNull();
   });
 
-  it('C3: a half-filled form comes back after a reload (codes and PIN are not kept); a created game deletes the draft', async () => {
+  it('ISK019_C3_a half-filled form comes back after a reload (codes and PIN are not kept); a created game deletes the draft', async () => {
     stubApi({ 'POST /api/games': () => Response.json(created(view())) });
     render(<CreateGameForm apiBaseUrl="" onCreated={noop} onBack={noop} />);
     fillCreate();
@@ -197,7 +197,7 @@ describe('ISK-019 create game in one step', () => {
     expect(sessionStorage.getItem(CREATE_DRAFT_KEY)).toBeNull();
   });
 
-  it('C12: a 409 memory refusal or no network shows an error and keeps every value', async () => {
+  it('ISK019_C12_a 409 memory refusal or no network shows an error and keeps every value', async () => {
     let answer: () => Response | Promise<Response> = () => Response.json({ code: 'not_allowed', message: 'ใช้เกมนี้เป็นความทรงจำไม่ได้' }, { status: 409 });
     stubApi({ 'POST /api/games': () => answer() });
     const onCreated = vi.fn();
@@ -216,7 +216,7 @@ describe('ISK-019 create game in one step', () => {
     expect(onCreated).not.toHaveBeenCalled();
   });
 
-  it('C12: sessionStorage throwing does not stop the form', async () => {
+  it('ISK019_C12_sessionStorage throwing does not stop the form', async () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('blocked');
     });
@@ -257,7 +257,7 @@ describe('ISK-019 create game in one step', () => {
 });
 
 describe('ISK-019 lobby with no host', () => {
-  it('C4: no start, kick, new code, delete, settings or scenario edits, no owner / host label; settings read-only', () => {
+  it('ISK019_C4_no start, kick, new code, delete, settings or scenario edits, no owner / host label; settings read-only', () => {
     stubApi({});
     lobby(view());
     for (const name of [/เริ่มเกม/, /เตะ/, /ออกโค้ดใหม่/, /ลบเกม/, /แก้ scenario/, /แก้ตั้งค่า/]) expect(screen.queryByRole('button', { name })).toBeNull();
@@ -268,7 +268,7 @@ describe('ISK-019 lobby with no host', () => {
     expect(region.textContent).toContain('โทนภาษา: ตำนานโบราณ ภาษาสูง');
   });
 
-  it('C5: online 3 players, 1 ready: (1/3); a lobby_ready of another player makes it (2/3) with a ready mark', () => {
+  it('ISK019_C5_online 3 players, 1 ready: (1/3); a lobby_ready of another player makes it (2/3) with a ready mark', () => {
     stubApi({});
     lobby(view());
     expect(screen.getByText('รอทุกคนพร้อม (1/3)')).toBeTruthy();
@@ -280,7 +280,7 @@ describe('ISK-019 lobby with no host', () => {
     expect(within(row).getByText('พร้อม')).toBeTruthy();
   });
 
-  it('C4 / (5): no page of the web names a game owner or host', () => {
+  it('ISK019_C4_no page of the web names a game owner or host', () => {
     const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
     const named = readdirSync(src, { recursive: true, encoding: 'utf8' })
       .filter((f) => /\.tsx?$/.test(f))
@@ -288,13 +288,13 @@ describe('ISK-019 lobby with no host', () => {
     expect(named).toEqual([]);
   });
 
-  it('C6: online with 1 player: waiting for at least 1 more', () => {
+  it('ISK019_C6_online with 1 player: waiting for at least 1 more', () => {
     stubApi({});
     lobby(view({ members: [view().members[0]!], players: { count: 1, min: 2, max: 6 } }));
     expect(screen.getByText('รอผู้เล่นอีกอย่างน้อย 1 คน')).toBeTruthy();
   });
 
-  it('C7: [พร้อม] waits for the server, then is pressed as [ยกเลิกพร้อม]; a second press while sending sends nothing', async () => {
+  it('ISK019_C7_[พร้อม] waits for the server, then is pressed as [ยกเลิกพร้อม]; a second press while sending sends nothing', async () => {
     let answer!: (r: Response) => void;
     const fetchMock = stubApi({ 'POST /api/game/ready': () => new Promise<Response>((resolve) => (answer = resolve)) });
     lobby(view());
@@ -310,7 +310,7 @@ describe('ISK-019 lobby with no host', () => {
     expect(screen.getByText('รอทุกคนพร้อม (2/3)')).toBeTruthy();
   });
 
-  it('C8: lobby_start_blocked shows the reason and [ลองเริ่มอีกครั้ง] sends ready true', async () => {
+  it('ISK019_C8_lobby_start_blocked shows the reason and [ลองเริ่มอีกครั้ง] sends ready true', async () => {
     const fetchMock = stubApi({ 'POST /api/game/ready': () => Response.json(withMe(view(), true)) });
     lobby(withMe(view(), true));
     lobbySocket().receive({ type: 'lobby_start_blocked', reason: 'ยังไม่ได้ตั้งค่า AI' });
@@ -321,7 +321,7 @@ describe('ISK-019 lobby with no host', () => {
     expect(bodyOf(callsTo(fetchMock, 'POST', '/api/game/ready')[0])).toEqual({ ready: true });
   });
 
-  it('C9: once the game starts (same event as before: GET /api/game) everyone goes on as before', async () => {
+  it('ISK019_C9_once the game starts (same event as before: GET /api/game) everyone goes on as before', async () => {
     const started = view({ status: 'started', startedAt: '2026-11-24T12:00:00.000Z' });
     stubApi({ 'GET /api/game': () => Response.json(started) });
     lobby(view(), { pollMs: 20 });
@@ -329,7 +329,7 @@ describe('ISK-019 lobby with no host', () => {
     expect(screen.queryByRole('button', { name: /^(พร้อม|ยกเลิกพร้อม)$/ })).toBeNull();
   });
 
-  it('C11: a 503 or no network leaves the button as it was, with a message', async () => {
+  it('ISK019_C11_a 503 or no network leaves the button as it was, with a message', async () => {
     let answer: () => Response | Promise<Response> = () => Response.json({ code: 'ai_not_ready', message: 'ยังไม่ได้ตั้งค่า AI' }, { status: 503 });
     stubApi({ 'POST /api/game/ready': () => answer() });
     lobby(view());
@@ -345,7 +345,7 @@ describe('ISK-019 lobby with no host', () => {
     expect(readyButton().textContent).toBe('พร้อม');
   });
 
-  it('C13: after a reload the ready state comes from members[].ready; single says press ready to start', async () => {
+  it('ISK019_C13_after a reload the ready state comes from members[].ready; single says press ready to start', async () => {
     stubApi({ 'GET /api/game': () => Response.json(withMe(view(), true)) });
     render(<Lobby apiBaseUrl="" token="tok-abc" onSessionLost={noop} pollMs={60_000} />);
     expect((await screen.findByRole('button', { name: 'ยกเลิกพร้อม' })).getAttribute('aria-pressed')).toBe('true');
@@ -364,7 +364,7 @@ describe('ISK-019 lobby with no host', () => {
   });
 });
 
-describe('ISK-019 C10 390 px and the gallery', () => {
+describe('ISK019_C10_390 px and the gallery', () => {
   const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'pregame.css'), 'utf8');
 
   it('the ready button and the blocked bar are 44 px targets that wrap', () => {

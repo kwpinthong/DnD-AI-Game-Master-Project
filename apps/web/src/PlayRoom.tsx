@@ -1,4 +1,4 @@
-import { PHASE_LABEL, actionTextProblem, type RoomEntry, type RoomState } from '@isekai/protocol';
+import { PHASE_LABEL, actionTextProblem, type Member, type RoomEntry, type RoomState } from '@isekai/protocol';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameClosure } from './GameClosed.tsx';
 import { GameSummaryPage } from './GameHistory.tsx';
@@ -46,6 +46,7 @@ export function PlayRoom({
   onNeedCharacter,
   onSessionLost,
   onClosed,
+  onEnterRound,
 }: {
   apiBaseUrl: string;
   token: string;
@@ -57,6 +58,8 @@ export function PlayRoom({
   onSessionLost: () => void;
   /** ISK-002: the server owner closed the game (the lobby shows the modal). */
   onClosed?: (closed: GameClosure) => void;
+  /** ISK-103: the end page opened by [ประวัติ] gets the rematch panel. */
+  onEnterRound?: (member: Member, token: string) => void;
 }) {
   const [connection, setConnection] = useState<RoomConnectionStatus>('connecting');
   const [room, setRoom] = useState<RoomState>();
@@ -241,7 +244,7 @@ export function PlayRoom({
   // Q-268a: the game log of this game over the page; the socket and the draft keep running underneath.
   const history = room && you && historyOpen && (
     <div className="play-history">
-      <GameSummaryPage apiBaseUrl={apiBaseUrl} token={token} onBack={() => setHistoryOpen(false)} />
+      <GameSummaryPage apiBaseUrl={apiBaseUrl} token={token} onBack={() => setHistoryOpen(false)} {...(onEnterRound ? { onEnterRound } : {})} />
     </div>
   );
 

@@ -107,7 +107,7 @@ afterEach(() => {
   delete (navigator as { clipboard?: unknown }).clipboard;
 });
 
-describe('C1 the player panel', () => {
+describe('ISK020_C1_the player panel', () => {
   it('a game row opens its players: name, role, character, ready, kicked', async () => {
     const calls = server();
     await openTab();
@@ -183,7 +183,7 @@ async function kickNok(opts: Parameters<typeof server>[0]) {
 }
 const kickConfirm = () => within(dialog()).getByRole('button', { name: /ยืนยันเตะ|กำลัง/ }) as HTMLButtonElement;
 
-describe('C2 the kick', () => {
+describe('ISK020_C2_the kick', () => {
   it('the box says the name cannot come back; one request however often it is pressed; success marks the row kicked', async () => {
     const answer = deferred();
     const { calls, p } = await kickNok({ kick: () => answer.promise });
@@ -214,7 +214,7 @@ describe('C2 the kick', () => {
   });
 });
 
-describe('C3 409 already_kicked', () => {
+describe('ISK020_C3_409 already_kicked', () => {
   it('the message is in the box; the row stays as it was until a reload', async () => {
     const { p } = await kickNok({ kick: fail(409, 'already_kicked', 'ผู้เล่นคนนี้ถูกเชิญออกไปแล้ว') });
     fireEvent.click(kickConfirm());
@@ -226,7 +226,7 @@ describe('C3 409 already_kicked', () => {
   });
 });
 
-describe('C9 the other answers of the kick and the new code', () => {
+describe('ISK020_C9_the other answers of the kick and the new code', () => {
   it.each([
     [404, 'member_not_found', 'ไม่พบผู้เล่นคนนี้ในเกมนี้'],
     [409, 'already_ended', 'เกมนี้จบหรือถูกปิดไปแล้ว'],
@@ -272,7 +272,7 @@ const inviteConfirm = () => within(dialog()).getByRole('button', { name: /ยื
 const codeBox = () => screen.getByDisplayValue(SHOWN_CODE) as HTMLInputElement;
 const stored = () => [sessionStorage, localStorage].flatMap((s) => Object.keys(s).map((k) => s.getItem(k) ?? '')).join('\n');
 
-describe('C4 the new invite code', () => {
+describe('ISK020_C4_the new invite code', () => {
   it('the box says the old code stops at once; the new code shows once with copy; closed = gone and not stored', async () => {
     const writeText = vi.fn(async () => {});
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
@@ -302,7 +302,7 @@ describe('C4 the new invite code', () => {
   });
 });
 
-describe('C10 no clipboard', () => {
+describe('ISK020_C10_no clipboard', () => {
   it.each([
     ['missing', undefined],
     ['refused', { writeText: () => Promise.reject(new DOMException('denied', 'NotAllowedError')) }],
@@ -324,7 +324,7 @@ describe('C10 no clipboard', () => {
   });
 });
 
-describe('C5 an ended game', () => {
+describe('ISK020_C5_an ended game', () => {
   it.each([
     ['จบตามเรื่อง', 'finale'],
     ['ตายหมด', 'game_over'],
@@ -349,7 +349,7 @@ describe('C5 an ended game', () => {
   });
 });
 
-describe('C6 401 goes to the admin code page', () => {
+describe('ISK020_C6_401 goes to the admin code page', () => {
   const unauthorized = fail(401, 'unauthorized', 'หน้านี้สำหรับเจ้าของ server เท่านั้น เข้าด้วย admin code ก่อน');
 
   it('on the players', async () => {
@@ -373,7 +373,7 @@ describe('C6 401 goes to the admin code page', () => {
   });
 });
 
-describe('C11 a quick switch of game', () => {
+describe('ISK020_C11_a quick switch of game', () => {
   it('game A is pressed then game B before A loads: only B shows', async () => {
     const a = deferred();
     server({ members: (id) => (id === 'g-play' ? a.promise : Response.json({ members: [member({ id: 'm-9', name: 'ลิน' })] })) });
@@ -390,7 +390,7 @@ describe('C11 a quick switch of game', () => {
   });
 });
 
-describe('C7 390 px', () => {
+describe('ISK020_C7_390 px', () => {
   const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
   const css = readFileSync(join(dir, 'library.css'), 'utf8');
 
@@ -411,7 +411,7 @@ describe('C7 390 px', () => {
   });
 });
 
-describe('C8 the gallery', () => {
+describe('ISK020_C8_the gallery', () => {
   it('has every state of C1-C6 on the admin-games screen', () => {
     for (const id of ['admin-members', 'admin-members-loading', 'admin-members-error', 'admin-members-empty', 'admin-kick-error', 'admin-invite-error', 'admin-members-unauthorized']) {
       const s = scenarioById(id);

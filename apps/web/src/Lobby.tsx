@@ -83,7 +83,7 @@ export function Lobby({
   /** ISK-024: the end page of a closed game opens the next round (its member + token). */
   onEnterRound?: (member: Member, token: string) => void;
   /** ISK-022: opened from เกมของฉัน: a started `initial` game goes straight on, as [เข้าห้องเล่น] does. */
-  enter?: boolean;
+  enter?: boolean | 'round';
   pollMs?: number;
 }) {
   const [game, setGame] = useState<GameView | undefined>(initial);
@@ -203,6 +203,11 @@ export function Lobby({
 
   useEffect(() => {
     if (enter && initial?.status === 'started' && !initial.closed) play(initial);
+    // ISK-103: a new round (lobby, no character yet) opens its character step at once.
+    else if (enter === 'round' && initial?.status === 'lobby') {
+      const you = initial.members.find((m) => m.id === initial.you.memberId);
+      if (you?.role === 'player' && !you.hasCharacter) setCharacterOpen(true);
+    }
   }, []);
 
   // ISK-022: every entry refreshes this game's row in เกมของฉัน (its name and code, for a later rejoin with the PIN).
@@ -309,6 +314,7 @@ export function Lobby({
             else setCharacterOpen(true);
           }}
           onClosed={setClosedEvent}
+          {...(onEnterRound ? { onEnterRound } : {})}
         />
       </>
     );

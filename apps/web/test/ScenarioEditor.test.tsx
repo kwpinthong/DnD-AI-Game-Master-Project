@@ -278,13 +278,15 @@ describe('Scenario editor (GEN-046, ISK-019 at creation)', () => {
     expect(sent.timeline.map((e) => e.locationIds)).toEqual([null, null, ['community', 'temple', 'fountain'], ['temple', 'fountain'], null]);
   });
 
-  it('GEN-097 C5: an empty place list is sent and the server refusal shows at the places', async () => {
+  it('ISK103_C5_GEN-097 an empty place list is sent and the server refusal shows at the places', async () => {
     const fetchMock = await openEditor(refused({ 'timeline.2.locationIds': 'ต้องมีสถานที่อย่างน้อย 1 แห่ง', 'timeline.3.locationIds.1': 'ไม่มีสถานที่ id "atlantis"' }));
     const day7 = within(events()[2]!).getByRole('group', { name: 'สถานที่' });
     for (const id of ['community', 'temple']) fireEvent.click(within(day7).getByLabelText(defaultScenario().locations.find((l) => l.id === id)!.name));
     await createRefused(fetchMock);
     expect(within(events()[2]!).getByText('ต้องมีสถานที่อย่างน้อย 1 แห่ง')).toBeTruthy();
     expect(within(events()[3]!).getByText('ไม่มีสถานที่ id "atlantis"')).toBeTruthy();
+    const body = JSON.parse(String((callsTo(fetchMock, 'POST', '/api/games')[0]![1] as RequestInit).body)) as { scenario: Scenario };
+    expect(body.scenario.timeline[2]!.locationIds).toEqual([]);
   });
 
   it('back to the lobby from the read-only scenario', async () => {
