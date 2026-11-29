@@ -166,7 +166,7 @@ describe('ISK-024', () => {
     expect(count(sv, READY)).toBe(1);
   });
 
-  it('ISK024_C3_started_takes_new_session', async () => {
+  it('ISK024_C3_started_takes_new_session_ISK105_C2_waits_character_region', async () => {
     const sv = server({ games: { 'tok-old': view(), 'tok-new': NEW_ROUND } });
     localStorage.setItem('isekai.knownSessions', JSON.stringify([{ token: 'tok-old', gameId: ENDED_LOG.game.id }]));
     render(<App apiBaseUrl="" />);
@@ -176,9 +176,10 @@ describe('ISK-024', () => {
     const s = await socket();
     s.open();
     s.receive({ type: 'rematch_started', gameId: 'g-2' });
-    await screen.findByRole('button', { name: 'สร้างตัวละคร' });
+    expect(await screen.findByRole('region', { name: 'สร้างตัวละคร' })).toBeTruthy();
     expect(count(sv, SESSION_CALL)).toBe(1);
     expect(loadKnownSessions()!.map((r) => r.token)).toEqual(expect.arrayContaining(['tok-new', 'tok-old']));
+    expect(loadKnownSessions()!.find((r) => r.token === 'tok-new')?.gameId).toBe('g-2');
   });
 
   it('ISK103_C2_latest_started_goes_to_play', async () => {
@@ -283,7 +284,7 @@ describe('ISK-024', () => {
     expect(sv.bodies).toEqual([{ ready: false }]);
   });
 
-  it('ISK024_C10_back_online_goes_to_latest', async () => {
+  it('ISK024_C10_back_online_goes_to_latest_ISK105_C1_character_region_and_gameId', async () => {
     const sv = server({ games: { 'tok-old': view({ round: { roundNo: 1, previousGameId: null, latestGameId: 'g-2' } }), 'tok-new': NEW_ROUND } });
     localStorage.setItem('isekai.knownSessions', JSON.stringify([{ token: 'tok-old', gameId: ENDED_LOG.game.id }]));
     render(<App apiBaseUrl="" />);
@@ -291,9 +292,10 @@ describe('ISK-024', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^ดูสรุป/ }));
     expect(screen.queryByRole('button', { name: 'เล่นรอบใหม่' })).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'ไปรอบล่าสุด' }));
-    await screen.findByRole('button', { name: 'สร้างตัวละคร' });
+    expect(await screen.findByRole('region', { name: 'สร้างตัวละคร' })).toBeTruthy();
     expect(count(sv, SESSION_CALL)).toBe(1);
     expect(loadKnownSessions()!.map((r) => r.token)).toEqual(expect.arrayContaining(['tok-new', 'tok-old']));
+    expect(loadKnownSessions()!.find((r) => r.token === 'tok-new')?.gameId).toBe('g-2');
   });
 
   it('ISK024_C11_human_gm_409_and_single', async () => {
