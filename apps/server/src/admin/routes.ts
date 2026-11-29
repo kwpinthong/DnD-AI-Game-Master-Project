@@ -99,14 +99,14 @@ export function registerAdminRoutes(app: FastifyInstance, db: Db, now: Clock, op
     return reply.header('cache-control', 'no-store').send(overviewUsageReport(db, options.ai, now()));
   });
 
-  registerGameDataRoutes(app, options.gameData, refuse, now);
+  registerGameDataRoutes(app, options.gameData, refuse, now, db, options.log);
   registerVoteReviewRoutes(app, db, refuse, now, options.log ?? (() => {}));
   registerStyleRoutes(app, db, refuse, options.gameData);
   registerNpcLibraryRoutes(app, db, refuse, now);
   registerStyleReviewRoutes(app, options.styleReview, refuse);
   registerStyleEvalRoutes(app, db, refuse);
   registerLearningRoutes(app, db, options.learning, refuse);
-  registerAdminGameRoutes(app, db, now, sessions, options.onGameClosed ?? (() => {}), options.onMemberKicked ?? (() => {}));
+  registerAdminGameRoutes(app, db, now, sessions, options.onGameClosed ?? (() => {}), options.onMemberKicked ?? (() => {}), options.gameData.assets);
   registerFeedbackAdminRoutes(app, db, refuse, now);
 
   app.get<{ Params: { gameId: string } }>('/api/admin/ai-usage/:gameId', async (request, reply) => {

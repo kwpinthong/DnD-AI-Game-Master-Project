@@ -6,7 +6,9 @@ import { Lobby } from './Lobby.tsx';
 import { GameHistory, GameSummaryPage } from './GameHistory.tsx';
 import { MyStyle } from './MyStyle.tsx';
 import { MyGames, type MyGameOpen } from './MyGames.tsx';
+import { takeLateJoin } from './late-join.ts';
 import { apiUrl, fetchMe, fetchWithTimeout, loadKnownSessions, loadToken, rememberSession, saveToken, type KnownSession } from './session.ts';
+import { lateJoinText } from './ui/strings.ts';
 
 type Status = 'checking' | 'connected' | 'unreachable';
 
@@ -45,6 +47,8 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
   const [showStyle, setShowStyle] = useState(false);
   /** The play room is open (reported by the lobby). */
   const [playing, setPlaying] = useState(false);
+  /** A line the join form opens with (ISK-016: the seat was given back). */
+  const [notice, setNotice] = useState<string>();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -60,7 +64,10 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
     let cancelled = false;
     fetchMe(apiBaseUrl, token).then((member) => {
       if (cancelled) return;
-      if (member === null) saveToken(null);
+      if (member === null) {
+        saveToken(null);
+        if (takeLateJoin(token)) setNotice(lateJoinText.expired);
+      }
       // A login kept from before the game list existed joins the list too.
       if (member && member !== 'unreachable') rememberSession({ token, gameId: member.gameId, playerName: member.name });
       // Server unreachable: keep the token for the next visit, show the form meanwhile.
@@ -76,6 +83,7 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
     // ISK-022: a join of the same game again replaces its row (new token); the lobby adds the name and the code.
     rememberSession({ token, gameId: member.gameId, playerName: member.name, ...(game ? { gameName: game.name, inviteCode: game.inviteCode } : {}) });
     setRejoin(null);
+    setNotice(undefined);
     setAuth({ state: 'member', member, token, ...(game ? { game } : {}), enter });
   }
 
@@ -96,7 +104,12 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
 
   /** The server refused the session (kicked or expired): back to the join form, asking for the PIN of that game (ISK-022). */
   function sessionLost() {
-    if (auth.state === 'member') askPin(loadKnownSessions()?.find((s) => s.token === auth.token));
+    if (auth.state === 'member') {
+      // ISK-016: the session went while they were still preparing: their seat was given back.
+      setNotice(takeLateJoin(auth.token) ? lateJoinText.expired : undefined);
+      // ISK-022 keeps the row (no forget) so เกมของฉัน still lists it.
+      askPin(loadKnownSessions()?.find((s) => s.token === auth.token));
+    }
     saveToken(null);
     setGuestView('join');
     setAuth({ state: 'guest' });
@@ -138,6 +151,7 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
             apiBaseUrl={apiBaseUrl}
             onJoined={joined}
             {...(rejoin ? { rejoin } : {})}
+            {...(notice ? { notice } : {})}
           />
           <p>
             มี create code?{' '}

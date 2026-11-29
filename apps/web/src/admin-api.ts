@@ -4,6 +4,7 @@ import {
   AdminGamesResponse,
   AdminInviteCodeResponse,
   AdminMembersResponse,
+  AdminPlayerMemory,
   AdminCorrectionResponse,
   AdminCorrectionsExportResponse,
   AdminDownvotesResponse,
@@ -223,6 +224,11 @@ export function kickAdminMember(baseUrl: string, token: string, gameId: string, 
 /** ISK-018/020: a new invite code (the old one stops at once). Shown once; never logged or stored. */
 export function renewAdminInviteCode(baseUrl: string, token: string, gameId: string) {
   return call(baseUrl, `/api/admin/games/${encodeURIComponent(gameId)}/invite-code`, { method: 'POST', headers: auth(token) }, AdminInviteCodeResponse);
+}
+
+/** ISK-098/099: what the AI remembers of each player of a game. */
+export function fetchPlayerMemory(baseUrl: string, token: string, gameId: string) {
+  return call(baseUrl, `/api/admin/games/${encodeURIComponent(gameId)}/memory`, { headers: auth(token) }, AdminPlayerMemory);
 }
 
 /** ISK-010: the players' reports (latest 200, newest first) and their status. */

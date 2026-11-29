@@ -12,6 +12,8 @@ import {
   type RoomLockCode,
   type RoomMoveCode,
   type RoomOmenCode,
+  type RematchReadyEvent,
+  type RematchStartedEvent,
   type RoomServerMessage,
   type RoomState,
   type RoomWhisperCode,
@@ -162,6 +164,8 @@ export interface RoomService {
   publish(gameId: string, rows: readonly { row: RoomEntryRow; recipients: ReadonlySet<string> }[]): void;
   /** ISK-001: the server owner closed the game (already stored): drop what waits for it and tell every open socket. */
   closed(gameId: string, event: { reason: string | null; hasSummary: boolean }): void;
+  /** ISK-023: sends `message` to every open socket of the game (the end page hears the new round's readies). */
+  notify(gameId: string, message: RematchReadyEvent | RematchStartedEvent): void;
   /**
    * ISK-018: the server owner kicked `memberId` (already stored): their open sockets get `unauthorized` and close
    * (like an ended session); `turnClosed` = the kick closed the turn, so it is resolved now.
@@ -235,6 +239,12 @@ export function createRoomService(
   const scenes = new Map<string, Promise<void>>();
   /** GEN-185: the games whose missing scene was looked for since this process started. */
   const sceneChecked = new Set<string>();
+  /**
+   * ISK-009: where each player who moved during the open turn was when it opened (their first move), for the arrival narration.
+   * shortcut: in memory, so a restart mid-turn forgets a same-zone move made before it (no arrival paragraph then); store it if that shows in play.
+   */
+  const movedFrom = new Map<string, { turn: string; from: Map<string, string> }>();
+  const turnKeyOf = (at: TurnPoint) => `${at.day}:${at.phase}:${at.turn}`;
   let stopped = false;
 
   function memberOf(socket: RoomSocket): MemberRow | undefined {
@@ -480,8 +490,8 @@ export function createRoomService(
             if (entry.kind === 'feed' && entry.locationId !== null && entry.actorMemberId === null) placeAudience.set(entry.locationId, new Set([...(placeAudience.get(entry.locationId) ?? []), ...recipients]));
             const fallback = entry.fallback ? { fallback: entry.fallback } : {};
             const meta =
-              entry.kind === 'narration' && entry.roll
-                ? { meta: { roll: entry.roll } }
+              entry.kind === 'narration' && (entry.roll || entry.clue)
+                ? { meta: { ...(entry.roll ? { roll: entry.roll } : {}), ...(entry.clue ? { clue: true as const } : {}) } }
                 : entry.kind === 'npc'
                   ? { meta: { npc: { id: entry.npcId, kind: entry.npcKind, ...(entry.memberId !== null ? { private: true as const } : {}) } } }
                   : {};
@@ -886,7 +896,17 @@ export function createRoomService(
         const at = { day: state.day, phase: state.phase, turn: state.turn };
         let resolution: PhaseResolution;
         try {
-          resolution = await resolver.resolve({ gameId, at, actions, state, signal: shutdown.signal, weather: periodWeather, ...(scene ? { scene } : {}) });
+          const moves = movedFrom.get(gameId);
+          resolution = await resolver.resolve({
+            gameId,
+            at,
+            actions,
+            state,
+            signal: shutdown.signal,
+            weather: periodWeather,
+            ...(scene ? { scene } : {}),
+            ...(moves?.turn === turnKeyOf(at) ? { movedFrom: moves.from } : {}),
+          });
           await scene;
         } catch (error) {
           // Stays `resolving`; after a restart the next player to enter starts it again, otherwise `retry` does.
@@ -1039,6 +1059,10 @@ export function createRoomService(
       broadcastRoom(gameId);
     },
 
+    notify(gameId, message) {
+      for (const socket of rooms.get(gameId)?.keys() ?? []) send(socket, message);
+    },
+
     kicked(gameId, memberId, turnClosed) {
       const sockets = rooms.get(gameId);
       for (const [socket, me] of [...(sockets ?? [])]) {
@@ -1176,7 +1200,14 @@ export function createRoomService(
         if (lock) return { ok: false as const, code: 'cannot_act' as const, message: LOCK_MESSAGE[lock] };
         const turnState = ensurePhaseState(tx, me.gameId, now());
         const before = snapshotsOf(tx, assets, me.gameId, turnState, [me.id]).get(me.id);
+        const was = presenceOf(tx, me.id)?.locationId;
         const moved = travel(tx, assets, me.gameId, me.id, { to: normalizeActionText(input.to) }, now());
+        if (moved.ok && was !== undefined) {
+          const turn = turnKeyOf(turnState);
+          if (movedFrom.get(me.gameId)?.turn !== turn) movedFrom.set(me.gameId, { turn, from: new Map() });
+          const from = movedFrom.get(me.gameId)!.from;
+          if (!from.has(me.id)) from.set(me.id, was);
+        }
         if (!moved.ok || !before) return { ...moved, changed: null };
         // GEN-114: what the trip cost, in the mover's own log right now (the turn's close adds the rest).
         const after = snapshotsOf(tx, assets, me.gameId, moved.state, [me.id]).get(me.id);

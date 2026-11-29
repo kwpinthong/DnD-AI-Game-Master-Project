@@ -1,9 +1,12 @@
-import { formatInviteCode, type GameMember, type GameView } from '@isekai/protocol';
+import { formatInviteCode, type CharacterView, type GameMember, type GameView } from '@isekai/protocol';
 import { useEffect, useRef, useState } from 'react';
 import { CharacterScreen } from './CharacterScreen.tsx';
 import { GameClosedModal, type GameClosure } from './GameClosed.tsx';
 import { GameSummaryPage } from './GameHistory.tsx';
-import { getGame, readyCall } from './game-api.ts';
+import { characterCall, getGame, readyCall } from './game-api.ts';
+import { loadLateJoin } from './late-join.ts';
+import { LateJoinSetup } from './LateJoinSetup.tsx';
+import { Avatar } from './play/chat/Bubbles.tsx';
 import { connectLobby } from './room-api.ts';
 import { lobbyText, npcDialogueText, toneText } from './ui/strings.ts';
 import { OriginCard } from './OriginCard.tsx';
@@ -96,6 +99,10 @@ export function Lobby({
   /** ISK-002: the play room's socket said the server owner closed the game. */
   const [closedEvent, setClosedEvent] = useState<GameClosure | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  /** ISK-016: the late joiner spawned on this page (the polled view may still say "no character" for a moment). */
+  const [spawned, setSpawned] = useState(false);
+  /** ISK-016: Play said "no character" in a started game (opened on a browser that has no setup mark). */
+  const [needSetup, setNeedSetup] = useState(false);
   /** Counts the ready / reload calls and socket marks, so a poll answer that left before one of them is dropped. */
   const actions = useRef(0);
   // Q-387 A: outside the play room the close comes from GET /api/game (`closed`), inside it from the socket.
@@ -212,10 +219,42 @@ export function Lobby({
     if (was === 'lobby' && status === 'started' && characterOpen && game) enterRoom(game);
   }, [status]);
 
+  // ISK-007: our own avatar on our row (GameView has none; another member's is never linked to their lobby name).
+  const [mine, setMine] = useState<Pick<CharacterView, 'name' | 'avatarId'> | null>(null);
+  const hasCharacter = game?.members.find((m) => m.id === game.you.memberId)?.hasCharacter === true;
+  useEffect(() => {
+    if (!hasCharacter || characterOpen || roomOpen) return;
+    let cancelled = false;
+    void characterCall(apiBaseUrl, token, 'GET').then((result) => {
+      if (!cancelled && result.kind === 'ok') setMine(result.character);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [apiBaseUrl, token, hasCharacter, characterOpen, roomOpen]);
+
   // ISK-002: a closed game shows only the modal (nothing behind it can be used), then its end page or home.
   if (closed) {
     if (summaryOpen) return <GameSummaryPage apiBaseUrl={apiBaseUrl} token={token} onBack={() => onLeave?.()} />;
     return <GameClosedModal closed={closed} onSummary={() => setSummaryOpen(true)} onHome={() => onLeave?.()} />;
+  }
+
+  // ISK-016: a player of a started game who has not spawned yet prepares first; no lobby, no Play until then.
+  const ownRow = game?.members.find((m) => m.id === game.you.memberId);
+  if (game && !spawned && game.status === 'started' && game.you.role === 'player' && (needSetup || loadLateJoin(token) !== null || ownRow?.hasCharacter === false)) {
+    return (
+      <LateJoinSetup
+        apiBaseUrl={apiBaseUrl}
+        token={token}
+        onSessionLost={onSessionLost}
+        onSpawned={() => {
+          setSpawned(true);
+          setNeedSetup(false);
+          enterRoom(game);
+          void run();
+        }}
+      />
+    );
   }
 
   if (characterOpen) {
@@ -223,6 +262,7 @@ export function Lobby({
       <CharacterScreen
         apiBaseUrl={apiBaseUrl}
         token={token}
+        gameId={game?.id}
         onSessionLost={onSessionLost}
         onGameStarted={() => {
           if (game) enterRoom({ ...game, status: 'started' });
@@ -262,7 +302,8 @@ export function Lobby({
           }}
           onNeedCharacter={() => {
             setRoomOpen(false);
-            setCharacterOpen(true);
+            if (game?.status === 'started') setNeedSetup(true);
+            else setCharacterOpen(true);
           }}
           onClosed={setClosedEvent}
         />
@@ -352,6 +393,7 @@ export function Lobby({
                 <span className="members__mark" aria-hidden="true">
                   {m.ready ? '●' : '○'}
                 </span>
+                {m.id === game.you.memberId && mine && <Avatar name={mine.name} avatarId={mine.avatarId} own />}
                 <span className="members__name">{m.name}</span>
                 <span className="members__status">{memberStatus(m)}</span>
                 {m.ready && <span className="members__tag members__ready">{lobbyText.readyMark}</span>}

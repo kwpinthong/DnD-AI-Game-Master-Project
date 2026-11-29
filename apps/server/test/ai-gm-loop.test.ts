@@ -6,7 +6,7 @@ import { DEFAULT_PRICES, loadAiConfig } from '../src/ai/config.ts';
 import type { AiCallRequest, AiCallResult, AiProvider } from '../src/ai/provider.ts';
 import { cannedGmAnswer, contextOf, mockNpcLines, mockTurnProposal } from '../src/gm/mock-gm.ts';
 import { mockReply } from '../src/ai/providers/mock.ts';
-import { CONTEXT_BUDGET, requestTokens, type DialogueContext, type JournalContext, type NarrationContext, type TurnContext } from '../src/gm/context.ts';
+import { CONTEXT_BUDGET, NARRATION_EXAMPLES, requestTokens, type DialogueContext, type JournalContext, type NarrationContext, type TurnContext } from '../src/gm/context.ts';
 import type { GmTurnProposal } from '../src/gm/schema.ts';
 import type { SceneContext } from '../src/gm/scene.ts';
 import { ensurePhaseState, savePhaseState } from '../src/room/store.ts';
@@ -192,7 +192,8 @@ describe('GEN-057 AI GM turn loop', { timeout: 60_000 }, () => {
     expect(ctx.actions.map((a) => a.text).sort()).toEqual([...texts].sort());
     const rules = provider.requests.flatMap((r) => r.system).filter((b) => /-rules$|^rules$/.test(b.id));
     expect([...new Set(rules.map((b) => b.id))]).toEqual(expect.arrayContaining(['rules', 'narrator-rules']));
-    for (const b of rules) expect(b.text.split('คุณ').join(''), b.id).not.toMatch(/[฀-๿]/);
+    // ISK-026: besides คุณ, the narrator rules show one good action result in Thai.
+    for (const b of rules) expect([...NARRATION_EXAMPLES, 'คุณ'].reduce((text, word) => text.split(word).join(''), b.text), b.id).not.toMatch(/[฀-๿]/);
     const letters = (s: string) => [...s].filter((ch) => /\p{L}/u.test(ch));
     for (const c of clients) {
       for (const e of turnEntries(c, 1, 'EOSORIA', 1).filter((x) => x.kind === 'narration')) {
@@ -739,6 +740,55 @@ describe('GEN-057 AI GM turn loop', { timeout: 60_000 }, () => {
     expect(ctx.memory.yesterday).toContain('เฝ้ายามทั้งคืน');
   });
 
+  describe('ISK-028: the day summary has room (real log: max_tokens at 1500 three times of three)', () => {
+    const memoryOfDay1 = () => server!.db.prepare("select kind, text from gm_memory where day = 1 and kind in ('day', 'saga') order by kind").all() as { kind: string; text: string }[];
+    async function dayOneEnds(handler?: Handler) {
+      await boot({}, handler);
+      const t = await startedTable(server!, false);
+      jumpTo(t, { day: 1, phase: 'NOCTHERION', turn: 2 });
+      const clients = [await enter(t.a), await enter(t.b), await enter(t.c)];
+      await playTurn(clients, ['เฝ้ายามทั้งคืน', 'นับดาว', 'จุดไฟ'], { day: 2, phase: 'EOSORIA', turn: 1 });
+      return clients;
+    }
+
+    it('C1: the summary request of day 1 asks for 3000 output tokens', async () => {
+      await dayOneEnds();
+      await until(() => provider.requests.some((r) => r.purpose === 'summarize_day'));
+      const reqs = provider.requests.filter((r) => r.purpose === 'summarize_day');
+      expect(reqs.length).toBeGreaterThan(0);
+      for (const r of reqs) expect(r.maxOutputTokens).toBe(3_000);
+    });
+
+    it('ISK-028 thinking: the summary request asks for thinking off; no other purpose carries a thinking field', async () => {
+      await dayOneEnds();
+      await until(() => provider.requests.some((r) => r.purpose === 'summarize_day'));
+      const [summary, others] = [provider.requests.filter((r) => r.purpose === 'summarize_day'), provider.requests.filter((r) => r.purpose !== 'summarize_day')];
+      for (const r of summary) expect(r.thinking).toBe('off');
+      expect(others.length).toBeGreaterThan(0);
+      for (const r of others) expect(r).not.toHaveProperty('thinking');
+    });
+
+    it('C3: a summary that still fails (max_tokens) is logged, leaves no day / saga row and the game goes on', async () => {
+      const clients = await dayOneEnds((req) => (req.purpose === 'summarize_day' ? mockReply.fail('max_tokens') : undefined));
+      await until(() => logs.some((l) => l.includes('summarize_day day=1 failed')));
+      expect(logs.some((l) => l.includes('summarize_day day=1 failed: ai_unavailable (max_tokens)'))).toBe(true);
+      expect(memoryOfDay1()).toEqual([]);
+      await playTurn(clients, ['ล้างหน้า', 'กินข้าว', 'ยืดเส้น'], { day: 2, phase: 'EOSORIA', turn: 2 });
+      expect(turnRows().some((r) => r.day === 2 && r.phase === 'EOSORIA' && r.turn === 1 && r.status !== 'collecting')).toBe(true);
+    });
+
+    it('C4: a recap of 400 and a saga of 900 characters are stored exactly, from one request', async () => {
+      const recap = 'ก'.repeat(400);
+      const saga = 'ข'.repeat(900);
+      await dayOneEnds((req) => (req.purpose === 'summarize_day' ? mockReply.ok({ recap, saga }) : undefined));
+      await expect.poll(memoryOfDay1, { timeout: 5_000 }).toEqual([
+        { kind: 'day', text: recap },
+        { kind: 'saga', text: saga },
+      ]);
+      expect(provider.requests.filter((r) => r.purpose === 'summarize_day' && contextOf<{ day: number }>(r).day === 1)).toHaveLength(1);
+    });
+  });
+
   it('Q-153: a new day stores a journal per player from what that player saw, fed to that player\'s next narrations only', async () => {
     await boot();
     const t = await startedTable(server!, false);
@@ -755,10 +805,11 @@ describe('GEN-057 AI GM turn loop', { timeout: 60_000 }, () => {
     const journalReqs = provider.requests.filter((r) => r.purpose === 'summarize_journal');
     expect(journalReqs).toHaveLength(3);
     // GEN-161 (Q-327) / GEN-180 (Q-342): 800 and then 1500 still hit max_tokens on real calls; the prompt caps the lengths.
+    // ISK-098: the same call writes the memory topics instead of the saga: + maxChars (10,000 by default) of output.
     for (const r of journalReqs) {
-      expect(r.maxOutputTokens).toBe(3_000);
+      expect(r.maxOutputTokens).toBe(3_000 + 10_000);
       expect(r.system.map((b) => b.text).join('\n')).toMatch(/journal[^/]*at most 300 characters/);
-      expect(r.system.map((b) => b.text).join('\n')).toMatch(/saga[^/]*at most 900 characters/);
+      expect(r.system.map((b) => b.text).join('\n')).toMatch(/topics[^/]*limits\.maxChars characters/);
     }
     const reqFor = (ref: string) => journalReqs.find((r) => contextOf<JournalContext>(r).player === ref)!;
     // Only what each player saw that day: A saw its own action (and nothing of B's Secret or C in the forest).
@@ -1929,7 +1980,8 @@ describe('GEN-057 AI GM turn loop', { timeout: 60_000 }, () => {
       }
     });
 
-    it('C6: a player who moved in the last turn of the period reads the scene of the place they arrived at', async () => {
+    // ISK-009 C6: who moved in the last turn of the period read the place in their own arrival paragraph, so not its scene again.
+    it('C6: a player who moved in the last turn of the period reads no scene; the one there before reads it', async () => {
       await boot({}, (req, n) => {
         if (!isTurn(req)) return undefined;
         const ctx = contextOf<TurnContext>(req);
@@ -1942,10 +1994,10 @@ describe('GEN-057 AI GM turn loop', { timeout: 60_000 }, () => {
       });
       const clients = await lastTurnOf(1, 'SOLARION', 'inn');
       await playTurn(clients, ['เดินไปน้ำพุ', 'นั่งริมน้ำพุ', 'ล้างแก้ว'], { day: 1, phase: 'HESPERION', turn: 1 });
-      await until(() => clients.every((c) => scenesOf(c, 1, 'HESPERION').length > 0));
-      const mine = scenesOf(clients[0]!, 1, 'HESPERION');
-      expect(mine.map((e) => e.place?.id)).toEqual(['fountain']);
-      expect(mine[0]!.text).toBe(scenesOf(clients[1]!, 1, 'HESPERION')[0]!.text);
+      await until(() => clients.slice(1).every((c) => scenesOf(c, 1, 'HESPERION').length > 0));
+      await pause(50);
+      expect(scenesOf(clients[0]!, 1, 'HESPERION')).toEqual([]);
+      expect(scenesOf(clients[1]!, 1, 'HESPERION').map((e) => e.place?.id)).toEqual(['fountain']);
     });
 
     describe('GEN-185 a scene a restart cut short is written on the first join', () => {

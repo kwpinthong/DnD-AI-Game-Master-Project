@@ -4,7 +4,8 @@ import { closeAdminGame, fetchAdminGames } from './admin-api.ts';
 import { AdminMembers } from './AdminMembers.tsx';
 import { Button } from './ui/Button.tsx';
 import { EmptyState, ErrorState, Skeleton } from './ui/parts.tsx';
-import { adminGamesText as t } from './ui/strings.ts';
+import { PlayerMemoryPanel } from './PlayerMemoryPanel.tsx';
+import { adminGamesText as t, playerMemoryText as m } from './ui/strings.ts';
 import './ui/confirm-dialog.css';
 import './library.css';
 
@@ -27,6 +28,8 @@ export function AdminGames({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: str
   const [attempt, setAttempt] = useState(0);
   const [closing, setClosing] = useState<AdminGameRow | null>(null);
   const [shown, setShown] = useState<string | null>(null);
+  /** ISK-099: the game whose players' memory is shown under the table. */
+  const [viewing, setViewing] = useState<AdminGameRow | null>(null);
   const onForbiddenRef = useRef(onForbidden);
   onForbiddenRef.current = onForbidden;
 
@@ -79,6 +82,9 @@ export function AdminGames({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: str
               <td data-label={t.head.last}>{g.lastActionAt === null ? '-' : new Date(g.lastActionAt).toLocaleString('th-TH', { hour12: false })}</td>
               <td data-label={t.head.ai}>${g.aiUsd.toFixed(2)}</td>
               <td>
+                <Button aria-label={m.open(g.name)} aria-pressed={viewing?.id === g.id} onClick={() => setViewing(g)}>
+                  {m.openShort}
+                </Button>
                 {g.phase !== 'ended' && (
                   <Button variant="danger" aria-label={t.closeLabel(g.name)} onClick={() => setClosing(g)}>
                     {t.close}
@@ -90,6 +96,14 @@ export function AdminGames({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: str
         </tbody>
       </table>
       {shownGame && <AdminMembers key={shownGame.id} apiBaseUrl={apiBaseUrl} token={token} game={shownGame} onForbidden={onForbidden} />}
+      {viewing && (
+        <>
+          <h3>
+            {m.title}: {viewing.name}
+          </h3>
+          <PlayerMemoryPanel key={viewing.id} apiBaseUrl={apiBaseUrl} token={token} gameId={viewing.id} onForbidden={onForbidden} />
+        </>
+      )}
       {closing && (
         <CloseGameDialog
           apiBaseUrl={apiBaseUrl}

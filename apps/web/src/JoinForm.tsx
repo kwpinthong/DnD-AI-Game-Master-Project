@@ -22,15 +22,17 @@ export function JoinForm({
   apiBaseUrl,
   onJoined,
   rejoin,
+  notice,
 }: {
   apiBaseUrl: string;
   onJoined: (member: Member, token: string) => void;
   rejoin?: { inviteCode: string; name: string };
+  notice?: string;
 }) {
   const [values, setValues] = useState<Values>({ inviteCode: rejoin?.inviteCode ?? '', name: rejoin?.name ?? '', pin: '' });
   const [playerCode, setPlayerCode] = useState('');
   const [noStyle, setNoStyle] = useState(false);
-  const [formError, setFormError] = useState<string>();
+  const [formError, setFormError] = useState<string | undefined>(notice);
   const [busy, setBusy] = useState(false);
   const errors = useFieldErrors<JoinField>(joinFieldErrors(values));
 

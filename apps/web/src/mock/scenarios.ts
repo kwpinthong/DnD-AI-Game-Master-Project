@@ -64,7 +64,7 @@ const lockState = (code: string) => ROOM_STATES.find((s) => s.you.lock?.code ===
  * The entries a player has at the start: everything but the hit (it arrives live) and the omen (Astral only).
  * An AI-written entry the fixtures give no vote state gets "not voted" (GEN-107: the server sends `myVote` for each of them).
  */
-const START_ENTRIES = ENTRIES.filter((e) => e.kind !== 'hit' && e.kind !== 'omen').map((e) => (isVotableEntry({ kind: e.kind, ...(e.fallback ? { fallback: true as const } : {}) }) && e.myVote === undefined ? { ...e, myVote: null } : e));
+const START_ENTRIES = ENTRIES.filter((e) => e.kind !== 'hit' && e.kind !== 'omen').map((e) => (isVotableEntry({ kind: e.kind, ...(e.fallback ? { fallback: true as const } : {}) }) && !e.clue && e.myVote === undefined ? { ...e, myVote: null } : e));
 /** GEN-107 C6: the Human GM never gets `myVote`, so no vote buttons. */
 const GM_ENTRIES = START_ENTRIES.map(({ myVote: _myVote, ...entry }) => entry);
 /** The pinned hit of the fixtures, sent by the `hit` op. */
@@ -134,8 +134,10 @@ const joinedGame: GameView = {
   players: { ...LOBBY_GAME.players, count: LOBBY_GAME.players.count + 1 },
   startBlockers: ['ยังไม่สร้างตัวละคร: ต้น, ปลา'],
 };
-/** The fixture character before the start: still editable. */
-const DRAFT_CHARACTER = { character: { ...F.CharacterResponse[0]!.character!, editable: true } };
+/** The fixture character before the start (with its ISK-006 avatar + chips): still editable. */
+const DRAFT_CHARACTER = { character: { ...F.CharacterResponse[2]!.character!, editable: true } };
+/** ISK-007: the server refusing the looks, each at the part it names. */
+const refused = (body: unknown): MockReply => ({ status: 400, body });
 const LOOT_OFFER = F.LootResponse[0]!;
 const LOOT_EMPTY = { loot: { ...LOOT_OFFER.loot, offer: null } };
 const LOOT_KEPT = { loot: { ...F.LootResponse[1]!.loot, canReroll: true } };
@@ -215,7 +217,55 @@ const ADMIN_GAMES = {
 const ADMIN_MEMBERS = {
   members: [...F.AdminMembersResponse[0]!.members, { id: 'm-3', name: 'ลิน', role: 'player' as const, hasCharacter: true, ready: true, kickedAt: null }],
 };
+/** ISK-099: two players' memory: one with topics (a token the names read, a script as text), one with none yet. */
+const MEMORY = {
+  ...F.AdminPlayerMemory[0]!,
+  players: [
+    {
+      memberId: 'm-1',
+      name: 'ลิน',
+      charCount: 143,
+      topics: [
+        { topicId: 'a1', title: 'พ่อค้า', summary: 'ต่อราคาผ้าไหมกับ {{n:merchant}} ไม่สำเร็จ แล้วรับปากว่าจะกลับมา', firstDay: 1, lastDay: 2 },
+        { topicId: 'a2', title: 'ข้อความแปลก', summary: 'มีคนทิ้งโน้ต <script>alert(1)</script> ไว้หน้าร้าน', firstDay: 2, lastDay: 2 },
+      ],
+    },
+    { memberId: 'm-2', name: 'ดาริน', charCount: 0, topics: [] },
+  ],
+};
+const MEMORY_SET = {
+  set: { name: 'Player_Memory', file: 'player-memory.json', records: 1, updatedAt: '2026-11-22T12:00:00.000Z', canUndo: false },
+  value: { maxChars: 10_000, maxTopics: 6, promptTokens: 2_500 },
+};
 const CLOSED_LOG = F.GameLogResponse.find((l) => l.game.closedEarly)!;
+
+// --- ISK-016: joining a game that already started ---
+/** A newcomer of a started game on day 4: their character is saved, the loot kept, not spawned yet. */
+const lateGame: GameView = { ...STARTED_GAME, members: STARTED_GAME.members.map((m) => (m.id === ME ? { ...m, hasCharacter: false } : m)) };
+const dayOf = (day: number) => ok({ view: 'player', at: { day, phase: 'SOLARION' }, ended: false, events: [] });
+const LATE_ORIGIN =
+  ORIGIN.view === 'player' && ORIGIN.origin
+    ? { view: 'player', origin: { ...ORIGIN.origin, narration: `${ORIGIN.origin.narration}\n\nเรื่องราวก่อนคุณมาถึง: สามวันก่อน หอนาฬิกากลางเมืองหยุดเดิน ชาวเมืองลือกันว่ามีคนแอบเข้าไปข้างใน` } }
+    : ORIGIN;
+const LATE_SETUP = {
+  'GET /api/game': ok(lateGame),
+  'GET /api/game/timeline': dayOf(4),
+  'GET /api/game/character': ok(DRAFT_CHARACTER),
+  'GET /api/game/character/loot': ok(LOOT_KEPT),
+  'POST /api/game/spawn': ok(LATE_ORIGIN),
+  'GET /api/game/origin': ok(LATE_ORIGIN),
+  ...DRAFT_SAVES,
+} as const;
+const SESSION_GONE: MockReply = { status: 401, body: { code: 'session_expired', message: 'session หมดอายุ เข้าเกมใหม่ด้วยชื่อและ PIN เดิม' } };
+/** What an old player sees once the newcomer arrived: the arrival line in the feed and their look in the people list. */
+const ARRIVAL = 'มีผู้มาใหม่ปรากฏตัวในเมือง: คนแปลกหน้า หญิงผมสั้นสีเงิน เสื้อคลุมเดินทางสีเขียว';
+const ARRIVAL_ENTRIES: readonly RoomEntry[] = [...START_ENTRIES, { seq: 40, kind: 'time', day: BASE_ROOM.day, phase: BASE_ROOM.phase, turn: BASE_ROOM.turn, place: null, text: ARRIVAL }];
+const ARRIVAL_PEOPLE = (() => {
+  const base = SurroundingsResponse.parse(F.SurroundingsResponse[0]);
+  if (base.view !== 'player') throw new Error('the first SurroundingsResponse fixture is the player view');
+  const newcomer = { ref: 'p-new', avatarId: 'avatar-02', appearance: 'หญิงผมสั้นสีเงิน เสื้อคลุมเดินทางสีเขียว', injury: 'ปกติ', socialTitle: 'คนแปลกหน้า', name: null };
+  return { 'GET /api/game/surroundings': ok({ ...base, people: [...base.people, newcomer] }) };
+})();
 
 // --- ISK-022: เกมของฉัน, one row per kept session, each answered by its own token (`byToken`) ---
 const PLAYING_LOG = F.GameLogResponse[0]!;
@@ -294,7 +344,7 @@ export const SCENARIOS: readonly MockScenario[] = [
     note: 'เรากด [พร้อม] แล้ว (1/3) ยังมีคนไม่สร้างตัวละคร',
     session: 'player',
     screens: ['home', 'lobby'],
-    http: { 'GET /api/game': ok(LOBBY_GAME) },
+    http: { 'GET /api/game': ok(LOBBY_GAME), 'GET /api/game/character': ok(DRAFT_CHARACTER) },
     room: room(BASE_ROOM),
   },
   // ISK-019: the lobby with no host, one frame per state.
@@ -368,6 +418,60 @@ export const SCENARIOS: readonly MockScenario[] = [
       ...DRAFT_SAVES,
     },
     room: room(BASE_ROOM),
+  },
+  // ISK-007: the looks part of the identity step
+  {
+    id: 'looks-loading',
+    title: 'ตัวเลือกหน้าตากำลังโหลด',
+    note: 'รูป avatar 12 แบบขึ้นแล้ว ชิปยังไม่มา',
+    session: 'player',
+    screens: ['character'],
+    http: { 'GET /api/game': ok(noCharacterGame), 'GET /api/game/character': ok(F.CharacterResponse[1]), 'GET /api/appearance-options': { pending: true } },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'looks-error',
+    title: 'ตัวเลือกหน้าตาโหลดไม่ได้',
+    note: 'ติดต่อ server ไม่ได้: ข้อความ + ลองใหม่',
+    session: 'player',
+    screens: ['character'],
+    http: { 'GET /api/game': ok(noCharacterGame), 'GET /api/game/character': ok(F.CharacterResponse[1]), 'GET /api/appearance-options': { fail: 'network' } },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'looks-extra-forbidden',
+    title: 'รายละเอียดเพิ่มเติมมีชื่อ NPC',
+    note: 'กดถัดไปแล้ว server ตอบ 400 extra_forbidden: ข้อความใต้ช่องรายละเอียดเพิ่มเติม',
+    session: 'player',
+    screens: ['character'],
+    http: {
+      'GET /api/game': ok(noCharacterGame),
+      'GET /api/game/character': ok(F.CharacterResponse[1]),
+      'POST /api/game/character': refused({ code: 'extra_forbidden', message: 'รายละเอียดเพิ่มเติมใส่ชื่อ NPC หรือ {{ }} ไม่ได้' }),
+    },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'looks-invalid-trait',
+    title: 'ชิปที่เลือกถูกซ่อนไปแล้ว',
+    note: 'กดถัดไปแล้ว server ตอบ 400 invalid_trait (build): ข้อความที่หมวดรูปร่าง',
+    session: 'player',
+    screens: ['character'],
+    http: {
+      'GET /api/game': ok(noCharacterGame),
+      'GET /api/game/character': ok(F.CharacterResponse[1]),
+      'POST /api/game/character': refused({ code: 'invalid_trait', message: 'กรุณาเลือกลักษณะภายนอกให้ครบทุกหมวด', field: 'build' }),
+    },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'avatars',
+    title: 'รูป avatar ในห้องเล่น',
+    note: 'ตัวเรามี avatar-03 (HUD + กล่องของเรา) ผู้เล่นอื่นที่ไม่รู้จักมี avatar-05; ตัวละครเก่าไม่มี avatar = ตัวอักษรแรก (ดู "ปกติ")',
+    session: 'player',
+    screens: ['play-top-bar', 'play-feed'],
+    http: surroundingsWith({ avatarId: 'avatar-03', appearance: F.CharacterResponse[2]!.character!.appearance }),
+    room: room(waitingRoom),
   },
   {
     id: 'lobby-join',
@@ -739,6 +843,47 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: { 'GET /api/admin/games': ok(ADMIN_GAMES), 'GET /api/admin/games/:id/members': { status: 401, body: { code: 'unauthorized', message: 'หน้านี้สำหรับเจ้าของ server เท่านั้น เข้าด้วย admin code ก่อน' } } },
     room: room(BASE_ROOM),
   },
+  // ISK-099: what the AI remembers of each player (click [ดูความจำผู้เล่น] on a game), and the ceilings in the game data editor
+  ...[
+    ['admin-memory', 'ความจำผู้เล่น (2 คน)', 'กด [ดูความจำผู้เล่น] ที่เกมไหนก็ได้: ผู้เล่นคนแรกมีหัวข้อ (กดหัวข้อดูข้อความเต็ม; ชื่อ NPC แทน token; <script> เป็นตัวอักษร) คนที่สองยังไม่มีความจำ', ok(MEMORY)],
+    ['admin-memory-loading', 'ความจำผู้เล่นกำลังโหลด', 'กด [ดูความจำผู้เล่น] แล้วคำตอบไม่มาเลย', { pending: true } as MockReply],
+    ['admin-memory-error', 'ความจำผู้เล่นโหลดไม่ได้', 'กด [ดูความจำผู้เล่น] แล้วขึ้นข้อความ + ปุ่มลองอีกครั้ง', { fail: 'network' } as MockReply],
+    ['admin-memory-empty', 'ยังไม่มีความจำ', 'ยังไม่จบวันแรก: ไม่มีผู้เล่นที่มีความจำ', ok(F.AdminPlayerMemory[1])],
+  ].map(([id, title, note, reply]) => ({
+    id: id as string,
+    title: title as string,
+    note: note as string,
+    session: 'guest' as const,
+    screens: ['admin-games'] as ScreenId[],
+    http: { 'GET /api/admin/games': ok(ADMIN_GAMES), 'GET /api/admin/games/:id/memory': reply as MockReply },
+    room: room(BASE_ROOM),
+  })),
+  {
+    id: 'admin-memory-401',
+    title: 'ความจำผู้เล่น: session หมดอายุ',
+    note: 'server ตอบ 401 ตอนโหลดความจำ: กลับไปหน้าใส่ admin code (หน้านี้คือหน้าที่เห็น)',
+    session: 'guest',
+    screens: ['ai-usage'],
+    http: { 'GET /api/admin/games/:id/memory': { status: 401, body: { code: 'unauthorized', message: 'เข้าด้วย admin code ก่อน' } } },
+    room: room(BASE_ROOM),
+  },
+  ...[
+    ['memory-settings', 'ตั้งค่าความจำผู้เล่น', 'กดชุด Player_Memory: ค่าเริ่ม 10,000 / 6 / 2,500 แก้แล้วบันทึกได้ ค่านอกช่วงขึ้น error ที่ช่อง', ok(MEMORY_SET)],
+    ['memory-settings-saving', 'กำลังบันทึกความจำผู้เล่น', 'กดบันทึกแล้วคำตอบยังไม่มา', { pending: true } as MockReply],
+    ['memory-settings-error', 'บันทึกความจำผู้เล่นไม่สำเร็จ', 'กดบันทึกแล้ว server ตอบผิดพลาด: ข้อความขึ้น ค่าที่แก้ยังอยู่', { status: 400, body: { code: 'invalid_input', message: 'บันทึกไม่ได้ ลองอีกครั้ง', fields: {} } } as MockReply],
+  ].map(([id, title, note, put]) => ({
+    id: id as string,
+    title: title as string,
+    note: note as string,
+    session: 'guest' as const,
+    screens: ['game-data'] as ScreenId[],
+    http: {
+      'GET /api/admin/game-data': ok({ sets: [...F.GameDataListResponse[0]!.sets, MEMORY_SET.set] }),
+      'GET /api/admin/game-data/:name': ok(MEMORY_SET),
+      'PUT /api/admin/game-data/:name': id === 'memory-settings' ? ok(MEMORY_SET) : (put as MockReply),
+    },
+    room: room(BASE_ROOM),
+  })),
   // ISK-002 C4-C7: the players' side of a close
   {
     id: 'closed-play',
@@ -820,6 +965,53 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: { 'GET /api/game': { fail: 'network' } },
     myGames: [MY_GAMES.playing, MY_GAMES.lobby],
     room: room(BASE_ROOM),
+  },
+  // ISK-016: joining a game that already started (the join errors: `join-*`; the newcomer's setup: `late-join*`).
+  ...(['game_full', 'join_closed_day', 'single_mode', 'game_ended'] as const).map((code) => ({
+    id: `join-${code.replaceAll('_', '-')}`,
+    title: `join ไม่ได้: ${code}`,
+    note: 'กดเข้าร่วม: server ตอบ 409 ข้อความใต้ฟอร์มบอกเหตุผล',
+    session: 'guest' as const,
+    screens: ['join'] as const,
+    http: { 'POST /api/join': { status: 409, body: { code, message: code === 'game_full' ? 'เกมเต็ม (เกมนี้เล่นคนเดียว)' : code } } },
+    room: room(BASE_ROOM),
+  })),
+  {
+    id: 'late-join',
+    title: 'เข้าร่วมกลางเกม: เตรียมตัว',
+    note: 'เกมเริ่มแล้ว (วันที่ 4): แถบบอกวันที่เข้าร่วม สร้างตัว → ของติดตัว → จุดเกิด แล้วการ์ดบรรยายข้ามโลก + เรื่องที่ผ่านมา',
+    session: 'player',
+    screens: ['lobby', 'origin-card'],
+    http: LATE_SETUP,
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'late-join-next-day',
+    title: 'เข้าร่วมกลางเกม: เปิดใหม่วันถัดไป',
+    note: 'เกมเลยไปวันที่ 5 ระหว่างเตรียมตัว: แถบยังบอกวันที่ตอนเข้าร่วม',
+    session: 'player',
+    screens: ['lobby'],
+    http: { ...LATE_SETUP, 'GET /api/game/timeline': dayOf(5) },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'late-join-expired',
+    title: 'เข้าร่วมกลางเกม: หมดเวลาเตรียมตัว',
+    note: 'ไม่เกิดภายใน 1 ช่วงเวลา: ที่นั่งถูกคืน (session หาย) กลับหน้า join พร้อมข้อความ (ดูทั้งแอปที่ /?scenario=late-join-expired)',
+    session: 'player',
+    screens: ['lobby'],
+    http: LATE_SETUP,
+    httpScript: { 'GET /api/game': [{ afterMs: 1000, reply: SESSION_GONE }] },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'late-join-arrival',
+    title: 'มีผู้มาใหม่ (มุมผู้เล่นเดิม)',
+    note: 'feed บอกมีผู้มาใหม่ด้วยลักษณะ และรายชื่อคนที่นี่มีคนใหม่',
+    session: 'player',
+    screens: ['play-feed', 'play-place'],
+    http: ARRIVAL_PEOPLE,
+    room: room(BASE_ROOM, [], ARRIVAL_ENTRIES),
   },
   // ISK-011: the report box (กด ส่ง to see each answer; `normal` = sent) and the owner's ฟีดแบ็ก tab.
   { id: 'feedback-sending', title: 'กำลังส่งรายงาน', note: 'กดส่งแล้วคำตอบยังไม่มา: ปุ่มส่งกดซ้ำไม่ได้', session: 'player', screens: ['feedback'], http: { 'POST /api/feedback': { pending: true } }, room: room(BASE_ROOM) },

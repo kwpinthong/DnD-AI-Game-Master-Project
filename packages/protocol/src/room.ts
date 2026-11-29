@@ -298,8 +298,16 @@ export const RoomEntry = z.strictObject({
   changes: z.array(TurnChange).optional(),
   /** `npc` entries (GEN-110): who says `text` (avatar + name + grade for the chat UI) and what kind of line it is. */
   npc: NpcLineView.optional(),
-  /** `player` entries (GEN-129): who did `text`, as this viewer may know them (alias until the name is learned; the Human GM sees the name). */
-  actor: z.strictObject({ name: z.string() }).optional(),
+  /**
+   * `player` entries (GEN-129): who did `text`, as this viewer may know them (alias until the name is learned; the Human GM sees the name).
+   * ISK-007: `avatarId` = their preset avatar, which everyone sees like `OtherCharacterView.avatarId` (null = made before ISK-006; absent from older servers).
+   */
+  actor: z.strictObject({ name: z.string(), avatarId: z.string().nullable().optional() }).optional(),
+  /**
+   * ISK-013: a `narration` entry the server wrote for the one player whose INVESTIGATE found Hidden Evidence
+   * ("พบร่องรอยลับ…"); shown as a clue box. Present only when true; server text, so never votable.
+   */
+  clue: z.literal(true).optional(),
   /**
    * GEN-107: this player's own vote on an AI-written entry (`isVotableEntry`): null = not voted. Absent on
    * every other entry and for the Human GM, so "has the key" = "show the buttons". Others' votes are never sent.
@@ -410,6 +418,14 @@ export type LobbyReadyEvent = z.infer<typeof LobbyReadyEvent>;
 export const LobbyStartBlockedEvent = z.strictObject({ type: z.literal('lobby_start_blocked'), reason: z.string() });
 export type LobbyStartBlockedEvent = z.infer<typeof LobbyStartBlockedEvent>;
 
+/** ISK-023: after the end, a player pressed "เล่นรอบใหม่" (or took it back); sent to every open socket of that round. */
+export const RematchReadyEvent = z.strictObject({ type: z.literal('rematch_ready'), memberId: z.string(), ready: z.boolean() });
+export type RematchReadyEvent = z.infer<typeof RematchReadyEvent>;
+
+/** ISK-023: everyone was ready, so the new round `gameId` exists; POST /api/game/rematch/session gives its token. */
+export const RematchStartedEvent = z.strictObject({ type: z.literal('rematch_started'), gameId: z.string() });
+export type RematchStartedEvent = z.infer<typeof RematchStartedEvent>;
+
 export const RoomServerMessage = z.discriminatedUnion('type', [
   RoomState,
   RoomEntryMessage,
@@ -427,5 +443,7 @@ export const RoomServerMessage = z.discriminatedUnion('type', [
   GameClosedEvent,
   LobbyReadyEvent,
   LobbyStartBlockedEvent,
+  RematchReadyEvent,
+  RematchStartedEvent,
 ]);
 export type RoomServerMessage = z.infer<typeof RoomServerMessage>;

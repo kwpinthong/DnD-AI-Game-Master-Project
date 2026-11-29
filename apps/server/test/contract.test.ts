@@ -242,6 +242,9 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
     // ISK-018: the members, a new invite code, and the kick (C leaves; a second kick / unknown game are refused).
     await hit(call, 'GET /api/admin/games/:id/members', { token: ownerToken, path: `/api/admin/games/${tableGame}/members` });
     await hit(call, 'GET /api/admin/games/:id/members', { token: ownerToken, path: '/api/admin/games/nope/members' });
+    // ISK-098: each player's memory topics (server owner only).
+    await hit(call, 'GET /api/admin/games/:id/memory', { token: ownerToken, path: `/api/admin/games/${tableGame}/memory` });
+    await hit(call, 'GET /api/admin/games/:id/memory', { token: ownerToken, path: '/api/admin/games/nope/memory' });
     await hit(call, 'POST /api/admin/games/:id/invite-code', { token: ownerToken, path: `/api/admin/games/${tableGame}/invite-code` });
     const kickPath = `/api/admin/games/${tableGame}/members/${t.c.memberId}/kick`;
     await hit(call, 'POST /api/admin/games/:id/members/:memberId/kick', { token: ownerToken, path: kickPath });
@@ -269,6 +272,14 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
     await rulingVote(tgm, likedRef!, 'up');
     await rulingVote(t.a.token, likedRef!, null);
     await hit(call, 'GET /api/game/rating');
+    // ISK-023: a new round of the closed table (A + B, C was kicked); the old tokens get the new round's.
+    await hit(call, 'POST /api/game/rematch-ready', { token: t.b.token, body: { ready: 'yes' } });
+    await hit(call, 'POST /api/game/rematch-ready', { token: tgm, body: { ready: true } });
+    await hit(call, 'POST /api/game/rematch-ready', { token: t.a.token, body: { ready: true } });
+    await hit(call, 'POST /api/game/rematch-ready', { token: t.b.token, body: { ready: true } });
+    await a.waitFor((m) => m.type === 'rematch_started');
+    await hit(call, 'POST /api/game/rematch/session', { token: t.a.token });
+    await hit(call, 'POST /api/game/rematch-ready', { token: t.a.token, body: { ready: true } });
 
     // --- Server owner ---
     const admin = await hit(call, 'POST /api/admin/session', { body: { code: ADMIN_CODE } });
