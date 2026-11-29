@@ -157,6 +157,27 @@ export const adminGamesText = {
   cancel: 'ยกเลิก',
 } as const;
 
+// ISK-099: the owner's view of what the AI remembers of each player, and the ceilings in the game data editor.
+export const playerMemoryText = {
+  open: (name: string) => `ดูความจำผู้เล่น ${name}`,
+  openShort: 'ความจำผู้เล่น',
+  title: 'ความจำผู้เล่น',
+  loading: 'กำลังโหลดความจำผู้เล่น…',
+  empty: 'ยังไม่มีความจำ',
+  count: (n: number, max: number) => `${n.toLocaleString('en-US')} / ${max.toLocaleString('en-US')}`,
+  days: (first: number, last: number) => (first === last ? `วันที่ ${first}` : `วันที่ ${first}-${last}`),
+  settings: {
+    legend: 'ความจำผู้เล่น',
+    effect: 'มีผลตั้งแต่การสรุปวันถัดไป',
+    maxChars: 'ตัวอักษรรวมสูงสุด',
+    maxTopics: 'จำนวนหัวข้อสูงสุด',
+    promptTokens: 'token ที่ส่งให้ AI',
+    hint: (def: string, min: string, max: string) => `ค่าเริ่ม ${def} (${min}-${max})`,
+    range: (min: string, max: string) => `ต้องเป็นจำนวนเต็ม ${min}-${max}`,
+    notSent: 'ยังไม่ได้ส่ง: แก้ช่องที่ขึ้นสีแดงก่อน',
+  },
+} as const;
+
 // ISK-002: what a player sees when the server owner closed the game.
 export const gameClosedText = {
   title: 'เกมถูกปิดโดยผู้ดูแล',

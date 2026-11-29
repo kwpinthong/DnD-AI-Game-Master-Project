@@ -345,6 +345,10 @@
   min-width: 44px;
 }
 
+.agames button + button {
+  margin-inline-start: var(--space-2);
+}
+
 .close-dialog__field {
   display: grid;
   gap: var(--space-1);
@@ -395,4 +399,40 @@
     content: attr(data-label) ": ";
     color: var(--muted);
   }
+}
+
+/* ISK-099: what the AI remembers of each player (under the game list). */
+.pmem {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pmem button {
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  text-align: start;
+}
+
+.pmem__player {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--line-w) solid var(--ornament);
+  border-radius: var(--radius-sm);
+}
+
+.pmem__player ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pmem__text {
+  margin: var(--space-1) 0 0;
+  white-space: pre-wrap;
 }

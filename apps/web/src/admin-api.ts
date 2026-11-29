@@ -2,6 +2,7 @@ import {
   type AdminCloseGameRequest,
   AdminGameRow,
   AdminGamesResponse,
+  AdminPlayerMemory,
   AdminCorrectionResponse,
   AdminCorrectionsExportResponse,
   AdminDownvotesResponse,
@@ -206,6 +207,11 @@ export function fetchAdminGames(baseUrl: string, token: string) {
 /** ISK-001/002: closes a game early; answers the game's row after the close. */
 export function closeAdminGame(baseUrl: string, token: string, id: string, body: AdminCloseGameRequest) {
   return call(baseUrl, `/api/admin/games/${encodeURIComponent(id)}/close`, { method: 'POST', headers: { ...auth(token), 'content-type': 'application/json' }, body: JSON.stringify(body) }, AdminGameRow);
+}
+
+/** ISK-098/099: what the AI remembers of each player of a game. */
+export function fetchPlayerMemory(baseUrl: string, token: string, gameId: string) {
+  return call(baseUrl, `/api/admin/games/${encodeURIComponent(gameId)}/memory`, { headers: auth(token) }, AdminPlayerMemory);
 }
 
 /** ISK-010: the players' reports (latest 200, newest first) and their status. */
