@@ -1,0 +1,415 @@
+{
+  "_note": "GEN v1 assets (Scenario, GPT Image 2.5 Sunburst, 2026-12-06). Paths are relative to apps/web/src/assets. mapPins are pixel positions on the map image in a 1024x640 space (scale by width/1024). astral-rift is secret and is not shipped to the web bundle.",
+  "skills": [
+    {
+      "name": "The First Light",
+      "alignment": "good",
+      "file": "skills/skill-the-first-light.webp"
+    },
+    {
+      "name": "Grace of Dawn",
+      "alignment": "good",
+      "file": "skills/skill-grace-of-dawn.webp"
+    },
+    {
+      "name": "Sanctuary Aegis",
+      "alignment": "good",
+      "file": "skills/skill-sanctuary-aegis.webp"
+    },
+    {
+      "name": "Smite of Purgation",
+      "alignment": "good",
+      "file": "skills/skill-smite-of-purgation.webp"
+    },
+    {
+      "name": "Aegis of Faith",
+      "alignment": "good",
+      "file": "skills/skill-aegis-of-faith.webp"
+    },
+    {
+      "name": "Voice of Conscience",
+      "alignment": "good",
+      "file": "skills/skill-voice-of-conscience.webp"
+    },
+    {
+      "name": "Blessing of Hearth",
+      "alignment": "good",
+      "file": "skills/skill-blessing-of-hearth.webp"
+    },
+    {
+      "name": "Glare of Truth",
+      "alignment": "good",
+      "file": "skills/skill-glare-of-truth.webp"
+    },
+    {
+      "name": "Plea of Mercy",
+      "alignment": "good",
+      "file": "skills/skill-plea-of-mercy.webp"
+    },
+    {
+      "name": "Luminous Strike",
+      "alignment": "good",
+      "file": "skills/skill-luminous-strike.webp"
+    },
+    {
+      "name": "Ward of Light",
+      "alignment": "good",
+      "file": "skills/skill-ward-of-light.webp"
+    },
+    {
+      "name": "spare-good",
+      "alignment": "good",
+      "file": "skills/skill-spare-good.webp"
+    },
+    {
+      "name": "ORDO TENEBRIS",
+      "alignment": "evil",
+      "file": "skills/skill-ordo-tenebris.webp"
+    },
+    {
+      "name": "Puppeteer’s Crown",
+      "alignment": "evil",
+      "file": "skills/skill-puppeteers-crown.webp"
+    },
+    {
+      "name": "Abyssal Miasma",
+      "alignment": "evil",
+      "file": "skills/skill-abyssal-miasma.webp"
+    },
+    {
+      "name": "Whisper of Temptation",
+      "alignment": "evil",
+      "file": "skills/skill-whisper-of-temptation.webp"
+    },
+    {
+      "name": "Venom of Despair",
+      "alignment": "evil",
+      "file": "skills/skill-venom-of-despair.webp"
+    },
+    {
+      "name": "Soul Siphon",
+      "alignment": "evil",
+      "file": "skills/skill-soul-siphon.webp"
+    },
+    {
+      "name": "Feast of Malice",
+      "alignment": "evil",
+      "file": "skills/skill-feast-of-malice.webp"
+    },
+    {
+      "name": "Mark of Paranoia",
+      "alignment": "evil",
+      "file": "skills/skill-mark-of-paranoia.webp"
+    },
+    {
+      "name": "Shadow Suggestion",
+      "alignment": "evil",
+      "file": "skills/skill-shadow-suggestion.webp"
+    },
+    {
+      "name": "Backstab of Greed",
+      "alignment": "evil",
+      "file": "skills/skill-backstab-of-greed.webp"
+    },
+    {
+      "name": "Scapegoat Veil",
+      "alignment": "evil",
+      "file": "skills/skill-scapegoat-veil.webp"
+    },
+    {
+      "name": "spare-evil",
+      "alignment": "evil",
+      "file": "skills/skill-spare-evil.webp"
+    },
+    {
+      "name": "I AM UNTOUCHED",
+      "alignment": "neutral",
+      "file": "skills/skill-i-am-untouched.webp"
+    },
+    {
+      "name": "Absolute Zero Law",
+      "alignment": "neutral",
+      "file": "skills/skill-absolute-zero-law.webp"
+    },
+    {
+      "name": "Observer’s Transcendence",
+      "alignment": "neutral",
+      "file": "skills/skill-observers-transcendence.webp"
+    },
+    {
+      "name": "Mirror of Equilibrium",
+      "alignment": "neutral",
+      "file": "skills/skill-mirror-of-equilibrium.webp"
+    },
+    {
+      "name": "Detached Mind",
+      "alignment": "neutral",
+      "file": "skills/skill-detached-mind.webp"
+    },
+    {
+      "name": "Severance Strike",
+      "alignment": "neutral",
+      "file": "skills/skill-severance-strike.webp"
+    },
+    {
+      "name": "Clear Horizon",
+      "alignment": "neutral",
+      "file": "skills/skill-clear-horizon.webp"
+    },
+    {
+      "name": "Stasis Anchor",
+      "alignment": "neutral",
+      "file": "skills/skill-stasis-anchor.webp"
+    },
+    {
+      "name": "Rational Paradox",
+      "alignment": "neutral",
+      "file": "skills/skill-rational-paradox.webp"
+    },
+    {
+      "name": "Calculated Blow",
+      "alignment": "neutral",
+      "file": "skills/skill-calculated-blow.webp"
+    },
+    {
+      "name": "Neutral Guard",
+      "alignment": "neutral",
+      "file": "skills/skill-neutral-guard.webp"
+    },
+    {
+      "name": "spare-neutral",
+      "alignment": "neutral",
+      "file": "skills/skill-spare-neutral.webp"
+    }
+  ],
+  "statuses": [
+    {
+      "key": "stunned",
+      "label": "ชะงักงัน",
+      "file": "statuses/status-stunned.webp",
+      "type": "debuff"
+    },
+    {
+      "key": "fear",
+      "label": "หวาดกลัว",
+      "file": "statuses/status-fear.webp",
+      "type": "curse"
+    },
+    {
+      "key": "drowsy",
+      "label": "ง่วงงุน",
+      "file": "statuses/status-drowsy.webp",
+      "type": "debuff"
+    },
+    {
+      "key": "dazzled",
+      "label": "ตาพร่า",
+      "file": "statuses/status-dazzled.webp",
+      "type": "debuff"
+    },
+    {
+      "key": "soul-miasma",
+      "label": "ไอวิญญาณกัดกิน",
+      "file": "statuses/status-soul-miasma.webp",
+      "type": "curse"
+    },
+    {
+      "key": "paranoia",
+      "label": "หวาดระแวง",
+      "file": "statuses/status-paranoia.webp",
+      "type": "curse"
+    },
+    {
+      "key": "rooted",
+      "label": "ถูกตรึง",
+      "file": "statuses/status-rooted.webp",
+      "type": "debuff"
+    },
+    {
+      "key": "mind-controlled",
+      "label": "ถูกควบคุมจิต",
+      "file": "statuses/status-mind-controlled.webp",
+      "type": "curse"
+    },
+    {
+      "key": "blessed",
+      "label": "อวยพร",
+      "file": "statuses/status-blessed.webp",
+      "type": "buff"
+    }
+  ],
+  "places": [
+    {
+      "id": "fountain",
+      "card": "place-cards/fountain.webp",
+      "mapPin": {
+        "x": 507,
+        "y": 372
+      }
+    },
+    {
+      "id": "inn",
+      "card": "place-cards/inn.webp",
+      "mapPin": {
+        "x": 437,
+        "y": 305
+      }
+    },
+    {
+      "id": "temple",
+      "card": "place-cards/temple.webp",
+      "mapPin": {
+        "x": 595,
+        "y": 318
+      }
+    },
+    {
+      "id": "church-crypt",
+      "card": "place-cards/church-crypt.webp",
+      "mapPin": {
+        "x": 645,
+        "y": 352
+      }
+    },
+    {
+      "id": "community",
+      "card": "place-cards/community.webp",
+      "mapPin": {
+        "x": 505,
+        "y": 470
+      }
+    },
+    {
+      "id": "forest",
+      "card": "place-cards/forest.webp",
+      "mapPin": {
+        "x": 905,
+        "y": 420
+      }
+    },
+    {
+      "id": "farmland",
+      "card": "place-cards/farmland.webp",
+      "mapPin": {
+        "x": 830,
+        "y": 548
+      }
+    },
+    {
+      "id": "theater",
+      "card": "place-cards/theater.webp",
+      "mapPin": {
+        "x": 805,
+        "y": 290
+      }
+    },
+    {
+      "id": "manor",
+      "card": "place-cards/manor.webp",
+      "mapPin": {
+        "x": 940,
+        "y": 200
+      }
+    },
+    {
+      "id": "market",
+      "card": "place-cards/market.webp",
+      "mapPin": {
+        "x": 205,
+        "y": 352
+      }
+    },
+    {
+      "id": "barracks",
+      "card": "place-cards/barracks.webp",
+      "mapPin": {
+        "x": 228,
+        "y": 238
+      }
+    },
+    {
+      "id": "sea",
+      "card": "place-cards/sea.webp",
+      "mapPin": {
+        "x": 70,
+        "y": 330
+      }
+    },
+    {
+      "id": "dawn-church",
+      "card": "place-cards/dawn-church.webp",
+      "mapPin": {
+        "x": 618,
+        "y": 62
+      }
+    },
+    {
+      "id": "clinic",
+      "card": "place-cards/clinic.webp",
+      "mapPin": {
+        "x": 740,
+        "y": 75
+      }
+    },
+    {
+      "id": "library",
+      "card": "place-cards/library.webp",
+      "mapPin": {
+        "x": 388,
+        "y": 80
+      }
+    }
+  ],
+  "maps": {
+    "size": [
+      1024,
+      640
+    ],
+    "day": "illustrations/map-city-day.webp",
+    "night": "illustrations/map-city-night.webp"
+  },
+  "avatars": [
+    "avatars/v2/avatar-01.webp",
+    "avatars/v2/avatar-02.webp",
+    "avatars/v2/avatar-03.webp",
+    "avatars/v2/avatar-04.webp",
+    "avatars/v2/avatar-05.webp",
+    "avatars/v2/avatar-06.webp",
+    "avatars/v2/avatar-07.webp",
+    "avatars/v2/avatar-08.webp",
+    "avatars/v2/avatar-09.webp",
+    "avatars/v2/avatar-10.webp",
+    "avatars/v2/avatar-11.webp",
+    "avatars/v2/avatar-12.webp"
+  ],
+  "frames": {
+    "panel": "frames/kit-panel.webp",
+    "btn": "frames/kit-btn.webp",
+    "btn-hover": "frames/kit-btn-hover.webp",
+    "slot": "frames/kit-slot.webp",
+    "banner": "frames/kit-banner.webp",
+    "divider": "frames/kit-divider.webp"
+  },
+  "illustrations": {
+    "heroChar": "illustrations/hero-char.webp"
+  },
+  "scenarioAssetIds": {
+    "citymap2k-day": "asset_dKqB58HXLt63znaEoAhFitdm",
+    "citymap2k-night": "asset_io6jzJ5JgjGwqbhDDuAPWvKe",
+    "place-inn": "asset_Znw4x7bPdPf5j49MyzQUBDSi",
+    "place-church": "asset_bVvmg3L527Wk1pozEvYhNPBM",
+    "place-basement": "asset_3vA9bhJizZnCtg4xBPt3Ejo2",
+    "place-residential": "asset_RUMd9PuF2Xtazr5P8XnAtdti",
+    "place-farm": "asset_uCohpW1yuSRtS8gghQ3juDWK",
+    "place-theatre": "asset_WR5FkiVLY3eBPBLRmA2vN5W2",
+    "place-manor": "asset_YaCh2d1ZUgaf1Y2zo5woE8jw",
+    "place-market": "asset_51Mu92Lspk2jTfUCnc4C3x2X",
+    "place-barracks": "asset_Tff6PwFDPLVAp9iMkdNJv8uJ",
+    "place-sea": "asset_8oupz3qbKcz96FqBxBmbPMCx",
+    "place-dawn": "asset_FYBQkdFCiM2kDQ2SWr4J5JzY",
+    "place-hospital": "asset_AcSLEaoLXq9Y8DFJZ3bD1tAa",
+    "place-library": "asset_CCJChsm9H65NWKMWPZtGzWva",
+    "place-fountain": "asset_8G6h7w52VNrgbtdb5usfCM8s",
+    "place-forest": "asset_9pPinpfjRYqRMwYwpJ8Ny4wi"
+  }
+}

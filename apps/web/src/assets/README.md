@@ -12,6 +12,10 @@
 | `illustrations/` | ภาพประกอบใหญ่: หน้า empty state, หน้าจบเกม, ภาพสถานที่ / ภาพ NPC | WebP (ภาพวาด / ภาพถ่าย) หรือ SVG (ภาพลายเส้น) |
 | `textures/` | พื้นผิวเบา ๆ ที่ปูซ้ำ (noise, กระดาษ, ดาว) | WebP หรือ SVG ที่ต่อขอบกันได้ (seamless) |
 | `frames/` | กรอบและพื้นปุ่มที่วาดไว้: `frame-clock` (นาฬิกา HUD), `frame-panel` (แผงขวา), `btn-primary` (ปุ่มหลัก), `avatar-ring-{f,b,a,s,ss,player}` (กรอบรูปตามเกรด) ดูวิธีใช้ใน `frames/CREDITS.md` ไฟล์ชั่วคราว จะถูกแทนด้วยชื่อเดิม | WebP พื้นโปร่ง |
+| `skills/` | ภาพไอคอนสกิล (ภาพวาด) 33 สกิลจาก ability.json + ช่องสำรอง 3 ช่อง ชื่อ `skill-<ชื่ออังกฤษแบบ slug>.webp` ดูคู่ชื่อใน `gen-v1-index.json` | WebP 256 px |
+| `statuses/` | ภาพไอคอนสถานะ (ภาพวาด) 9 สถานะ `status-<key>.webp` คนละชุดกับ `icons/status-*.svg` | WebP 256 px |
+| `place-cards/` | ภาพการ์ดสถานที่ชุด GEN v1 ภาพเดียวต่อที่ (ไม่แยกช่วงเวลา) `<id>.webp` 15 ที่ ไม่รวม astral-rift (ที่ลับ) | WebP 800 px |
+| `avatars/v2/` | รูปตัวละครชุดใหม่ 12 รูปจาก UI v1 ยังไม่ได้แทน `avatars/avatar-NN.webp` เดิม | WebP 256 px |
 | `fonts/` | ใช้เฉพาะถ้า Q-190 เลือก self-host font | WOFF2 เท่านั้น |
 
 ถ้าไม่แน่ใจว่าใส่ที่ไหน ให้ใส่ `illustrations/` แล้วบอก Claude
@@ -81,3 +85,9 @@ import rainIcon from './assets/icons/weather-rain.svg';
 | `og-image.png` | รูปตอนแชร์ลิงก์เกมใน LINE / Discord / Facebook | PNG หรือ JPG 1200×630 ไม่เกิน 300 KB ไม่มีความลับของเกม |
 
 ชื่อไฟล์ต้องตรงตามตารางนี้ (`index.html` จะอ้างชื่อเหล่านี้) ถ้าจะเพิ่มไฟล์ชื่อคงที่อื่นให้บอก Claude ก่อน
+
+## ชุด GEN v1 (2026-12-06)
+
+ภาพที่ gen ด้วย Scenario สำหรับ UI v1 และแผนที่ (direction A อำพันราตรี) รายการทั้งหมดอยู่ใน `gen-v1-index.json` ซึ่งจับคู่ไฟล์กับข้อมูลเกม: สกิล (ชื่อใน ability.json), สถานะ (key + ชื่อไทย + buff/debuff/curse), สถานที่ (id ใน `scenario-default.ts` + ภาพการ์ด + ตำแหน่งหมุดบนแผนที่), แผนที่กลางวัน/กลางคืน, avatar ชุด v2, กรอบ UI (`frames/kit-*`)
+ยังไม่มีโค้ดไหน import ไฟล์ชุดนี้ งานต่อสายเข้า UI อยู่ใน task ของ UI code batch
+แผนที่และการ์ดสถานที่ในชุดนี้เป็นไฟล์ย่อ 1024 px ไฟล์ 2K ต้นฉบับอยู่ใน Scenario (asset id ใน `illustrations/CREDITS.md`) ให้แทนที่ชื่อเดิมเมื่อโหลดได้
