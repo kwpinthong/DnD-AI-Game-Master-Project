@@ -31,6 +31,36 @@ function NumInput({ value, onChange, optional = false, ...input }: { value: numb
   );
 }
 
+/** One field as JSON text (extra, passive…): the draft keeps what is typed; a row gets the value only while it parses. Empty = no value. */
+function JsonInput({ value, error, onChange, ...input }: { value: unknown; error: string | undefined; onChange: (v: unknown) => void; id: string; 'aria-invalid': 'true' | 'false'; 'aria-describedby': string | undefined }) {
+  const show = (v: unknown) => (v === undefined ? '' : JSON.stringify(v, null, 2));
+  const [draft, setDraft] = useState(show(value));
+  const [bad, setBad] = useState<string>();
+  return (
+    <>
+      <textarea
+        {...input}
+        rows={4}
+        spellCheck={false}
+        value={draft}
+        aria-invalid={bad || error ? 'true' : 'false'}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          if (e.target.value.trim() === '') return (setBad(undefined), onChange(undefined));
+          try {
+            const parsedValue: unknown = JSON.parse(e.target.value);
+            setBad(undefined);
+            onChange(parsedValue);
+          } catch {
+            setBad('JSON ไม่ถูกต้อง ยังไม่ได้เก็บค่านี้');
+          }
+        }}
+      />
+      {bad && <p className="field-error" role="alert">{bad}</p>}
+    </>
+  );
+}
+
 function SetInput({ legend, options, value, onChange }: { legend: string; options: readonly string[]; value: string[]; onChange: (v: string[]) => void }) {
   return (
     <fieldset className="gdata__field">
@@ -162,7 +192,7 @@ function FieldInput({ field, row, at, id, problems, set, connection, onChange }:
         <Field id={id} label={field.label} error={error}>
           {(c) => (
             <select {...c} value={value === null ? '' : text} onChange={(e) => onChange(e.target.value === '' && field.nullable ? null : e.target.value)}>
-              {field.nullable && <option value="">—</option>}
+              {field.nullable && <option value="">ไม่ระบุ</option>}
               {options.includes(text) || text === '' ? null : <option value={text}>{text}</option>}
               {options.map((o) => (
                 <option key={o}>{o}</option>
@@ -172,6 +202,15 @@ function FieldInput({ field, row, at, id, problems, set, connection, onChange }:
         </Field>
       );
     }
+    case 'json':
+      return <Field id={id} label={field.label} error={error}>{(c) => <JsonInput {...c} value={value} error={error} onChange={onChange} />}</Field>;
+    case 'bool':
+      return (
+        <label className="gdata__check">
+          <input type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked ? true : undefined)} />
+          {field.label}
+        </label>
+      );
     case 'set':
       return <SetInput legend={field.label} options={field.options ?? []} value={asList(value)} onChange={onChange} />;
     case 'tags':
@@ -214,13 +253,15 @@ export function GameDataTable({ name, set, rows, problems, serverFields, connect
     onChange([...rows, { ...set.blank }]);
     setOpen(rows.length);
   };
+  const titleOf = (row: Row) => set.title?.(row) ?? nameOf(row);
   const copy = (i: number) => {
-    const clone = { ...structuredClone(rows[i]!), name: `${nameOf(rows[i]!)} (สำเนา)` };
+    const row = rows[i]!;
+    const clone = set.copy?.(row) ?? { ...structuredClone(row), name: `${nameOf(row)} (สำเนา)` };
     onChange([...rows.slice(0, i + 1), clone, ...rows.slice(i + 1)]);
     setOpen(undefined);
   };
   const q = query.trim().toLowerCase();
-  const shown = rows.map((row, i) => ({ row, i })).filter(({ row }) => nameOf(row).toLowerCase().includes(q));
+  const shown = rows.map((row, i) => ({ row, i })).filter(({ row }) => titleOf(row).toLowerCase().includes(q));
   const current = open === undefined ? undefined : rows[open];
 
   if (rows.length === 0) {
@@ -240,7 +281,7 @@ export function GameDataTable({ name, set, rows, problems, serverFields, connect
             <thead>
               <tr>
                 {set.columns.map((c) => (
-                  <th key={c.key} scope="col">{c.label}</th>
+                  <th key={c.key} scope="col" className={c.key === 'icon' ? 'gdata-table__icon' : undefined}>{c.label}</th>
                 ))}
               </tr>
             </thead>
@@ -249,15 +290,15 @@ export function GameDataTable({ name, set, rows, problems, serverFields, connect
                 <tr key={i} aria-current={open === i || undefined}>
                   {set.columns.map((c) =>
                     c.key === 'icon' ? (
-                      <td key={c.key}>
-                        <GameIcon icon={(row.icon as IconRef | undefined) ?? set.fallback(row)} label={nameOf(row)} size={28} fallback={set.fallback(row)} />
+                      <td key={c.key} className="gdata-table__icon">
+                        <GameIcon icon={(row.icon as IconRef | undefined) ?? set.fallback(row)} label={titleOf(row)} size={28} fallback={set.fallback(row)} />
                       </td>
-                    ) : c.key === 'name' ? (
+                    ) : c.key === 'name' || c.key === 'title' ? (
                       <td key={c.key}>
-                        <button type="button" className="gdata-table__open" onClick={() => setOpen(i)}>{nameOf(row)}</button>
+                        <button type="button" className="gdata-table__open" onClick={() => setOpen(i)}>{titleOf(row)}</button>
                         <div className="gdata-table__actions">
-                          <Button aria-label={`ทำสำเนา ${nameOf(row)}`} onClick={() => copy(i)}>สำเนา</Button>
-                          <Button variant="danger" aria-label={`ลบ ${nameOf(row)}`} onClick={() => setDeleting(i)}>ลบ</Button>
+                          <Button aria-label={`ทำสำเนา ${titleOf(row)}`} onClick={() => copy(i)}>สำเนา</Button>
+                          <Button variant="danger" aria-label={`ลบ ${titleOf(row)}`} onClick={() => setDeleting(i)}>ลบ</Button>
                         </div>
                       </td>
                     ) : (
@@ -271,7 +312,7 @@ export function GameDataTable({ name, set, rows, problems, serverFields, connect
         )}
       </div>
       {current && open !== undefined && (
-        <Panel title={`แก้แถว: ${nameOf(current) || '(แถวใหม่)'}`} className="gdata-table__form">
+        <Panel title={`แก้แถว: ${titleOf(current).replace(/^ @ $/, '') || '(แถวใหม่)'}`} className="gdata-table__form">
           <div className="gdata-table__head">
             <Button onClick={() => setOpen(undefined)}>ปิดฟอร์ม</Button>
           </div>
@@ -302,7 +343,7 @@ export function GameDataTable({ name, set, rows, problems, serverFields, connect
             setOpen(undefined);
           }}
         >
-          ลบ “{nameOf(rows[deleting]!)}” ออกจากชุด จะหายจริงเมื่อกดบันทึก
+          ลบ “{titleOf(rows[deleting]!)}” ออกจากชุด จะหายจริงเมื่อกดบันทึก
         </ConfirmDialog>
       )}
     </div>

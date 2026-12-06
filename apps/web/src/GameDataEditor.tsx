@@ -12,7 +12,6 @@ import {
 } from './admin-api.ts';
 import { GameDataTable } from './game-data/GameDataTable.tsx';
 import { durationProblems, TABLE_SETS } from './game-data/table-sets.ts';
-import { FORM_SETS, GameDataForm } from './GameDataForm.tsx';
 import { memoryOf, memoryProblems, PlayerMemoryForm } from './PlayerMemoryForm.tsx';
 import { ConfirmDialog } from './ui/ConfirmDialog.tsx';
 import { Button } from './ui/index.ts';
@@ -194,12 +193,11 @@ export function GameDataEditor({ apiBaseUrl, token, onForbidden }: { apiBaseUrl:
     URL.revokeObjectURL(url);
   }
 
-  // GEN-172: NPC_Schedule and NPC get a record / field form over the same JSON text (the raw JSON stays one click away).
+  // ISK-122/123: every list set is a table + form over the same JSON text (the raw JSON stays one tab away).
   // GEN-192: Voice (one object) gets its own form the same way.
   const isVoice = selected?.name === 'Voice';
-  const formSet = selected && FORM_SETS[selected.name];
   const tableSet = selected && TABLE_SETS[selected.name];
-  const formRows = formSet || tableSet ? recordsOf(text) : undefined;
+  const formRows = tableSet ? recordsOf(text) : undefined;
   const clientProblems = tableSet && formRows ? durationProblems(formRows) : {};
   const voice = isVoice ? voiceOf(parsed(text)) : undefined;
   const isMemory = selected?.name === 'Player_Memory';
@@ -299,18 +297,14 @@ export function GameDataEditor({ apiBaseUrl, token, onForbidden }: { apiBaseUrl:
                 <p>JSON ดิบอ่านเป็นรายการ record ไม่ได้ แก้ JSON ให้ถูกก่อนจึงจะใช้ตารางได้</p>
               )}
             </>
-          ) : formSet || isVoice || isMemory ? (
+          ) : isVoice || isMemory ? (
             <>
-              {formSet && formRows ? (
-                <GameDataForm set={formSet} rows={formRows} problems={problem?.fields ?? {}} onChange={(rows) => setText(pretty(rows))} />
-              ) : voice ? (
+              {voice ? (
                 <VoiceForm value={voice} problems={problem?.fields ?? {}} onChange={(v) => setText(pretty(v))} />
               ) : memory ? (
                 <PlayerMemoryForm value={memory} problems={problem?.fields ?? {}} onChange={(v) => setText(pretty(v))} />
-              ) : isVoice ? (
-                <p>JSON ดิบอ่านเป็นชุด Voice ไม่ได้ แก้ JSON ให้ถูกก่อนจึงจะใช้แบบฟอร์มได้</p>
               ) : (
-                <p>JSON ดิบอ่านเป็นรายการ record ไม่ได้ แก้ JSON ให้ถูกก่อนจึงจะใช้แบบฟอร์มได้</p>
+                <p>JSON ดิบอ่านเป็นชุด {selected?.name} ไม่ได้ แก้ JSON ให้ถูกก่อนจึงจะใช้แบบฟอร์มได้</p>
               )}
               <details>
                 <summary>แก้เป็น JSON ดิบ</summary>

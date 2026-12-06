@@ -29,6 +29,8 @@ export const ASSET_EFFECT_TYPES = [
   /** Cancels effects for the duration (Q-116: Day10_Strategies S4, Absolute Zero Law). */
   'nullify',
 ] as const;
+/** The situations of a server line (server-lines.json); the server's SITUATION_SLOTS has the same keys. */
+export const ASSET_SITUATIONS = ['time_announce', 'npc_arrive', 'npc_leave', 'farewell', 'generic_farewell'] as const;
 /** Location `Safety` (Q-161). */
 export const ASSET_LOCATION_SAFETIES = ['SAFE', 'NORMAL', 'DANGER', 'RESTRICTED'] as const;
 /** Location `Rest_Quality` (Q-161). */

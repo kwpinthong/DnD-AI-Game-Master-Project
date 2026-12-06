@@ -172,8 +172,7 @@
   border-bottom: var(--line-w) solid var(--ornament);
 }
 
-.gdata-table th:first-child,
-.gdata-table td:first-child {
+.gdata-table .gdata-table__icon {
   width: 40px;
 }
 
