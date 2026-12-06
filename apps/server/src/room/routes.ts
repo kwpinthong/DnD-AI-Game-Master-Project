@@ -17,7 +17,7 @@ export interface RoomOptions {
   resolver: PhaseResolver;
   /** The game data (GEN-062): places and travel rules (GEN-066). */
   assets: GameAssets;
-  /** WEB_ORIGIN: a browser socket from any other origin is refused before the upgrade. */
+  /** WEB_ORIGIN: a browser socket from any other origin (not same-origin, not listed) is refused before the upgrade. */
   webOrigins: readonly string[];
   log?: (line: string) => void;
   /** Picks each period's weather when it opens (GEN-068); without it the room shows no weather. */
@@ -28,6 +28,14 @@ export interface RoomOptions {
   budgetNotice?: (gameId: string) => string | null;
   /** ISK-017: the lobby sockets (`hello` with `lobby: true` before the start). */
   lobby: Lobby;
+}
+
+function sameHost(origin: string, host: string | undefined): boolean {
+  try {
+    return host !== undefined && new URL(origin).host === host;
+  } catch {
+    return false;
+  }
 }
 
 /** Close codes (4000-4999 are the application's own). */
@@ -68,7 +76,10 @@ export function registerRoomRoutes(app: FastifyInstance, db: Db, now: Clock, opt
       preValidation: async (request, reply) => {
         // Browsers always send Origin; other clients still need a valid token in `hello`.
         const origin = request.headers.origin;
-        if (origin !== undefined && !options.webOrigins.includes(origin)) return reply.code(403).send();
+        // Same-origin = same host:port (scheme ignored: behind Railway's proxy Origin is https, the server sees http).
+        if (origin !== undefined && !options.webOrigins.includes(origin) && !sameHost(origin, request.headers.host)) {
+          return reply.code(403).send();
+        }
       },
     },
     (socket) => {

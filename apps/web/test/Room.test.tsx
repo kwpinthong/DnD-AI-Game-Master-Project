@@ -159,6 +159,12 @@ describe('GEN-056 play room (web)', () => {
     expect(roomSocketUrl('https://isekai.up.railway.app')).toBe('wss://isekai.up.railway.app/api/game/room');
   });
 
+  it('ISK-106_C5_socket_url_same_origin_https', () => {
+    expect(roomSocketUrl('', 'https://isekaiweb-production.up.railway.app/play?x=1')).toBe(
+      'wss://isekaiweb-production.up.railway.app/api/game/room',
+    );
+  });
+
   it('C1: entering sends hello with the token in the message, then shows who is online', async () => {
     const socket = await enterRoom();
     expect(socket.url).not.toContain('tok-abc');

@@ -50,9 +50,10 @@ describe('GEN-133 several WEB_ORIGIN origins', { timeout: 60_000 }, () => {
     await expect(openRoom(server, { token: t.a.token, headers: { origin: 'http://localhost:9999' } })).rejects.toThrow();
   });
 
-  it('C2: production keeps the strict rule (WEB_ORIGIN required, only what is listed, no wildcard)', () => {
+  it('ISK-114_C1_production does not require WEB_ORIGIN (webOrigins=[] when unset), only what is listed, no wildcard', () => {
     const prod = { NODE_ENV: 'production', DB_PATH: '/data/x.sqlite' };
-    expect(() => loadConfig(prod)).toThrow(/WEB_ORIGIN/);
+    expect(() => loadConfig(prod)).not.toThrow();
+    expect(loadConfig(prod).webOrigins).toEqual([]);
     expect(loadConfig({ ...prod, WEB_ORIGIN: 'https://x.netlify.app' }).webOrigins).toEqual(['https://x.netlify.app']);
     expect(() => loadConfig({ ...prod, WEB_ORIGIN: '*' })).toThrow(/WEB_ORIGIN/);
     expect(loadConfig({}).webOrigins).toEqual(['http://localhost:5173']);

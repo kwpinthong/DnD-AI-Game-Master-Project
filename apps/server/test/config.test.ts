@@ -72,10 +72,10 @@ describe('loadConfig (NODE_ENV=production, Railway)', () => {
     });
   });
 
-  it('fails fast naming WEB_ORIGIN when it is missing (no silent fallback to localhost)', () => {
+  it('ISK-106_C1_web_origin_optional: no WEB_ORIGIN means no origins (no localhost fallback)', () => {
     const { WEB_ORIGIN: _omit, ...env } = production;
-    expect(() => loadConfig(env)).toThrow(/WEB_ORIGIN/);
-    expect(() => loadConfig({ ...env, WEB_ORIGIN: '  ' })).toThrow(/WEB_ORIGIN/);
+    expect(loadConfig(env).webOrigins).toEqual([]);
+    expect(loadConfig({ ...env, WEB_ORIGIN: '  ' }).webOrigins).toEqual([]);
   });
 
   it('fails fast naming DB_PATH when it is missing (the default path is not on the volume)', () => {
@@ -84,7 +84,7 @@ describe('loadConfig (NODE_ENV=production, Railway)', () => {
   });
 
   it('names every missing variable at once', () => {
-    expect(() => loadConfig({ NODE_ENV: 'production' })).toThrow(/WEB_ORIGIN.*DB_PATH|DB_PATH.*WEB_ORIGIN/);
+    expect(() => loadConfig({ NODE_ENV: 'production' })).toThrow(/DB_PATH/);
   });
 
   it('keeps an explicit HOST', () => {

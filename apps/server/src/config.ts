@@ -28,13 +28,13 @@ export interface ServerConfig {
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
-/** Variables a production start cannot guess: a wrong guess loses data (DB_PATH) or blocks the web (WEB_ORIGIN). */
-const REQUIRED_IN_PRODUCTION = ['WEB_ORIGIN', 'DB_PATH'] as const;
+/** Variables a production start cannot guess: a wrong guess loses data (DB_PATH). */
+const REQUIRED_IN_PRODUCTION = ['DB_PATH'] as const;
 
 /**
  * Reads HOST, PORT, DB_PATH, WEB_ORIGIN and CREATE_CODE_HASH.
  * Dev defaults: 127.0.0.1, 3000, <repo>/data/isekai.sqlite, the Vite dev origin.
- * NODE_ENV=production: HOST defaults to 0.0.0.0, and WEB_ORIGIN and DB_PATH are required.
+ * NODE_ENV=production: HOST defaults to 0.0.0.0, DB_PATH is required, WEB_ORIGIN is optional (none = same-origin only).
  */
 export function loadConfig(env: Record<string, string | undefined>): ServerConfig {
   const production = env.NODE_ENV === 'production';
@@ -52,7 +52,7 @@ export function loadConfig(env: Record<string, string | undefined>): ServerConfi
     throw new Error(`PORT must be a whole number from 0 to 65535, got "${env.PORT}"`);
   }
 
-  const webOrigins = (value('WEB_ORIGIN') ?? 'http://localhost:5173')
+  const webOrigins = (value('WEB_ORIGIN') ?? (production ? '' : 'http://localhost:5173'))
     .split(',')
     .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
