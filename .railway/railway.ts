@@ -62,6 +62,9 @@ export default defineRailway(() => {
       CREATE_CODE_HASH: preserve(),
       // scrypt hash of the server owner's admin code (GEN-061) from `admin-code:hash`; opens the AI usage dashboard.
       ADMIN_CODE_HASH: preserve(),
+      // ISK-115: plain-text create code / admin password, set as Sealed variables in the dashboard (never in the repo); preserved so `config apply` keeps them.
+      CREATE_CODE: preserve(),
+      ADMIN_PASSWORD: preserve(),
       // Secret for the AI GM (GEN-038); without it games cannot be created or started (Q-075).
       ANTHROPIC_API_KEY: preserve(),
     },

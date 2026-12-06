@@ -40,7 +40,7 @@ import { closureOf } from '../admin/games.ts';
 import { createGame, gameView, rematchSession, setReady, setRematchReady, type MemberRow } from './service.ts';
 
 export interface GameRouteOptions {
-  /** scrypt hash of the create code (CREATE_CODE_HASH); without it nobody can create a game. */
+  /** scrypt hash of the create code (from CREATE_CODE, or CREATE_CODE_HASH); without it nobody can create a game. */
   createCodeHash?: string;
   /**
    * The AI GM boundary: a game cannot be created or started while it is not ready (GEN-038 C4,
@@ -97,7 +97,7 @@ export function registerGameRoutes(app: FastifyInstance, db: Db, now: Clock, opt
       case 'disabled':
         return sendError(reply, 503, {
           code: 'create_disabled',
-          message: 'server นี้ยังไม่ได้ตั้ง create code จึงสร้างเกมไม่ได้',
+          message: 'server นี้ยังไม่ได้ตั้งรหัสสร้างเกม (CREATE_CODE) จึงสร้างเกมไม่ได้',
         });
       case 'blocked':
         reply.header('retry-after', String(Math.ceil((check.retryAt - now()) / 1000)));

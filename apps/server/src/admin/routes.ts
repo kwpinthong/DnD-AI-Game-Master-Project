@@ -71,7 +71,7 @@ export function registerAdminRoutes(app: FastifyInstance, db: Db, now: Clock, op
     const check = await checkCode(parsed.data.code, clientIp(request.headers['x-forwarded-for'], request.socket.remoteAddress));
     switch (check.kind) {
       case 'disabled':
-        return sendError(reply, 503, { code: 'admin_disabled', message: 'server นี้ยังไม่ได้ตั้ง admin code (ADMIN_CODE_HASH) จึงเปิดหน้านี้ไม่ได้' });
+        return sendError(reply, 503, { code: 'admin_disabled', message: 'server นี้ยังไม่ได้ตั้งรหัส admin (ADMIN_PASSWORD) จึงเปิดหน้านี้ไม่ได้' });
       case 'blocked':
         reply.header('retry-after', String(Math.ceil((check.retryAt - now()) / 1000)));
         return sendError(reply, 429, {
