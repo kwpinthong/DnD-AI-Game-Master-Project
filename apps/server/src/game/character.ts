@@ -1,10 +1,11 @@
-import type { AppearanceTraits, CharacterRequest, CharacterView } from '@isekai/protocol';
+import type { AppearanceTraits, CharacterRequest, CharacterView, StatusView } from '@isekai/protocol';
 import { karmaTitle, socialTitle, STARTING_STATS, type KarmaTier } from '@isekai/rules';
 import { eq } from 'drizzle-orm';
 import type { Clock } from '../auth/join.ts';
 import type { Db } from '../db/client.ts';
 import { character } from '../db/schema.ts';
-import { curseLabelsOf } from '../statuses/curses.ts';
+import type { GameAssets } from '../assets/load.ts';
+import { playerStatusesOf } from '../statuses/curses.ts';
 import type { Looks } from './appearance.ts';
 import { setupLocked } from './late-join.ts';
 import { clearLoot, keptTraits } from './loot.ts';
@@ -22,7 +23,7 @@ export function titleOf(row: Pick<CharacterRow, 'reputation' | 'initialTitle'>):
 }
 
 /** What the player sees of their own character: no Karma or Reputation number; their own Karma word (GEN-067). */
-function toView(row: CharacterRow, locked: boolean, karmaTiers: readonly KarmaTier[], statuses: string[] = [], traits: Pick<CharacterView, 'strength' | 'weakness'> = { strength: null, weakness: null }): CharacterView {
+function toView(row: CharacterRow, locked: boolean, karmaTiers: readonly KarmaTier[], statuses: StatusView[] = [], traits: Pick<CharacterView, 'strength' | 'weakness'> = { strength: null, weakness: null }): CharacterView {
   return {
     ...traits,
     name: row.name,
@@ -50,10 +51,10 @@ export type CharacterOutcome =
   | { kind: 'character_not_found' }
   | { kind: 'game_started' };
 
-export function getCharacter(db: Db, me: MemberRow, karmaTiers: readonly KarmaTier[]): CharacterView | null {
+export function getCharacter(db: Db, me: MemberRow, assets: GameAssets): CharacterView | null {
   const row = db.select().from(character).where(eq(character.memberId, me.id)).get();
-  // GEN-095: timed statuses as words only.
-  return row ? toView(row, setupLocked(db, me), karmaTiers, curseLabelsOf(db, me.gameId, me.id), keptTraits(db, me.id, row.name)) : null;
+  // GEN-095 / ISK-119: statuses from the Status set; never a number.
+  return row ? toView(row, setupLocked(db, me), assets.karmaTiers, playerStatusesOf(db, me.gameId, me.id, assets), keptTraits(db, me.id, row.name)) : null;
 }
 
 /**

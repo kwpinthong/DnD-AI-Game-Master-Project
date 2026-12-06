@@ -446,7 +446,7 @@ describe('C3 words, never the hidden numbers', () => {
       coins: 3,
       socialTitle: 'คนแปลกหน้า',
       conduct: 'วายร้ายฝึกหัด',
-      statuses: ['หวาดกลัว'],
+      statuses: [{ label: 'หวาดกลัว', kind: 'debuff', description: '', icon: { kind: 'builtin', name: 'fx-debuff' } }],
       strength: null,
       weakness: null,
       editable: false,

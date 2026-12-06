@@ -10,6 +10,7 @@ import { createAdminSessions } from './session.ts';
 import { gameUsageReport, overviewUsageReport } from './usage-report.ts';
 import type { GameDataStore } from '../assets/game-data.ts';
 import { registerGameDataRoutes } from './game-data-routes.ts';
+import { registerImageRoutes } from './image-routes.ts';
 import { registerVoteReviewRoutes } from './vote-review-routes.ts';
 import { registerStyleRoutes } from './style-routes.ts';
 import { registerNpcLibraryRoutes } from './npc-library-routes.ts';
@@ -102,6 +103,7 @@ export function registerAdminRoutes(app: FastifyInstance, db: Db, now: Clock, op
   });
 
   registerGameDataRoutes(app, options.gameData, refuse, now, db, options.log);
+  registerImageRoutes(app, db, now, refuse);
   registerVoteReviewRoutes(app, db, refuse, now, options.log ?? (() => {}));
   registerStyleRoutes(app, db, refuse, options.gameData);
   registerNpcLibraryRoutes(app, db, refuse, now);

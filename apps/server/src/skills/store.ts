@@ -1,4 +1,4 @@
-import type { InventoryEntry, InventoryView } from '@isekai/protocol';
+import { fallbackIcon, type InventoryEntry, type InventoryView } from '@isekai/protocol';
 import { unlockPath, type OwnedSkillFact, type Period, type SkillProgress, type SkillRank } from '@isekai/rules';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { GameAssets } from '../assets/load.ts';
@@ -186,7 +186,7 @@ export type InventoryOutcome = { kind: 'ok'; inventory: InventoryView } | { kind
 
 function entryOf(o: StoredOption, assets: GameAssets, usesToday: Readonly<Record<string, number>>): InventoryEntry {
   const row = isLegacyOption(o) ? undefined : o.kind === 'skill' ? assets.ability(o.name) : assets.item(o.name);
-  if (!row) return { id: o.id, name: o.name, rank: null, alignment: null, category: '', triggerType: null, dailyLimit: 0, usesLeftToday: null, description: o.description };
+  if (!row) return { id: o.id, name: o.name, rank: null, alignment: null, category: '', triggerType: null, dailyLimit: 0, usesLeftToday: null, description: o.description, icon: fallbackIcon({ triggerType: null }) };
   return {
     // Q-229: "วันนี้เหลือ n"; the uses are counted per game day, so a new day starts full again.
     usesLeftToday: row.dailyLimit > 0 ? Math.max(0, row.dailyLimit - (usesToday[o.id] ?? 0)) : null,
@@ -198,6 +198,7 @@ function entryOf(o: StoredOption, assets: GameAssets, usesToday: Readonly<Record
     triggerType: row.triggerType,
     dailyLimit: row.dailyLimit,
     description: 'effect' in row ? row.effect : row.description,
+    icon: row.icon ?? fallbackIcon(row),
   };
 }
 

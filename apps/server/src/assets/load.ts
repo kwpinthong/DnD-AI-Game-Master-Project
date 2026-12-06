@@ -19,7 +19,9 @@ import {
   type LocationRecord,
   type NpcRecord,
   type NpcScheduleRecord,
+  StatusSet,
   type StartScenarioRecord,
+  type StatusRecord,
   type SystemRuleRecord,
   type TabName,
   type TabRecords,
@@ -35,7 +37,7 @@ import { realNamesInProfiles, VOICE_FILE, VoiceAsset } from './voice.ts';
 export const DEFAULT_ASSETS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'assets');
 
 /** Hand-written data sets (not sheet tabs): a missing file stops start-up with no import hint. */
-const HAND_WRITTEN = ['Server_Lines', 'Voice', 'Appearance_Options', 'Player_Memory'] as const;
+const HAND_WRITTEN = ['Server_Lines', 'Voice', 'Appearance_Options', 'Player_Memory', 'Status'] as const;
 /** Every data set: the sheet tabs + GEN-150's server-line templates + GEN-176's voice + ISK-006's appearance chips + ISK-098's memory limits. The DB keys its rows by these names. */
 export const DATA_SETS = [...ALL_TABS, ...HAND_WRITTEN] as const;
 export type DataSetName = (typeof DATA_SETS)[number];
@@ -45,6 +47,7 @@ export const DATA_SET_FILES: Readonly<Record<DataSetName, string>> = {
   Voice: VOICE_FILE,
   Appearance_Options: 'appearance-options.json',
   Player_Memory: 'player-memory.json',
+  Status: 'status.json',
 };
 
 /**
@@ -76,6 +79,8 @@ export class AssetLoadError extends Error {
 export interface GameAssets {
   readonly abilities: readonly AbilityRecord[];
   readonly items: readonly ItemRecord[];
+  /** ISK-118: the statuses the player sees by word (status.json). */
+  readonly statuses: readonly StatusRecord[];
   readonly npcs: readonly NpcRecord[];
   readonly locations: readonly LocationRecord[];
   readonly startScenarios: readonly StartScenarioRecord[];
@@ -113,8 +118,9 @@ const SCHEMAS: Readonly<Record<DataSetName, z.ZodType>> = {
   Voice: VoiceAsset,
   Appearance_Options: AppearanceOptions,
   Player_Memory: PlayerMemorySettings,
+  Status: StatusSet,
 };
-const SCHEMA_LABEL: Partial<Record<DataSetName, string>> = { Server_Lines: 'server lines', Voice: 'voice', Appearance_Options: 'appearance options', Player_Memory: 'player memory' };
+const SCHEMA_LABEL: Partial<Record<DataSetName, string>> = { Server_Lines: 'server lines', Voice: 'voice', Appearance_Options: 'appearance options', Player_Memory: 'player memory', Status: 'status' };
 
 /** `where`: how an error names the source ("asset file /…/npc.json", "game data set NPC"). */
 function parseSet<T extends DataSetName>(raw: unknown, set: T, where: string): unknown {
@@ -149,7 +155,7 @@ export function readRawDataSets(dir: string = DEFAULT_ASSETS_DIR): RawDataSets {
 }
 
 /** Checks every data set and builds the lookups. `where(set)` names the source in an error. */
-export function buildGameAssets(raw: RawDataSets, where: (set: DataSetName) => string = (set) => `game data set ${set}`): GameAssets {
+export function buildGameAssets(raw: RawDataSets, where: (set: DataSetName) => string = (set) => `game data set ${set}`, options: { onDropSource?: (line: string) => void } = {}): GameAssets {
   const tab = <T extends TabName>(set: T): TabRecords[T] | undefined => {
     if (raw[set] === undefined) {
       if ((REQUIRED_TABS as readonly string[]).includes(set)) throw new AssetLoadError(`${where(set)} is missing`, { '(root)': 'ไม่มีข้อมูล' });
@@ -190,9 +196,30 @@ export function buildGameAssets(raw: RawDataSets, where: (set: DataSetName) => s
   if (raw.Player_Memory === undefined) throw new AssetLoadError(`${where('Player_Memory')} is missing`, { '(root)': 'ไม่มีข้อมูล' });
   const playerMemory = parseSet(raw.Player_Memory, 'Player_Memory', where('Player_Memory')) as PlayerMemorySettings;
 
+  if (raw.Status === undefined) throw new AssetLoadError(`${where('Status')} is missing`, { '(root)': 'ไม่มีข้อมูล' });
+  let statuses = parseSet(raw.Status, 'Status', where('Status')) as StatusRecord[];
+  // ISK-119: a source is a real Ability / Item. This also stops an Ability / Item edit that drops or renames one.
+  const unknown: Record<string, string> = {};
+  const known = (src: string) => abilities.some((a) => a.name === src) || items.some((it) => it.name === src || it.nameEn === src);
+  statuses.forEach((s, i) =>
+    s.sources.forEach((src, j) => {
+      if (!known(src)) unknown[`[${i}].sources[${j}]`] = `สถานะ ${s.name} อ้างถึง "${src}" ซึ่งไม่มีใน Ability / Item`;
+    }),
+  );
+  // ISK-162: at boot a dangling source is dropped (and reported) so the server still starts; a save stays strict.
+  if (options.onDropSource && Object.keys(unknown).length > 0) {
+    options.onDropSource(`[game-data] Status refers to missing Ability / Item, source dropped for this run (DB row unchanged): ${Object.values(unknown).join('; ')}`);
+    statuses = statuses.map((s) => ({ ...s, sources: s.sources.filter(known) }));
+    for (const k of Object.keys(unknown)) delete unknown[k];
+  }
+  if (Object.keys(unknown).length > 0) {
+    throw new AssetLoadError(`${where('Status')} does not match the status schema: ${Object.entries(unknown).slice(0, 5).map(([f, m]) => `field ${f}: ${m}`).join('; ')}`, unknown, 'Status');
+  }
+
   return {
     abilities,
     items,
+    statuses,
     npcs,
     locations,
     startScenarios: tab('Start_Scenarios')!,

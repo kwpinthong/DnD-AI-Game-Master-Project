@@ -79,7 +79,7 @@ const roomState = (): RoomState => ({
   weather: null,
   members: [{ memberId: me.id, name: 'นก', role: 'player', online: true, submitted: false }],
   submittedCount: 0,
-  you: { memberId: me.id, role: 'player', place: { id: 'market', name: 'ลานตลาด' }, lock: null, secretUsed: false, drowsy: false, action: null, allies: [] },
+  you: { memberId: me.id, role: 'player', place: { id: 'market', name: 'ลานตลาด' }, lock: null, secretUsed: false, drowsy: false, drowsyStatus: null, action: null, allies: [] },
   gmStatus: null,
 });
 

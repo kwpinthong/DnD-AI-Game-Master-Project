@@ -1,0 +1,135 @@
+/* ISK-121: GameIcon + IconPicker. Tokens only (tokens.css); no fixed widths so it fits 390 px. */
+.game-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.game-icon--img {
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+}
+
+.icon-picker {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  max-width: 36rem;
+}
+.icon-picker button,
+.icon-picker__file {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.icon-picker__now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.icon-picker__preview {
+  display: inline-flex;
+  padding: var(--space-2);
+  color: var(--highlight);
+  background: var(--panel-deep);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-md);
+}
+.icon-picker__now-text {
+  flex: 1 1 8rem;
+  min-width: 0;
+  color: var(--muted);
+}
+.icon-picker__reset {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+}
+.icon-picker__reset:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.icon-picker__tabs {
+  display: flex;
+  gap: var(--space-2);
+}
+.icon-picker__tabs button {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  color: var(--muted);
+}
+.icon-picker__tabs button[aria-selected='true'] {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.icon-picker__search {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: var(--space-3);
+  padding: 0 var(--space-3);
+  box-sizing: border-box;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-deep);
+  border: var(--line-w) solid var(--line-input);
+  border-radius: var(--radius-md);
+}
+
+.icon-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: var(--space-2);
+}
+.icon-picker__grid button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 64px;
+  padding: var(--space-2);
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.icon-picker__grid .game-icon {
+  color: var(--text);
+}
+.icon-picker__grid button[aria-selected='true'] {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--panel-deep);
+}
+.icon-picker__grid button[aria-selected='true'] .game-icon {
+  color: var(--accent);
+}
+
+.icon-picker__file {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-style: dashed;
+}
+.icon-picker__file--busy {
+  opacity: 0.6;
+  cursor: default;
+}
+.icon-picker__file input {
+  max-width: 100%;
+  color: var(--muted);
+}
+.icon-picker__empty,
+.icon-picker__busy {
+  margin: 0;
+  color: var(--muted);
+}
+.icon-picker .field-error {
+  margin: 0;
+}

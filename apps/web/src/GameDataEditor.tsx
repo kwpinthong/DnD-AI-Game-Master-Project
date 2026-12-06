@@ -10,8 +10,11 @@ import {
   undoGameDataSet,
   type AdminResult,
 } from './admin-api.ts';
-import { FORM_SETS, GameDataForm } from './GameDataForm.tsx';
+import { GameDataTable } from './game-data/GameDataTable.tsx';
+import { durationProblems, TABLE_SETS } from './game-data/table-sets.ts';
 import { memoryOf, memoryProblems, PlayerMemoryForm } from './PlayerMemoryForm.tsx';
+import { ConfirmDialog } from './ui/ConfirmDialog.tsx';
+import { Button } from './ui/index.ts';
 import { playerMemoryText } from './ui/strings.ts';
 import { VoiceForm, voiceOf } from './VoiceForm.tsx';
 
@@ -64,6 +67,13 @@ export function GameDataEditor({ apiBaseUrl, token, onForbidden }: { apiBaseUrl:
   const [audit, setAudit] = useState<GameDataAuditEntry[]>([]);
   const [selected, setSelected] = useState<GameDataSetSummary>();
   const [text, setText] = useState('');
+  /** ISK-122: the text as last loaded / saved; `text` differing from it = unsaved edits. */
+  const [savedText, setSavedText] = useState('');
+  const [tab, setTab] = useState<'table' | 'json'>('table');
+  /** A set the admin clicked while edits were unsaved, waiting for the confirm. */
+  const [switchTo, setSwitchTo] = useState<string>();
+  /** The load that failed, run again by "ลองใหม่". */
+  const [retry, setRetry] = useState<() => void>();
   const [problem, setProblem] = useState<Problem>();
   const [status, setStatus] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -84,6 +94,14 @@ export function GameDataEditor({ apiBaseUrl, token, onForbidden }: { apiBaseUrl:
     const [list, log] = await Promise.all([fetchGameDataList(apiBaseUrl, token), fetchGameDataAudit(apiBaseUrl, token)]);
     const l = take(list);
     if (l) setSets(l.sets);
+    setRetry(
+      l
+        ? undefined
+        : () => () => {
+            setProblem(undefined);
+            void refreshLists();
+          },
+    );
     const a = take(log);
     if (a) setAudit(a.entries);
   }
@@ -91,6 +109,17 @@ export function GameDataEditor({ apiBaseUrl, token, onForbidden }: { apiBaseUrl:
   useEffect(() => {
     void refreshLists(); // once per token
   }, [apiBaseUrl, token]);
+
+  const dirty = selected !== undefined && text !== savedText;
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
 
   async function run(work: () => Promise<{ set: GameDataSetSummary; value: unknown } | undefined>, done?: string) {
     setBusy(true);
@@ -102,11 +131,21 @@ export function GameDataEditor({ apiBaseUrl, token, onForbidden }: { apiBaseUrl:
     if (!shown) return;
     setSelected(shown.set);
     setText(pretty(shown.value));
+    setSavedText(pretty(shown.value));
     if (done) setStatus(done);
     await refreshLists();
   }
 
-  const open = (name: string) => run(async () => take(await fetchGameDataSet(apiBaseUrl, token, name)));
+  const open = (name: string) => {
+    setSwitchTo(undefined);
+    setTab('table');
+    return run(async () => {
+      const shown = take(await fetchGameDataSet(apiBaseUrl, token, name));
+      setRetry(shown ? undefined : () => () => void open(name));
+      return shown;
+    });
+  };
+  const choose = (name: string) => (dirty ? setSwitchTo(name) : void open(name));
 
   function save() {
     if (!selected) return;
@@ -154,11 +193,12 @@ export function GameDataEditor({ apiBaseUrl, token, onForbidden }: { apiBaseUrl:
     URL.revokeObjectURL(url);
   }
 
-  // GEN-172: NPC_Schedule and NPC get a record / field form over the same JSON text (the raw JSON stays one click away).
+  // ISK-122/123: every list set is a table + form over the same JSON text (the raw JSON stays one tab away).
   // GEN-192: Voice (one object) gets its own form the same way.
   const isVoice = selected?.name === 'Voice';
-  const formSet = selected && FORM_SETS[selected.name];
-  const formRows = formSet ? recordsOf(text) : undefined;
+  const tableSet = selected && TABLE_SETS[selected.name];
+  const formRows = tableSet ? recordsOf(text) : undefined;
+  const clientProblems = tableSet && formRows ? durationProblems(formRows) : {};
   const voice = isVoice ? voiceOf(parsed(text)) : undefined;
   const isMemory = selected?.name === 'Player_Memory';
   const memory = isMemory ? memoryOf(parsed(text)) : undefined;
@@ -179,11 +219,11 @@ export function GameDataEditor({ apiBaseUrl, token, onForbidden }: { apiBaseUrl:
         export JSON (backup)
       </button>
       {sets === undefined ? (
-        <p>กำลังโหลด…</p>
+        <p role="status">{retry ? 'โหลดข้อมูลไม่ได้' : 'กำลังโหลด…'}</p>
       ) : (
         <nav className="gdata__sets" aria-label="ชุดข้อมูลเกม">
           {sets.map((s) => (
-            <button key={s.name} type="button" aria-pressed={selected?.name === s.name} onClick={() => void open(s.name)}>
+            <button key={s.name} type="button" aria-pressed={selected?.name === s.name} onClick={() => choose(s.name)}>
               {s.name} ({countOf(s)})
             </button>
           ))}
@@ -219,6 +259,12 @@ export function GameDataEditor({ apiBaseUrl, token, onForbidden }: { apiBaseUrl:
           )}
         </div>
       )}
+      {retry && <Button onClick={retry}>ลองใหม่</Button>}
+      {switchTo && (
+        <ConfirmDialog title="มีค่าที่ยังไม่บันทึก" confirmLabel="ทิ้งที่แก้แล้วไปต่อ" cancelLabel="ยกเลิก" onCancel={() => setSwitchTo(undefined)} onConfirm={() => void open(switchTo)}>
+          ชุด {selected?.name} มีค่าที่แก้ไว้แต่ยังไม่ได้บันทึก ถ้าไปชุด {switchTo} ค่าที่แก้จะหายไป
+        </ConfirmDialog>
+      )}
       {status && <p role="status">{status}</p>}
       {busy && <p aria-live="polite">กำลังทำงาน…</p>}
       {selected && (
@@ -226,18 +272,39 @@ export function GameDataEditor({ apiBaseUrl, token, onForbidden }: { apiBaseUrl:
           <h3>
             {selected.name} <small>({selected.file}, แก้ล่าสุด {when(selected.updatedAt)})</small>
           </h3>
-          {formSet || isVoice || isMemory ? (
+          {tableSet ? (
             <>
-              {formSet && formRows ? (
-                <GameDataForm set={formSet} rows={formRows} problems={problem?.fields ?? {}} onChange={(rows) => setText(pretty(rows))} />
-              ) : voice ? (
+              <div role="tablist" className="gdata__actions">
+                {(['table', 'json'] as const).map((t) => (
+                  <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
+                    {t === 'table' ? 'ตาราง' : 'ขั้นสูง (JSON)'}
+                  </button>
+                ))}
+              </div>
+              {tab === 'json' ? (
+                jsonBox
+              ) : formRows ? (
+                <GameDataTable
+                  name={selected.name}
+                  set={tableSet}
+                  rows={formRows}
+                  problems={{ ...clientProblems, ...problem?.fields }}
+                  serverFields={problem?.fields}
+                  connection={{ apiBaseUrl, token }}
+                  onChange={(rows) => setText(pretty(rows))}
+                />
+              ) : (
+                <p>JSON ดิบอ่านเป็นรายการ record ไม่ได้ แก้ JSON ให้ถูกก่อนจึงจะใช้ตารางได้</p>
+              )}
+            </>
+          ) : isVoice || isMemory ? (
+            <>
+              {voice ? (
                 <VoiceForm value={voice} problems={problem?.fields ?? {}} onChange={(v) => setText(pretty(v))} />
               ) : memory ? (
                 <PlayerMemoryForm value={memory} problems={problem?.fields ?? {}} onChange={(v) => setText(pretty(v))} />
-              ) : isVoice ? (
-                <p>JSON ดิบอ่านเป็นชุด Voice ไม่ได้ แก้ JSON ให้ถูกก่อนจึงจะใช้แบบฟอร์มได้</p>
               ) : (
-                <p>JSON ดิบอ่านเป็นรายการ record ไม่ได้ แก้ JSON ให้ถูกก่อนจึงจะใช้แบบฟอร์มได้</p>
+                <p>JSON ดิบอ่านเป็นชุด {selected?.name} ไม่ได้ แก้ JSON ให้ถูกก่อนจึงจะใช้แบบฟอร์มได้</p>
               )}
               <details>
                 <summary>แก้เป็น JSON ดิบ</summary>
@@ -248,7 +315,7 @@ export function GameDataEditor({ apiBaseUrl, token, onForbidden }: { apiBaseUrl:
             jsonBox
           )}
           <div className="gdata__actions">
-            <button type="button" disabled={busy} onClick={save}>
+            <button type="button" disabled={busy || (tab === 'table' && Object.keys(clientProblems).length > 0)} onClick={save}>
               บันทึก
             </button>
             <button type="button" disabled={busy || !selected.canUndo} onClick={undo}>

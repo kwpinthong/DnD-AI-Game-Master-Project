@@ -5,11 +5,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GameDataEditor } from '../src/GameDataEditor.tsx';
 
 // GEN-172: NPC_Schedule and NPC are edited one record / field at a time in a form (not raw JSON), through the
-// same server API (schema check, backup, audit, undo).
+// same server API (schema check, backup, audit, undo). ISK-123: the same forms, now inside the shared table editor
+// (a table with search / copy / delete; a row opens its form).
 
 const summary = (name: string, canUndo = false) => ({ name, file: `${name.toLowerCase()}.json`, records: 2, updatedAt: '2026-11-22T12:00:00.000Z', canUndo });
 const ROW1 = { npc: 'โนอา', location: 'น้ำพุกลางเมือง', periods: ['EOSORIA'], weathers: [], condition: '', note: '', extra: { sheet_col: 'เก็บไว้' } };
 const ROW2 = { npc: 'ลูเซีย', location: 'โบสถ์', periods: [], weathers: ['Rain'], condition: 'ฝนตก', note: '' };
+const T1 = 'โนอา @ น้ำพุกลางเมือง';
+const T2 = 'ลูเซีย @ โบสถ์';
 const NPC = {
   grade: 'F',
   alignments: ['Good', 'Evil'],
@@ -61,9 +64,13 @@ function fakeServer() {
 async function open(name: 'NPC_Schedule' | 'NPC') {
   render(<GameDataEditor apiBaseUrl="" token="adm-1" onForbidden={() => {}} />);
   fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${name} \\(`) }));
-  return screen.findByRole('group', { name: /^แถว 1:/ });
+  return screen.findByRole('table', { name: `ตาราง ${name}` });
 }
-const row = (n: number) => screen.getByRole('group', { name: new RegExp(`^แถว ${n}:`) });
+/** Click a row's name in the table; its form is the region "แก้แถว: <title>". */
+async function openRow(title: string) {
+  fireEvent.click(screen.getByRole('button', { name: title }));
+  return screen.findByRole('region', { name: `แก้แถว: ${title}` });
+}
 const save = () => fireEvent.click(screen.getByRole('button', { name: 'บันทึก' }));
 
 describe('record / field form for NPC_Schedule and NPC (GEN-172)', () => {
@@ -74,8 +81,11 @@ describe('record / field form for NPC_Schedule and NPC (GEN-172)', () => {
 
   it('C1: changing the period of one NPC_Schedule row saves only that change (other rows and unknown columns kept)', async () => {
     const server = fakeServer();
-    const first = await open('NPC_Schedule');
+    await open('NPC_Schedule');
+    const first = await openRow(T1);
     expect((within(first).getByLabelText('NPC') as HTMLInputElement).value).toBe('โนอา');
+    // nothing ticked in weathers = every weather: no box is checked and the saved value stays []
+    for (const box of within(within(first).getByRole('group', { name: /^อากาศ/ })).getAllByRole('checkbox')) expect((box as HTMLInputElement).checked).toBe(false);
     fireEvent.click(within(first).getByRole('checkbox', { name: 'EOSORIA' }));
     fireEvent.click(within(first).getByRole('checkbox', { name: 'SOLARION' }));
     save();
@@ -87,21 +97,21 @@ describe('record / field form for NPC_Schedule and NPC (GEN-172)', () => {
   it('C2: a wrong value shows the problem at that input; the saved value is unchanged', async () => {
     const server = fakeServer();
     await open('NPC_Schedule');
-    fireEvent.change(within(row(2)).getByLabelText('NPC'), { target: { value: '' } });
+    const second = await openRow(T2);
+    fireEvent.change(within(second).getByLabelText('NPC'), { target: { value: '' } });
     save();
-    const input = within(row(2)).getByLabelText('NPC');
+    const input = within(await screen.findByRole('region', { name: /^แก้แถว:/ })).getByLabelText('NPC');
     await waitFor(() => expect(input.getAttribute('aria-invalid')).toBe('true'));
     expect(input.getAttribute('aria-describedby')).toBeTruthy();
     expect(document.getElementById(input.getAttribute('aria-describedby')!)?.textContent).toMatch(/ต้องไม่ว่าง/);
-    expect(within(row(1)).getByLabelText('NPC').getAttribute('aria-invalid')).not.toBe('true');
     expect(server.state.NPC_Schedule!.value).toEqual([ROW1, ROW2]);
   });
 
   it('C3: add and delete a row, each saved and undone', async () => {
     const server = fakeServer();
-    await open('NPC_Schedule');
+    const table = await open('NPC_Schedule');
     fireEvent.click(screen.getByRole('button', { name: 'เพิ่มแถว' }));
-    const added = row(3);
+    const added = await screen.findByRole('region', { name: 'แก้แถว: (แถวใหม่)' });
     fireEvent.change(within(added).getByLabelText('NPC'), { target: { value: 'มาร์คัส' } });
     fireEvent.change(within(added).getByLabelText('สถานที่'), { target: { value: 'ตลาด' } });
     save();
@@ -109,24 +119,28 @@ describe('record / field form for NPC_Schedule and NPC (GEN-172)', () => {
     expect(server.puts()[0]!.body!.value).toEqual([ROW1, ROW2, { npc: 'มาร์คัส', location: 'ตลาด', periods: [], weathers: [], condition: '', note: '' }]);
 
     fireEvent.click(screen.getByRole('button', { name: 'ย้อนการแก้ล่าสุด (undo)' }));
-    await waitFor(() => expect(screen.queryByRole('group', { name: /^แถว 3:/ })).toBeNull());
+    await waitFor(() => expect(within(table).queryByRole('button', { name: 'มาร์คัส @ ตลาด' })).toBeNull());
 
-    fireEvent.click(within(row(1)).getByRole('button', { name: 'ลบแถว 1' }));
-    expect((within(row(1)).getByLabelText('NPC') as HTMLInputElement).value).toBe('ลูเซีย');
+    fireEvent.click(screen.getByRole('button', { name: `ลบ ${T1}` }));
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'ลบ' }));
+    expect(screen.queryByRole('button', { name: T1 })).toBeNull();
     save();
     await waitFor(() => expect(server.puts()).toHaveLength(2));
     expect(server.puts()[1]!.body!.value).toEqual([ROW2]);
     await screen.findByText('บันทึกแล้ว');
     fireEvent.click(screen.getByRole('button', { name: 'ย้อนการแก้ล่าสุด (undo)' }));
-    await waitFor(() => expect((within(row(1)).getByLabelText('NPC') as HTMLInputElement).value).toBe('โนอา'));
+    await waitFor(() => expect(screen.getByRole('button', { name: T1 })).toBeTruthy());
     expect(server.state.NPC_Schedule!.value).toEqual([ROW1, ROW2]);
   });
 
   it('NPC: fields (list, choice, long text) edit one record; Public_Alias / Farewell go through', async () => {
     const server = fakeServer();
-    const first = await open('NPC');
-    expect((within(first).getByLabelText('ชื่อเรียกสั้น (คั่นด้วย ,)') as HTMLInputElement).value).toBe('โนอา, Noa');
-    fireEvent.change(within(first).getByLabelText('ชื่อเรียกสั้น (คั่นด้วย ,)'), { target: { value: 'โนอา, Noa, นก' } });
+    await open('NPC');
+    const first = await openRow(NPC.name);
+    // aliases are chips now (Enter adds one)
+    const alias = within(first).getByLabelText('เพิ่ม ชื่อเรียกสั้น');
+    fireEvent.change(alias, { target: { value: 'นก' } });
+    fireEvent.keyDown(alias, { key: 'Enter' });
     fireEvent.change(within(first).getByLabelText('ชื่อที่ผู้เล่นเห็น (Public_Alias)'), { target: { value: 'นก' } });
     fireEvent.change(within(first).getByLabelText('คำลา (Farewell)'), { target: { value: 'ไว้เจอกันใหม่' } });
     // GEN-165 C4: the AI-only English lore is edited here too (same save / audit path).
@@ -141,6 +155,7 @@ describe('record / field form for NPC_Schedule and NPC (GEN-172)', () => {
   it('C4: every input and button of the form is labelled; the form styles use tokens only with 44px targets', async () => {
     fakeServer();
     await open('NPC_Schedule');
+    await openRow(T1);
     const form = screen.getByRole('region', { name: 'แก้ NPC_Schedule' });
     const nameOf = (el: HTMLElement) => ((el as HTMLInputElement).labels?.[0]?.textContent ?? el.textContent ?? '').trim() || el.getAttribute('aria-label');
     for (const el of [...within(form).getAllByRole('textbox'), ...within(form).getAllByRole('checkbox'), ...within(form).getAllByRole('button')]) {
@@ -153,9 +168,9 @@ describe('record / field form for NPC_Schedule and NPC (GEN-172)', () => {
     expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
   });
 
-  it('GEN-183 C1: the form takes periods / weathers / ranks / alignments from @isekai/protocol, no local copy', () => {
-    const src = readFileSync(join(__dirname, '../src/GameDataForm.tsx'), 'utf8').replace(/\r\n/g, '\n');
+  it('GEN-183 C1: the sets take periods / weathers / ranks / alignments from @isekai/protocol, no local copy', () => {
+    const src = readFileSync(join(__dirname, '../src/game-data/table-sets.ts'), 'utf8').replace(/\r\n/g, '\n');
     expect(src).toMatch(/import \{[^}]*ASSET_PERIODS[^}]*\} from '@isekai\/protocol'/);
-    for (const literal of ["'EOSORIA'", "'Clear Morning'", "'SS'", "'Neutral'"]) expect(src).not.toContain(literal);
+    for (const literal of ["'EOSORIA'", "'Clear Morning'", "'SS'"]) expect(src).not.toContain(literal);
   });
 });

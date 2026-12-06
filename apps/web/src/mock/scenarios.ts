@@ -97,7 +97,7 @@ const gmRoom: RoomState = {
     { memberId: GM_ID, name: 'จีเอ็ม', role: 'gm', online: true },
   ],
   submittedCount: 1,
-  you: { memberId: GM_ID, role: 'gm', place: null, lock: { code: 'not_a_player', message: 'GM ไม่มีตัวละคร' }, secretUsed: false, drowsy: false, action: null, allies: [] },
+  you: { memberId: GM_ID, role: 'gm', place: null, lock: { code: 'not_a_player', message: 'GM ไม่มีตัวละคร' }, secretUsed: false, drowsy: false, drowsyStatus: null, action: null, allies: [] },
   gmStatus: { code: 'awaiting_gm', message: 'เทิร์นนี้สรุปแล้ว รอ GM อนุมัติ', canRetry: false },
 };
 const gmGame: GameView = {
@@ -334,6 +334,27 @@ export const SCENARIOS: readonly MockScenario[] = [
     session: 'player',
     screens: ALL_SCREENS,
     http: {},
+    room: room(BASE_ROOM),
+  },
+  // ISK-118: one buff and two debuffs (one with an uploaded icon); the screens show the words only for now.
+  {
+    id: 'statuses',
+    title: 'มีสถานะ buff 1 debuff 2',
+    note: 'ตัวละครมีสถานะ 3 อย่าง: บัฟ 1 ดีบัฟ 2 (ดีบัฟตัวหนึ่งใช้ไอคอนที่อัปโหลด)',
+    session: 'player',
+    screens: ['character', 'play-self'],
+    http: {
+      'GET /api/game/character': ok({
+        character: {
+          ...F.CharacterResponse[0]!.character!,
+          statuses: [
+            { label: 'ได้รับพร', kind: 'buff', description: 'โชคเข้าข้างเล็กน้อย', icon: { kind: 'builtin', name: 'fx-blessing' } },
+            { label: 'หวาดกลัว', kind: 'debuff', description: 'ใจสั่น ทำอะไรก็พลาดง่ายขึ้น', icon: { kind: 'builtin', name: 'fx-fear' } },
+            { label: 'ถูกสาป', kind: 'debuff', description: 'มีบางอย่างตามติดตัว', icon: { kind: 'upload', id: 'b'.repeat(64) } },
+          ],
+        },
+      }),
+    },
     room: room(BASE_ROOM),
   },
   {

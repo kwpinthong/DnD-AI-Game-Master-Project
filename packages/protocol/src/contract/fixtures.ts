@@ -65,7 +65,7 @@ const characterView = {
   coins: 18,
   socialTitle: 'คนคุ้นหน้า',
   conduct: 'เป็นกลาง',
-  statuses: [] as string[],
+  statuses: [{ label: 'หวาดกลัว', kind: 'debuff', description: 'ใจสั่น ทำอะไรก็พลาดง่ายขึ้น', icon: { kind: 'builtin', name: 'fx-fear' } }] as p.StatusView[],
   strength: { label: 'ช่างสังเกต', description: 'มองเห็นรายละเอียดที่คนอื่นพลาด' },
   weakness: { label: 'กลัวความมืด', description: 'ในที่มืดใจสั่น' },
   editable: false,
@@ -82,6 +82,7 @@ const lootOption = (id: string, kind: 'skill' | 'item', name: string): In<typeof
     verbTags: ['OBSERVE'],
     targetTags: ['NPC'],
   effects: [],
+  icon: { kind: 'builtin', name: kind === 'skill' ? 'fx-active' : 'fx-passive' },
 });
 const strength = { label: 'ช่างสังเกต', description: 'มองเห็นรายละเอียดที่คนอื่นพลาด' };
 const weakness = { label: 'กลัวความมืด', description: 'ใจสั่นเมื่ออยู่ในที่มืด' };
@@ -96,6 +97,7 @@ const inventoryEntry = {
   dailyLimit: 2,
   usesLeftToday: 1,
   description: 'มองทะลุคำโกหกของคนตรงหน้า',
+  icon: { kind: 'builtin', name: 'fx-active' },
 } as const;
 
 const roll: In<typeof p.RollView> = {
@@ -216,7 +218,7 @@ const gmCharacter: In<typeof p.GmCharacterView> = {
   knowsNamesOf: [],
   npcBonds: [{ npcId: 'merchant', affinity: 52, nameRevealed: true }],
   playerBonds: [],
-  curses: [{ label: 'หวาดกลัว', source: 'Venom of Despair', value: -3, turnsLeft: 2 }],
+  curses: [{ label: 'หวาดกลัว', source: 'Venom of Despair', value: -3, turnsLeft: 2, icon: { kind: 'builtin', name: 'fx-debuff' } }],
 };
 const gmTimelineEvent: In<typeof p.GmTimelineEvent> = { id: 'ev-5', day: 5, phase: 'EOSORIA', title: 'ภัยพิบัติเริ่ม', status: 'pending', outcome: null, outcomeSource: null, outcomeSide: null };
 const gmPendingTurn: In<typeof p.GmPendingTurn> = {
@@ -556,7 +558,7 @@ export const CONTRACT_FIXTURES: Fixtures = {
     {
       inventory: {
         skills: [inventoryEntry],
-        items: [{ ...inventoryEntry, id: 'own-2', name: 'Prism of Truth', triggerType: 'Passive', dailyLimit: 0, usesLeftToday: null }],
+        items: [{ ...inventoryEntry, id: 'own-2', name: 'Prism of Truth', triggerType: 'Passive', dailyLimit: 0, usesLeftToday: null, icon: { kind: 'builtin', name: 'fx-passive' } }],
         discoveries: [{ kind: 'skill', name: 'Holy Light', text: 'สวดมนต์ที่โบสถ์ 3 วันติด' }],
       },
     },
@@ -658,7 +660,7 @@ export const CONTRACT_FIXTURES: Fixtures = {
       legendaries: defaultScenario().legendaries,
       pending: gmPendingTurn,
       fallbacks: [{ at: AT, kind: 'narration', memberId: ME, locationId: null, cause: 'timeout' }],
-      npcs: [{ npcId: 'merchant', name: 'พ่อค้าเร่', curses: [{ label: 'มึนงง', source: 'Mist of Confusion', value: -2, turnsLeft: 1 }] }],
+      npcs: [{ npcId: 'merchant', name: 'พ่อค้าเร่', curses: [{ label: 'มึนงง', source: 'Mist of Confusion', value: -2, turnsLeft: 1, icon: { kind: 'builtin', name: 'fx-debuff' } }] }],
       autoApproveLines: false,
     },
   ],
@@ -681,6 +683,7 @@ export const CONTRACT_FIXTURES: Fixtures = {
     },
     { players: 2, entries: [] },
   ],
+  ImageUploadResponse: [{ id: 'a'.repeat(64) }],
   AdminSessionRequest: [{ code: 'รหัสผู้ดูแล' }],
   AdminSessionResponse: [{ token: 'adm1n', expiresAt: '2026-11-22T13:00:00.000Z' }],
   AiUsageOverviewResponse: [

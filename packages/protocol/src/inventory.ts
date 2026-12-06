@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { IconRef } from './icon.ts';
 
 /**
  * The player's own skills and items (GEN-055, Q-106): what they hold now, after a steal or a gift too.
@@ -26,6 +27,8 @@ export const InventoryEntry = z.strictObject({
   usesLeftToday: z.number().int().min(0).nullable().optional(),
   /** Ability Description / Item Effect. */
   description: z.string(),
+  /** ISK-118: the row's icon, or the fallback by triggerType. */
+  icon: IconRef,
 });
 export type InventoryEntry = z.infer<typeof InventoryEntry>;
 

@@ -107,7 +107,7 @@ function charactersInGame(db: DbOrTx, gameId: string) {
 }
 
 function playerSurroundings(db: Db, me: MemberRow, assets: GameAssets): SurroundingsResponse {
-  const you = getCharacter(db, me, assets.karmaTiers);
+  const you = getCharacter(db, me, assets);
   const here = presenceOf(db, me.id);
   if (!you || !here) return { view: 'player', you, place: null, people: [], npcs: [] };
 
@@ -127,7 +127,8 @@ function playerSurroundings(db: Db, me: MemberRow, assets: GameAssets): Surround
   };
 }
 
-function gmSurroundings(db: DbOrTx, gameId: string, karmaTiers: readonly KarmaTier[]): SurroundingsResponse {
+function gmSurroundings(db: DbOrTx, gameId: string, assets: GameAssets): SurroundingsResponse {
+  const karmaTiers = assets.karmaTiers;
   const presences = new Map(presencesInGame(db, gameId).map((p) => [p.memberId, p]));
   const characters: GmCharacterView[] = charactersInGame(db, gameId).map(({ character: c, playerName }) => ({
     memberId: c.memberId,
@@ -147,7 +148,7 @@ function gmSurroundings(db: DbOrTx, gameId: string, karmaTiers: readonly KarmaTi
     knowsNamesOf: [...namesVisibleTo(db, c.memberId)],
     npcBonds: npcBondsOf(db, c.memberId).map(({ npcId, affinity, nameRevealed }) => ({ npcId, affinity, nameRevealed })),
     playerBonds: [...playerBondsOf(db, c.memberId)].map(([memberId, bond]) => ({ memberId, ...bond })),
-    curses: gmCursesOf(db, gameId, c.memberId),
+    curses: gmCursesOf(db, gameId, c.memberId, assets),
   }));
   const evidence = hiddenEvidenceInGame(db, gameId).map(({ id, locationId, day, actorMemberId }) => ({ id, locationId, day, actorMemberId }));
   return { view: 'gm', characters, evidence };
@@ -155,5 +156,5 @@ function gmSurroundings(db: DbOrTx, gameId: string, karmaTiers: readonly KarmaTi
 
 /** GET /api/game/surroundings for `me`: the GM view for the Human GM, the player view for everyone else. */
 export function surroundingsFor(db: Db, me: MemberRow, assets: GameAssets): SurroundingsResponse {
-  return me.role === 'gm' ? gmSurroundings(db, me.gameId, assets.karmaTiers) : playerSurroundings(db, me, assets);
+  return me.role === 'gm' ? gmSurroundings(db, me.gameId, assets) : playerSurroundings(db, me, assets);
 }

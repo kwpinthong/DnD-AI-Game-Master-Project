@@ -41,6 +41,7 @@ const dataOf = (a: GameAssets) => ({
   voice: a.voice,
   appearanceOptions: a.appearanceOptions,
   playerMemory: a.playerMemory,
+  statuses: a.statuses,
 });
 
 const ASSET_KEY: Record<DataSetName, keyof ReturnType<typeof dataOf>> = {
@@ -57,6 +58,7 @@ const ASSET_KEY: Record<DataSetName, keyof ReturnType<typeof dataOf>> = {
   Voice: 'voice',
   Appearance_Options: 'appearanceOptions',
   Player_Memory: 'playerMemory',
+  Status: 'statuses',
 };
 
 describe('game data in the DB + admin editor (GEN-147)', { timeout: 120_000 }, () => {
@@ -323,6 +325,13 @@ describe('game data in the DB + admin editor (GEN-147)', { timeout: 120_000 }, (
       const limits = (await getSet(token, name)).value as Record<string, number>;
       expect((await save(token, name, { ...limits, maxChars: 12_000 })).status).toBe(200);
       expect(server!.assets.playerMemory.maxChars).toBe(12_000);
+      return;
+    }
+    // ISK-118: the Status set is empty until ISK-119, so there is no row to edit: add one.
+    if (name === 'Status') {
+      const row = { name: 'หวาดกลัว', kind: 'debuff', description: '', sources: [] };
+      expect((await save(token, name, [row])).status).toBe(200);
+      expect(server!.assets.statuses).toEqual([row]);
       return;
     }
     const value = (await getSet(token, name)).value as Record<string, unknown>[];

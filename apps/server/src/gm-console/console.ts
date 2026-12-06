@@ -261,7 +261,7 @@ export function consoleView(db: Db, room: RoomService, assets: GameAssets, gm: M
     legendaries: getGameScenario(db, gm.gameId)?.legendaries ?? [],
     pending: turn ? pendingView(db, gm.gameId, turn) : null,
     fallbacks: fallbacksOf(db, gm.gameId),
-    npcs: gmNpcCurses(db, gm.gameId, new Map((getGameScenario(db, gm.gameId)?.npcs ?? []).map((n) => [n.id, n.name]))),
+    npcs: gmNpcCurses(db, gm.gameId, new Map((getGameScenario(db, gm.gameId)?.npcs ?? []).map((n) => [n.id, n.name])), assets),
     autoApproveLines: autoApproveLinesOf(db, gm.gameId),
   };
 }

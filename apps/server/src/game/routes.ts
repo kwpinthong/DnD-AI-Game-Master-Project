@@ -299,7 +299,7 @@ export function registerGameRoutes(app: FastifyInstance, db: Db, now: Clock, opt
   app.get('/api/game/character', async (request, reply) => {
     const me = caller(request, reply);
     if (!me) return reply;
-    const body: CharacterResponse = { character: getCharacter(db, me, options.karmaTiers) };
+    const body: CharacterResponse = { character: getCharacter(db, me, options.assets) };
     return reply.send(body);
   });
 

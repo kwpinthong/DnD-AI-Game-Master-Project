@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { IconRef } from './icon.ts';
 
 /**
  * Personality-driven loot (GDD §4.1, GEN-048 → GEN-073): the AI reads the personality, names one
@@ -81,6 +82,8 @@ export const LootOption = z.strictObject({
   verbTags: z.array(z.string()),
   targetTags: z.array(z.string()),
   effects: z.array(LootSheetEffect),
+  /** ISK-118: the row's icon, or the fallback by triggerType. */
+  icon: IconRef,
 });
 export type LootOption = z.infer<typeof LootOption>;
 

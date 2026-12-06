@@ -67,7 +67,7 @@ export function SelfPanel({ data, entries, secret, room, onUse }: Pick<InfoData,
       <Part label={playText.self.status} value={data.character}>
         {(character) => (
           <>
-            <SelfStatus character={character} secret={secret} drowsy={room.you.drowsy} />
+            <SelfStatus character={character} secret={secret} drowsy={room.you.drowsy} drowsyStatus={room.you.drowsyStatus} />
             <Fold title={t.traits} open>
               {character.strength || character.weakness ? (
                 <dl className="info-traits">

@@ -1,7 +1,7 @@
-import type { LootOption, LootView } from '@isekai/protocol';
+import { fallbackIcon, type LootOption, type LootView } from '@isekai/protocol';
 import { useEffect, useState, type FormEvent } from 'react';
 import { lootCall, type LootAction } from './game-api.ts';
-import { Button, Skeleton } from './ui/index.ts';
+import { Button, GameIcon, Skeleton } from './ui/index.ts';
 import './pregame.css';
 
 /** The sheet's Trigger_Type in words. */
@@ -18,6 +18,15 @@ function useText(o: LootOption): string {
 
 /** "name · Rank B · กดใช้ (วันละ 3 ครั้ง)"; an old GEN-048 option (not in the sheet) says so. */
 export const lootSummary = (o: LootOption) => (o.rank === null ? `${o.name} · ของเดิม (Common)` : `${o.name} · Rank ${o.rank} · ${useText(o)}`);
+
+/**
+ * ISK-124: the option's picture (its own, else by trigger type). `named`: the name is its accessible name; otherwise
+ * the name sits right beside it and the picture is decoration (so a label lookup by name finds the one option).
+ */
+export function LootIcon({ option, named = false }: { option: LootOption; named?: boolean }) {
+  const icon = <GameIcon icon={option.icon} label={named ? option.name : ''} size={20} fallback={fallbackIcon(option)} />;
+  return named ? icon : <span aria-hidden="true">{icon}</span>;
+}
 
 function quotaText(loot: LootView): string {
   if (loot.rerollLimit === null) return 'สุ่มใหม่ได้ไม่จำกัด';
@@ -134,8 +143,14 @@ export function LootStep({
     <ul aria-label="ของติดตัวที่เลือก" className="loot__kept">
       <li>จุดแข็ง: {loot.chosen.strength.label}</li>
       <li>จุดอ่อน: {loot.chosen.weakness.label}</li>
-      <li>skill: {lootSummary(loot.chosen.skill)}</li>
-      <li>ไอเท็ม: {lootSummary(loot.chosen.item)}</li>
+      <li>
+        skill: <LootIcon option={loot.chosen.skill} />
+        {lootSummary(loot.chosen.skill)}
+      </li>
+      <li>
+        ไอเท็ม: <LootIcon option={loot.chosen.item} />
+        {lootSummary(loot.chosen.item)}
+      </li>
     </ul>
   );
 
@@ -189,7 +204,10 @@ export function LootStep({
         <label key={o.id} className="choice">
           <input type="radio" name={`loot-${kind}`} value={o.id} checked={value === o.id} onChange={() => set(o.id)} />
           <span className="choice__body">
-            <span className="choice__title">{lootSummary(o)}</span>
+            <span className="choice__title">
+              <LootIcon option={o} />
+              {lootSummary(o)}
+            </span>
             <span className="choice__text"> — {o.description}</span>
           </span>
         </label>

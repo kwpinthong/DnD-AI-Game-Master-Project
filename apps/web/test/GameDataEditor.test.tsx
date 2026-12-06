@@ -45,6 +45,8 @@ function fakeServer() {
 async function openSchedule() {
   render(<GameDataEditor apiBaseUrl="" token="adm-1" onForbidden={() => {}} />);
   fireEvent.click(await screen.findByRole('button', { name: /NPC_Schedule/ }));
+  // ISK-123: NPC_Schedule is a table now; its raw JSON is the "ขั้นสูง (JSON)" tab
+  fireEvent.click(await screen.findByRole('tab', { name: 'ขั้นสูง (JSON)' }));
   const box = (await screen.findByLabelText('JSON ของ NPC_Schedule')) as HTMLTextAreaElement;
   await waitFor(() => expect(box.value).toContain('โนอา'));
   return box;

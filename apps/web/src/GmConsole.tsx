@@ -1,4 +1,5 @@
 import {
+  fallbackIcon,
   PHASES,
   PHASE_LABEL,
   type GmAdjustRequest,
@@ -15,9 +16,10 @@ import {
   type RoomGmStatus,
   type RoomPhaseStatus,
 } from '@isekai/protocol';
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { gmConsoleApi } from './gm-console-api.ts';
 import { Button } from './ui/Button.tsx';
+import { GameIcon } from './ui/GameIcon.tsx';
 import { ErrorState, Skeleton, VisibilityBadge } from './ui/parts.tsx';
 import { gmText, playText } from './ui/strings.ts';
 import './gm-console.css';
@@ -30,6 +32,8 @@ const ROOM_STATUS: Record<RoomPhaseStatus, string> = { collecting: 'เปิด
 
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 const curseText = (c: GmCurseView) => gmText.curse(c.label, c.source, c.value, c.turnsLeft);
+/** ISK-124: the curse's picture, the status's own or the debuff one; the label is its name. */
+const CurseIcon = ({ curse }: { curse: GmCurseView }) => <GameIcon icon={curse.icon} label={curse.label} size={16} fallback={fallbackIcon({ status: 'debuff' })} />;
 
 function Panel({ label, title = label, className, children }: { label: string; title?: string; className?: string; children: ReactNode }) {
   return (
@@ -428,7 +432,13 @@ export function GmConsole({ apiBaseUrl, token, refreshKey, gmStatus }: { apiBase
                     ชื่อเสียง {c.reputationScore} <small>{c.socialTitle}</small>
                   </span>
                   {c.curses.length > 0 && <span className="gm-break" />}
-                  {c.curses.map((s) => ` · ${curseText(s)}`).join('')}
+                  {c.curses.map((s, i) => (
+                    <Fragment key={i}>
+                      {' · '}
+                      <CurseIcon curse={s} />
+                      {curseText(s)}
+                    </Fragment>
+                  ))}
                 </li>
               ))}
             </ul>
@@ -450,6 +460,7 @@ export function GmConsole({ apiBaseUrl, token, refreshKey, gmStatus }: { apiBase
                     ))}
                     {n.curses.map((c, i) => (
                       <span key={i} className="gm-curse">
+                        <CurseIcon curse={c} />
                         {curseText(c)}
                       </span>
                     ))}

@@ -576,6 +576,16 @@
   font-weight: 600;
 }
 
+.choice__title .game-icon,
+.loot__kept .game-icon {
+  margin-right: var(--space-1);
+}
+
+/* ISK-124: the review's status chips are a row inside the box, no extra panel of their own. */
+.review__stats.play-chips {
+  display: flex;
+}
+
 .choice__text {
   color: var(--muted);
   font-size: var(--text-sm);

@@ -1,4 +1,4 @@
-import type { LootOption } from '@isekai/protocol';
+import { fallbackIcon, type LootOption } from '@isekai/protocol';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { DbOrTx } from '../db/client.ts';
 import { character, characterLoot, itemHolder, member, npcReward, ownedSkill } from '../db/schema.ts';
@@ -35,7 +35,7 @@ export function chosenLootInGame(db: DbOrTx, gameId: string): LootOfMember[] {
 
 /** An NPC reward as an owned option: the sheet row is read by `name`; the id is stable per player, NPC and reward. */
 function rewardOption(memberId: string, npcId: string, name: string, kind: 'skill' | 'item'): LootOption {
-  return { id: `reward:${memberId}:${npcId}:${name}`, kind, name, description: '', rank: null, triggerType: null, dailyLimit: 0, verbTags: [], targetTags: [], effects: [] };
+  return { id: `reward:${memberId}:${npcId}:${name}`, kind, name, description: '', rank: null, triggerType: null, dailyLimit: 0, verbTags: [], targetTags: [], effects: [], icon: fallbackIcon({ triggerType: null }) };
 }
 
 function rewardsInGame(db: DbOrTx, gameId: string, kind: 'skill' | 'item') {

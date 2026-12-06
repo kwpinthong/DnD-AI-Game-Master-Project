@@ -68,6 +68,9 @@ function playerRequests(t: Table, me: Seat, merchantRef?: string): Record<string
     'GET /api/admin/ai-usage': { method: 'GET', path: '/api/admin/ai-usage' },
     'GET /api/admin/ai-usage/:gameId': { method: 'GET', path: '/api/admin/ai-usage/any-game' },
     'POST /api/admin/logout': { method: 'POST', path: '/api/admin/logout' },
+    // ISK-120: icon upload (a player's session is 403) and the public read (an unknown id: the 404 is scanned).
+    'POST /api/admin/images': { method: 'POST', path: '/api/admin/images' },
+    'GET /api/images/:id': { method: 'GET', path: '/api/images/nope' },
     // GEN-147: the game data editor; a player's session is 403 (checked below).
     'GET /api/admin/game-data': { method: 'GET', path: '/api/admin/game-data' },
     'GET /api/admin/game-data/:name': { method: 'GET', path: '/api/admin/game-data/NPC' },
@@ -157,6 +160,7 @@ function playerRequests(t: Table, me: Seat, merchantRef?: string): Record<string
 
 /** GEN-061 (Q-058): only the server owner's admin token opens these; every player gets 403. */
 const ADMIN_DATA_ROUTES = [
+  'POST /api/admin/images',
   'GET /api/admin/ai-usage',
   'GET /api/admin/ai-usage/:gameId',
   'GET /api/admin/game-data',

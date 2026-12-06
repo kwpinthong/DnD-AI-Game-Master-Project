@@ -16,8 +16,8 @@ function channel(item: ContractItem): string {
 
 function payload(item: ContractItem): string {
   if (item.kind === 'socket') return `\`${item.schema}\``;
-  const req = item.request ? `\`${item.request}\`` : '-';
-  const res = item.response ? `\`${item.response}\`` : '204';
+  const req = item.binary === 'request' ? 'binary' : item.request ? `\`${item.request}\`` : '-';
+  const res = item.binary === 'response' ? 'binary' : item.response ? `\`${item.response}\`` : '204';
   return `${req} → ${res}`;
 }
 

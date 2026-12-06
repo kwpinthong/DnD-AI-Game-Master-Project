@@ -18,6 +18,7 @@ const prism: InventoryEntry = {
   dailyLimit: 3,
   usesLeftToday: 3,
   description: 'เผยความจริง',
+  icon: { kind: 'builtin', name: 'fx-active' },
 };
 const entry: RoomEntry = {
   seq: 31,

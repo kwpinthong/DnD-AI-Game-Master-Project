@@ -21,6 +21,7 @@ import {
   GameDataImportPreviewResponse,
   GameDataListResponse,
   GameDataSetResponse,
+  ImageUploadResponse,
   LearningLibraryResponse,
   StyleFlagsResponse,
   StyleSettingsResponse,
@@ -100,6 +101,11 @@ export function fetchGameDataAudit(baseUrl: string, token: string) {
 
 export function fetchGameDataExport(baseUrl: string, token: string) {
   return call(baseUrl, '/api/admin/game-data-export', { headers: auth(token) }, GameDataExportResponse);
+}
+
+/** ISK-121: uploads a PNG/WebP (raw body); the server checks the bytes and size and answers `{ id }`. */
+export function postAdminImage(baseUrl: string, token: string, file: File) {
+  return call(baseUrl, '/api/admin/images', { method: 'POST', headers: { ...auth(token), 'content-type': file.type }, body: file }, ImageUploadResponse);
 }
 
 /** Exchanges the admin code for a short-lived admin token (the code is not kept anywhere). */

@@ -227,19 +227,19 @@ describe('Venom of Despair on the server (GEN-095)', { timeout: 60_000 }, () => 
 
     const mine = await t.call('GET', '/api/game/character', { token: t.b.token });
     const you = CharacterResponse.parse(mine.body).character!;
-    expect(you.statuses).toEqual(['หวาดกลัว']);
+    expect(you.statuses.map((s) => s.label)).toEqual(['หวาดกลัว']);
     const text = JSON.stringify(mine.body);
     expect(text).not.toMatch(/-3|Venom|turnsLeft|phasesLeft/);
     const around = SurroundingsResponse.parse((await t.call('GET', '/api/game/surroundings', { token: t.b.token })).body);
     if (around.view !== 'player') return expect.fail('expected the player view');
-    expect(around.you?.statuses).toEqual(['หวาดกลัว']);
+    expect(around.you?.statuses.map((s) => s.label)).toEqual(['หวาดกลัว']);
     // A (the caster) has no status, and sees none on B.
     const aView = await t.call('GET', '/api/game/surroundings', { token: t.a.token });
     expect(JSON.stringify(aView.body)).not.toContain('หวาดกลัว');
 
     const gm = SurroundingsResponse.parse((await t.call('GET', '/api/game/surroundings', { token: t.gm!.token })).body);
     if (gm.view !== 'gm') return expect.fail('expected the GM view');
-    expect(gm.characters.find((c) => c.memberId === t.b.memberId)?.curses).toEqual([{ label: 'หวาดกลัว', source: VENOM, value: -3, turnsLeft: 4 }]);
+    expect(gm.characters.find((c) => c.memberId === t.b.memberId)?.curses).toEqual([{ label: 'หวาดกลัว', source: VENOM, value: -3, turnsLeft: 4, icon: { kind: 'builtin', name: 'fx-fear' } }]);
     expect(gm.characters.find((c) => c.memberId === t.a.memberId)?.curses).toEqual([]);
   });
 
