@@ -211,6 +211,7 @@ export async function startServer(config: ServerConfig, options: ServerOptions =
     // ISK-018: the one hook after an admin kick. ISK-017's "re-check the lobby start" belongs here too.
     onMemberKicked: (gameId, memberId, turnClosed) => room.kicked(gameId, memberId, turnClosed),
     ...(config.adminCodeHash ? { adminCodeHash: config.adminCodeHash } : {}),
+    ...(config.adminSecretFingerprint ? { adminSecretFingerprint: config.adminSecretFingerprint } : {}),
   });
   registerInventoryRoutes(app, db, now, assets);
   registerGmConsoleRoutes(app, db, now, room, assets);

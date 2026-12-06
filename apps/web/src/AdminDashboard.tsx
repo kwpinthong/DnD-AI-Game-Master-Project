@@ -20,21 +20,35 @@ import { libraryText, npcLibraryText } from './ui/strings.ts';
 
 /** Refresh period while the page is open (C7: new calls show within 30 s). */
 export const USAGE_POLL_MS = 10_000;
-/** sessionStorage key of the admin token: it lasts one hour on the server and dies with the tab here. */
+/**
+ * localStorage key of the admin session JSON {token, expiresAt} (ISK-116): it lasts 12 hours on the server, so
+ * closing the tab keeps it. An expired or malformed value is removed and the code form shows.
+ */
 export const ADMIN_TOKEN_KEY = 'isekai.adminToken';
 
 function loadAdminToken(): string | null {
   try {
-    return sessionStorage.getItem(ADMIN_TOKEN_KEY);
+    const raw = localStorage.getItem(ADMIN_TOKEN_KEY);
+    if (raw === null) return null;
+    try {
+      const saved = JSON.parse(raw) as { token?: unknown; expiresAt?: unknown } | null;
+      if (typeof saved?.token === 'string' && saved.token && typeof saved.expiresAt === 'string' && Date.parse(saved.expiresAt) > Date.now()) {
+        return saved.token;
+      }
+    } catch {
+      // not JSON: dropped below
+    }
+    localStorage.removeItem(ADMIN_TOKEN_KEY);
+    return null;
   } catch {
     return null;
   }
 }
 
-function saveAdminToken(token: string | null) {
+function saveAdminToken(session: { token: string; expiresAt: string } | null) {
   try {
-    if (token === null) sessionStorage.removeItem(ADMIN_TOKEN_KEY);
-    else sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
+    if (session === null) localStorage.removeItem(ADMIN_TOKEN_KEY);
+    else localStorage.setItem(ADMIN_TOKEN_KEY, JSON.stringify(session));
   } catch {
     // storage blocked: the token lasts only this page
   }
@@ -94,9 +108,9 @@ export function AdminDashboard({ apiBaseUrl }: { apiBaseUrl: string }) {
   const [page, setPage] = useState<'usage' | 'games' | 'library' | 'data' | 'votes' | 'style' | 'feedback'>('usage');
   const [libraryTab, setLibraryTab] = useState<'entries' | 'npc'>('entries');
 
-  function signedIn(token: string) {
-    saveAdminToken(token);
-    setView({ state: 'dashboard', token });
+  function signedIn(session: { token: string; expiresAt: string }) {
+    saveAdminToken(session);
+    setView({ state: 'dashboard', token: session.token });
   }
 
   function signedOut(message?: string) {
@@ -184,7 +198,7 @@ export function AdminDashboard({ apiBaseUrl }: { apiBaseUrl: string }) {
   );
 }
 
-export function AdminLogin({ apiBaseUrl, onSignedIn, notice }: { apiBaseUrl: string; onSignedIn: (token: string) => void; notice?: string }) {
+export function AdminLogin({ apiBaseUrl, onSignedIn, notice }: { apiBaseUrl: string; onSignedIn: (session: { token: string; expiresAt: string }) => void; notice?: string }) {
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | undefined>(notice);
   const [busy, setBusy] = useState(false);
@@ -194,7 +208,7 @@ export function AdminLogin({ apiBaseUrl, onSignedIn, notice }: { apiBaseUrl: str
     setBusy(true);
     const result = await postAdminSession(apiBaseUrl, code);
     setBusy(false);
-    if (result.kind === 'ok') onSignedIn(result.data.token);
+    if (result.kind === 'ok') onSignedIn(result.data);
     else setError(result.message);
   }
 

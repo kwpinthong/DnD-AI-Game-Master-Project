@@ -497,7 +497,9 @@ describe('ISK-098 player memory', { timeout: 120_000 }, () => {
     // Drizzle only runs migrations newer than the last applied one, so the later ones (ISK-023's round columns) go too.
     sqlite.exec('drop index game_previous_game_id');
     for (const [table, column] of [['game', 'previous_game_id'], ['game', 'round_no'], ['member', 'rematch_ready_at']]) sqlite.exec(`alter table ${table} drop column ${column}`);
-    const journal = JSON.parse(readFileSync(join(migrationsFolder, 'meta', '_journal.json'), 'utf8')) as { entries: { tag: string; when: number }[] };
+    // ISK-116's admin sessions.
+    sqlite.exec('drop table admin_session');
+    const journal =JSON.parse(readFileSync(join(migrationsFolder, 'meta', '_journal.json'), 'utf8')) as { entries: { tag: string; when: number }[] };
     const memoryWhen = journal.entries.find((e) => e.tag.endsWith('_player_memory'))!.when;
     const last = sqlite.prepare('delete from __drizzle_migrations where created_at >= ?').run(memoryWhen);
     expect(last.changes).toBeGreaterThanOrEqual(1);

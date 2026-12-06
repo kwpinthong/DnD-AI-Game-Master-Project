@@ -57,7 +57,7 @@ describe('GEN-084 Learning library', () => {
     cleanup();
     vi.unstubAllGlobals();
     onForbidden.mockClear();
-    sessionStorage.clear();
+    localStorage.clear();
   });
 
   it('C2 / C5: loading is the skeleton, an empty library the empty state, a failure the error state with a retry', async () => {
