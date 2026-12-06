@@ -82,7 +82,7 @@ function roomState(patch: Partial<RoomState> = {}, you: Partial<RoomState['you']
       { memberId: 'm-bee', name: 'บี', role: 'player', online: false },
     ],
     submittedCount: 0,
-    you: { memberId: me.id, role: 'player', place: { id: 'market', name: 'ลานตลาด' }, lock: null, secretUsed: false, drowsy: false, action: null, allies: [], ...you },
+    you: { memberId: me.id, role: 'player', place: { id: 'market', name: 'ลานตลาด' }, lock: null, secretUsed: false, drowsy: false, drowsyStatus: null, action: null, allies: [], ...you },
     gmStatus: null,
     ...patch,
   };

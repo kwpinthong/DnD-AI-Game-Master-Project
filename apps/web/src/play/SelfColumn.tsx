@@ -1,4 +1,4 @@
-import type { CharacterView, CompanionView, InventoryEntry, InventoryView } from '@isekai/protocol';
+import type { CharacterView, CompanionView, InventoryEntry, InventoryView, StatusView } from '@isekai/protocol';
 import type { ReactNode } from 'react';
 import { bondBar, injuryWord, staminaWord } from '../screen-models.ts';
 import { Button, Meter, Skeleton, StepBar, playText } from '../ui/index.ts';
@@ -32,10 +32,11 @@ function Gauge({ label, gauge, word }: { label: string; gauge: { current: number
  * 4.3 your own status. Own HP / Stamina / coins are numbers with a word; Reputation is the title only and Karma
  * one of the 11 words (C3: the numbers never reach the web). `secret`: the quota line of `secretQuota`.
  */
-export function SelfStatus({ character, secret, drowsy }: { character: CharacterView; secret: string; drowsy: boolean }) {
-  // ISK-118: the words only for now; the icon is shown by a later task.
-  const labels = character.statuses.map((s) => s.label);
-  const statuses = [...labels, ...(drowsy && !labels.includes(t.self.drowsy) ? [t.self.drowsy] : [])];
+export function SelfStatus({ character, secret, drowsy, drowsyStatus = null }: { character: CharacterView; secret: string; drowsy: boolean; drowsyStatus?: StatusView | null }) {
+  // ISK-118: the words only for now; the icon is shown by a later task. ISK-119: the socket's drowsy flag shows the chip
+  // at once (its row text from `drowsyStatus`), and never twice when the character already lists it.
+  const own = character.statuses.map((s) => ({ label: s.label, description: s.description }));
+  const statuses = [...own, ...(drowsy && !own.some((s) => s.label === t.self.drowsy) ? [{ label: t.self.drowsy, description: drowsyStatus?.description ?? '' }] : [])];
   return (
     <>
       <header className="play-status__who">
@@ -56,8 +57,8 @@ export function SelfStatus({ character, secret, drowsy }: { character: Character
       {statuses.length > 0 && (
         <ul className="play-chips" aria-label={t.self.statuses}>
           {statuses.map((s) => (
-            <li key={s} className="chip">
-              {s}
+            <li key={s.label} className="chip" title={s.description || undefined}>
+              {s.label}
             </li>
           ))}
         </ul>

@@ -97,7 +97,7 @@ const gmRoom: RoomState = {
     { memberId: GM_ID, name: 'จีเอ็ม', role: 'gm', online: true },
   ],
   submittedCount: 1,
-  you: { memberId: GM_ID, role: 'gm', place: null, lock: { code: 'not_a_player', message: 'GM ไม่มีตัวละคร' }, secretUsed: false, drowsy: false, action: null, allies: [] },
+  you: { memberId: GM_ID, role: 'gm', place: null, lock: { code: 'not_a_player', message: 'GM ไม่มีตัวละคร' }, secretUsed: false, drowsy: false, drowsyStatus: null, action: null, allies: [] },
   gmStatus: { code: 'awaiting_gm', message: 'เทิร์นนี้สรุปแล้ว รอ GM อนุมัติ', canRetry: false },
 };
 const gmGame: GameView = {

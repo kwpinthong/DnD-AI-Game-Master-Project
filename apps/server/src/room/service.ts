@@ -52,6 +52,7 @@ import {
 import { witnessesOf } from '../visibility/views.ts';
 import { advanceTimeline } from '../timeline/store.ts';
 import type { GameAssets } from '../assets/load.ts';
+import { drowsyStatusOf } from '../statuses/curses.ts';
 import { completeTravel, travel, travellingTo, withHazard } from '../travel/service.ts';
 import {
   applyLocationLog,
@@ -380,6 +381,7 @@ export function createRoomService(
         lock: lock ? { code: lock, message: LOCK_MESSAGE[lock] } : null,
         secretUsed: player ? secretQuotaUsed(player, state) : false,
         drowsy: player ? isDrowsy(player, state.day) : false,
+        drowsyStatus: drowsyStatusOf(assets, player ? isDrowsy(player, state.day) : false),
         action: mine ? { text: mine.text, visibility: mine.visibility, rest: mine.rest === true, ...(mine.train ? { train: true as const } : {}) } : null,
         allies: alliesOf(me),
         astral: me.role === 'gm' ? null : astralViewOf(db, me.gameId, state, me.id),

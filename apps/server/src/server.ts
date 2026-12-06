@@ -23,6 +23,7 @@ import { registerRoomRoutes } from './room/routes.ts';
 import { createWeatherService, type WeatherService } from './weather/service.ts';
 import { assetFileLabel, buildGameAssets, DEFAULT_ASSETS_DIR, readRawDataSets, type GameAssets } from './assets/load.ts';
 import { openGameData, type GameDataStore } from './assets/game-data.ts';
+import { setStatusLog } from './statuses/curses.ts';
 import { dirname, join } from 'node:path';
 import { registerCompanionRoutes } from './companions/routes.ts';
 import { registerNpcChatRoutes } from './npc-chat/routes.ts';
@@ -113,6 +114,7 @@ export async function startServer(config: ServerConfig, options: ServerOptions =
     throw error;
   }
   const assets = gameData.assets;
+  setStatusLog(options.aiLog ?? ((line) => console.log(line)));
 
   const aiConfig = options.ai ?? loadAiConfig({});
   const ai = createAiService({

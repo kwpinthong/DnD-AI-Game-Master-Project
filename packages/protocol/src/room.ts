@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MemberRole } from './game.ts';
+import { StatusView } from './icon.ts';
 import { Phase } from './scenario.ts';
 import { PlaceView } from './visibility.ts';
 import { PeriodWeather } from './weather.ts';
@@ -158,6 +159,8 @@ export const RoomYou = z.strictObject({
   secretUsed: z.boolean(),
   /** Your character is Drowsy today (stayed awake through last NOCTHERION): d20 -2, +1 Stamina per action. */
   drowsy: z.boolean(),
+  /** ISK-119: the Status row of ง่วงซึม (description, icon) while `drowsy`; null otherwise. The web shows the chip from `drowsy` at once. */
+  drowsyStatus: StatusView.nullable().default(null),
   /** Your own action this turn (only you get this). */
   action: z
     .strictObject({ text: z.string(), visibility: ActionVisibility, rest: z.boolean(), /** GEN-069: only when it is a TRAIN. */ train: z.literal(true).optional() })

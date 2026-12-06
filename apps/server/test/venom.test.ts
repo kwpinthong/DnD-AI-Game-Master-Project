@@ -239,7 +239,7 @@ describe('Venom of Despair on the server (GEN-095)', { timeout: 60_000 }, () => 
 
     const gm = SurroundingsResponse.parse((await t.call('GET', '/api/game/surroundings', { token: t.gm!.token })).body);
     if (gm.view !== 'gm') return expect.fail('expected the GM view');
-    expect(gm.characters.find((c) => c.memberId === t.b.memberId)?.curses).toEqual([{ label: 'หวาดกลัว', source: VENOM, value: -3, turnsLeft: 4, icon: { kind: 'builtin', name: 'fx-debuff' } }]);
+    expect(gm.characters.find((c) => c.memberId === t.b.memberId)?.curses).toEqual([{ label: 'หวาดกลัว', source: VENOM, value: -3, turnsLeft: 4, icon: { kind: 'builtin', name: 'fx-fear' } }]);
     expect(gm.characters.find((c) => c.memberId === t.a.memberId)?.curses).toEqual([]);
   });
 

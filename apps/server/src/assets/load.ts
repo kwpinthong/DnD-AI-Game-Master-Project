@@ -198,6 +198,18 @@ export function buildGameAssets(raw: RawDataSets, where: (set: DataSetName) => s
 
   if (raw.Status === undefined) throw new AssetLoadError(`${where('Status')} is missing`, { '(root)': 'ไม่มีข้อมูล' });
   const statuses = parseSet(raw.Status, 'Status', where('Status')) as StatusRecord[];
+  // ISK-119: a source is a real Ability / Item. This also stops an Ability / Item edit that drops or renames one.
+  const unknown: Record<string, string> = {};
+  statuses.forEach((s, i) =>
+    s.sources.forEach((src, j) => {
+      if (!abilities.some((a) => a.name === src) && !items.some((it) => it.name === src || it.nameEn === src)) {
+        unknown[`[${i}].sources[${j}]`] = `สถานะ ${s.name} อ้างถึง "${src}" ซึ่งไม่มีใน Ability / Item`;
+      }
+    }),
+  );
+  if (Object.keys(unknown).length > 0) {
+    throw new AssetLoadError(`${where('Status')} does not match the status schema: ${Object.entries(unknown).slice(0, 5).map(([f, m]) => `field ${f}: ${m}`).join('; ')}`, unknown, 'Status');
+  }
 
   return {
     abilities,

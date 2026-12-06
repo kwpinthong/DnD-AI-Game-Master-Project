@@ -30,7 +30,7 @@ describe('ISK-118 data sets', () => {
   });
 
   it('ISK-118_C5_status_set: [] passes; a repeated name fails at the 2nd row; kind neutral fails', () => {
-    expect(raw.Status).toEqual([]);
+    expect(buildGameAssets(raw).statuses.length).toBeGreaterThan(0); // seeded by ISK-119
     expect(buildGameAssets({ ...raw, Status: [] }).statuses).toEqual([]);
     expect(buildGameAssets({ ...raw, Status: [FEAR] }).statuses).toHaveLength(1);
     const dup = (() => {
@@ -68,7 +68,7 @@ describe('ISK-118 on the server', { timeout: 60_000 }, () => {
     savePhaseState(server.orm, gameId, { ...ensurePhaseState(server.orm, gameId, CLOCK), day: 1, phase: 'EOSORIA', turn: 2 }, CLOCK);
     const res = await t.call('GET', '/api/game/character', { token: t.b.token });
     const view = CharacterResponse.parse(res.body).character!;
-    expect(view.statuses[0]).toMatchObject({ label: 'หวาดกลัว', kind: 'debuff', icon: fallbackIcon({ status: 'debuff' }) });
+    expect(view.statuses[0]).toMatchObject({ label: 'หวาดกลัว', kind: 'debuff', icon: { kind: 'builtin', name: 'fx-fear' } });
     expect(JSON.stringify(res.body)).not.toMatch(/"(value|turns|turnsLeft)"/);
   });
 

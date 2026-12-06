@@ -4,7 +4,8 @@ import { eq } from 'drizzle-orm';
 import type { Clock } from '../auth/join.ts';
 import type { Db } from '../db/client.ts';
 import { character } from '../db/schema.ts';
-import { curseStatusesOf } from '../statuses/curses.ts';
+import type { GameAssets } from '../assets/load.ts';
+import { playerStatusesOf } from '../statuses/curses.ts';
 import type { Looks } from './appearance.ts';
 import { setupLocked } from './late-join.ts';
 import { clearLoot, keptTraits } from './loot.ts';
@@ -50,10 +51,10 @@ export type CharacterOutcome =
   | { kind: 'character_not_found' }
   | { kind: 'game_started' };
 
-export function getCharacter(db: Db, me: MemberRow, karmaTiers: readonly KarmaTier[]): CharacterView | null {
+export function getCharacter(db: Db, me: MemberRow, assets: GameAssets): CharacterView | null {
   const row = db.select().from(character).where(eq(character.memberId, me.id)).get();
-  // GEN-095: timed statuses as words only.
-  return row ? toView(row, setupLocked(db, me), karmaTiers, curseStatusesOf(db, me.gameId, me.id), keptTraits(db, me.id, row.name)) : null;
+  // GEN-095 / ISK-119: statuses from the Status set; never a number.
+  return row ? toView(row, setupLocked(db, me), assets.karmaTiers, playerStatusesOf(db, me.gameId, me.id, assets), keptTraits(db, me.id, row.name)) : null;
 }
 
 /**

@@ -1,1 +1,16 @@
-[]
+[
+  {
+    "name": "หวาดกลัว",
+    "kind": "debuff",
+    "description": "ความกลัวบีบหัวใจ ทำอะไรก็พลาดง่ายขึ้นไปพักหนึ่ง",
+    "icon": { "kind": "builtin", "name": "fx-fear" },
+    "sources": ["Venom of Despair"]
+  },
+  {
+    "name": "ง่วงซึม",
+    "kind": "debuff",
+    "description": "ง่วงซึมทั้งวัน: ทอยยากขึ้น เหนื่อยขึ้นทุก action",
+    "icon": { "kind": "builtin", "name": "fx-sleep" },
+    "sources": []
+  }
+]
