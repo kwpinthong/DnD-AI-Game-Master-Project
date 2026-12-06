@@ -75,6 +75,7 @@ const option = (id: string, kind: 'skill' | 'item', name: string, active = false
   verbTags: ['OBSERVE'],
   targetTags: ['NPC'],
   effects: active ? [{ type: 'dice_bonus', stats: ['d20'], value: 2, duration: { unit: 'instant' } }] : [],
+  icon: { kind: 'builtin', name: active ? 'fx-active' : 'fx-passive' },
 });
 
 function offerView(prefix = '', patch: Partial<LootView> = {}): LootView {

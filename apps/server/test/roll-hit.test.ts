@@ -112,7 +112,7 @@ describe('Q-229 roll and hit entries', { timeout: 60_000 }, () => {
       expect(check.total).toBe(check.d20 + check.modifiers.reduce((sum, m) => sum + m.value, 0));
     }
     const consoleView = GmConsoleResponse.parse((await t.call('GET', '/api/game/gm/console', { token: tgm })).body);
-    expect(consoleView.npcs).toEqual([{ npcId: npc.id, name: npc.name, curses: [{ label: 'หวาดกลัว', source: 'Venom of Despair', value: -3, turnsLeft: expect.any(Number) }] }]);
+    expect(consoleView.npcs).toEqual([{ npcId: npc.id, name: npc.name, curses: [{ label: 'หวาดกลัว', source: 'Venom of Despair', value: -3, turnsLeft: expect.any(Number), icon: { kind: 'builtin', name: 'fx-debuff' } }] }]);
 
     // Approved: the players get their rolls as words; no number of the GM's view reaches them.
     await t.call('POST', '/api/game/gm/turn/approve', { token: tgm });

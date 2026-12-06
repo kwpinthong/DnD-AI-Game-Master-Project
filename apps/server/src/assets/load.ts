@@ -19,7 +19,9 @@ import {
   type LocationRecord,
   type NpcRecord,
   type NpcScheduleRecord,
+  StatusSet,
   type StartScenarioRecord,
+  type StatusRecord,
   type SystemRuleRecord,
   type TabName,
   type TabRecords,
@@ -35,7 +37,7 @@ import { realNamesInProfiles, VOICE_FILE, VoiceAsset } from './voice.ts';
 export const DEFAULT_ASSETS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'assets');
 
 /** Hand-written data sets (not sheet tabs): a missing file stops start-up with no import hint. */
-const HAND_WRITTEN = ['Server_Lines', 'Voice', 'Appearance_Options', 'Player_Memory'] as const;
+const HAND_WRITTEN = ['Server_Lines', 'Voice', 'Appearance_Options', 'Player_Memory', 'Status'] as const;
 /** Every data set: the sheet tabs + GEN-150's server-line templates + GEN-176's voice + ISK-006's appearance chips + ISK-098's memory limits. The DB keys its rows by these names. */
 export const DATA_SETS = [...ALL_TABS, ...HAND_WRITTEN] as const;
 export type DataSetName = (typeof DATA_SETS)[number];
@@ -45,6 +47,7 @@ export const DATA_SET_FILES: Readonly<Record<DataSetName, string>> = {
   Voice: VOICE_FILE,
   Appearance_Options: 'appearance-options.json',
   Player_Memory: 'player-memory.json',
+  Status: 'status.json',
 };
 
 /**
@@ -76,6 +79,8 @@ export class AssetLoadError extends Error {
 export interface GameAssets {
   readonly abilities: readonly AbilityRecord[];
   readonly items: readonly ItemRecord[];
+  /** ISK-118: the statuses the player sees by word (status.json). */
+  readonly statuses: readonly StatusRecord[];
   readonly npcs: readonly NpcRecord[];
   readonly locations: readonly LocationRecord[];
   readonly startScenarios: readonly StartScenarioRecord[];
@@ -113,8 +118,9 @@ const SCHEMAS: Readonly<Record<DataSetName, z.ZodType>> = {
   Voice: VoiceAsset,
   Appearance_Options: AppearanceOptions,
   Player_Memory: PlayerMemorySettings,
+  Status: StatusSet,
 };
-const SCHEMA_LABEL: Partial<Record<DataSetName, string>> = { Server_Lines: 'server lines', Voice: 'voice', Appearance_Options: 'appearance options', Player_Memory: 'player memory' };
+const SCHEMA_LABEL: Partial<Record<DataSetName, string>> = { Server_Lines: 'server lines', Voice: 'voice', Appearance_Options: 'appearance options', Player_Memory: 'player memory', Status: 'status' };
 
 /** `where`: how an error names the source ("asset file /…/npc.json", "game data set NPC"). */
 function parseSet<T extends DataSetName>(raw: unknown, set: T, where: string): unknown {
@@ -190,9 +196,13 @@ export function buildGameAssets(raw: RawDataSets, where: (set: DataSetName) => s
   if (raw.Player_Memory === undefined) throw new AssetLoadError(`${where('Player_Memory')} is missing`, { '(root)': 'ไม่มีข้อมูล' });
   const playerMemory = parseSet(raw.Player_Memory, 'Player_Memory', where('Player_Memory')) as PlayerMemorySettings;
 
+  if (raw.Status === undefined) throw new AssetLoadError(`${where('Status')} is missing`, { '(root)': 'ไม่มีข้อมูล' });
+  const statuses = parseSet(raw.Status, 'Status', where('Status')) as StatusRecord[];
+
   return {
     abilities,
     items,
+    statuses,
     npcs,
     locations,
     startScenarios: tab('Start_Scenarios')!,

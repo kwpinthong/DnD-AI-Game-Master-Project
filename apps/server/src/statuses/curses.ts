@@ -1,4 +1,4 @@
-import type { GmCurseView, GmNpcView } from '@isekai/protocol';
+import { fallbackIcon, type GmCurseView, type GmNpcView, type StatusView } from '@isekai/protocol';
 import { PERIODS, TURNS_PER_PERIOD, restorePhaseState, type Period, type PhaseActionsLog, type StatusEffect, type Turn } from '@isekai/rules';
 import { and, eq } from 'drizzle-orm';
 import type { GameAssets } from '../assets/load.ts';
@@ -19,6 +19,8 @@ import { itemsInGame, skillsInGame } from '../crossplayer/items.ts';
  * - The rules engine applies it as an `origin: 'curse'` status, mods `all` (every roll, defence included).
  * - The player sees only its label (`curseLabelsOf`); the Human GM the number and turns left (`gmCursesOf`).
  */
+
+const DEBUFF_ICON = fallbackIcon({ status: 'debuff' });
 
 export interface CurseSpec {
   /** The Ability / Item name. */
@@ -144,17 +146,22 @@ export function curseLabelsOf(db: DbOrTx, gameId: string, memberId: string): str
   return activeRows(db, gameId, { kind: 'player', id: memberId }).map(({ row }) => row.label);
 }
 
+/** ISK-118: the same as `StatusView`s. Temporary shape: every curse is a debuff with no description, the fallback icon, until ISK-119 reads the Status set. */
+export function curseStatusesOf(db: DbOrTx, gameId: string, memberId: string): StatusView[] {
+  return curseLabelsOf(db, gameId, memberId).map((label) => ({ label, kind: 'debuff', description: '', icon: DEBUFF_ICON }));
+}
+
 /** Q-252: the NPCs that carry a curse now, with each curse's number and turns left, for the Human GM. `names`: scenario NPC id → name. */
 export function gmNpcCurses(db: DbOrTx, gameId: string, names: ReadonlyMap<string, string>): GmNpcView[] {
   const byNpc = new Map<string, GmCurseView[]>();
   for (const { row, turnsLeft } of activeRows(db, gameId)) {
     if (row.holderKind !== 'npc') continue;
-    byNpc.set(row.holderId, [...(byNpc.get(row.holderId) ?? []), { label: row.label, source: row.source, value: row.value, turnsLeft }]);
+    byNpc.set(row.holderId, [...(byNpc.get(row.holderId) ?? []), { label: row.label, source: row.source, value: row.value, turnsLeft, icon: DEBUFF_ICON }]);
   }
   return [...byNpc].map(([npcId, curses]) => ({ npcId, name: names.get(npcId) ?? npcId, curses }));
 }
 
 /** What the Human GM sees of a player's curses. */
 export function gmCursesOf(db: DbOrTx, gameId: string, memberId: string): GmCurseView[] {
-  return activeRows(db, gameId, { kind: 'player', id: memberId }).map(({ row, turnsLeft }) => ({ label: row.label, source: row.source, value: row.value, turnsLeft }));
+  return activeRows(db, gameId, { kind: 'player', id: memberId }).map(({ row, turnsLeft }) => ({ label: row.label, source: row.source, value: row.value, turnsLeft, icon: DEBUFF_ICON }));
 }

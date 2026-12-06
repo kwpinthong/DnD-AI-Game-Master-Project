@@ -108,7 +108,7 @@ describe('GEN-104 C3 / C4 / C6 on the real server', { timeout: 60_000 }, () => {
       savePhaseState(server!.orm, gameId, { ...state, day, phase, turn }, CLOCK);
       return GmConsoleResponse.parse((await t.call('GET', '/api/game/gm/console', { token: t.gm!.token })).body).npcs;
     };
-    const shown = (turnsLeft: number) => [{ npcId: npc.id, name: npc.name, curses: [{ label: 'หวาดกลัว', source: 'Venom of Despair', value: -3, turnsLeft }] }];
+    const shown = (turnsLeft: number) => [{ npcId: npc.id, name: npc.name, curses: [{ label: 'หวาดกลัว', source: 'Venom of Despair', value: -3, turnsLeft, icon: { kind: 'builtin', name: 'fx-debuff' } }] }];
     expect(await npcsAt(1, 'EOSORIA', 2)).toEqual(shown(4));
     expect(await npcsAt(1, 'SOLARION', 2)).toEqual(shown(2));
     expect(await npcsAt(1, 'HESPERION', 1)).toEqual(shown(1));

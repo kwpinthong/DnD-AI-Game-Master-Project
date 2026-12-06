@@ -94,6 +94,7 @@ const lootOption = (id: string, kind: 'skill' | 'item', name: string): LootOptio
   verbTags: [],
   targetTags: [],
   effects: [],
+  icon: { kind: 'builtin', name: 'fx-passive' },
 });
 const keptLoot: LootView = {
   offer: null,
@@ -267,7 +268,7 @@ describe('Character creation step 1 (GEN-047)', () => {
 
   it('GEN-095 C6: a timed status shows as its word, with no number', async () => {
     loggedIn(view({ members: [{ ...view().members[0]!, hasCharacter: true }] }), {
-      'GET /api/game/character': () => Response.json({ character: { ...saved, statuses: ['หวาดกลัว'] } }),
+      'GET /api/game/character': () => Response.json({ character: { ...saved, statuses: [{ label: 'หวาดกลัว', kind: 'debuff', description: '', icon: { kind: 'builtin', name: 'fx-debuff' } }] } }),
     });
 
     render(<App apiBaseUrl="" />);

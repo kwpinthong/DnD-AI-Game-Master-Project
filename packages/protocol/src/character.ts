@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AppearanceTraits } from './appearance.ts';
+import { StatusView } from './icon.ts';
 import { TraitView } from './loot.ts';
 
 /** Longest values, counted in Unicode code points after normalisation (Thai marks count). */
@@ -122,7 +123,7 @@ export const CharacterView = z.strictObject({
    * Timed statuses on the character now (GEN-095), as words only, e.g. "หวาดกลัว" from Venom of Despair. Never
    * the d20 number or the time left: those are the Human GM's (`GmCharacterView.curses`).
    */
-  statuses: z.array(z.string()),
+  statuses: z.array(StatusView),
   /**
    * GEN-130: the strength / weakness kept in the loot step (GEN-048), {{p:id}} tokens already resolved. Only the owner gets
    * them (never `OtherCharacterView`); null until a choice is kept.

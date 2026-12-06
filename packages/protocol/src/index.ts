@@ -18,6 +18,8 @@ export * from './character.ts';
 // ISK-006: avatar + appearance chips, shared by server and web.
 export * from './appearance.ts';
 export * from './loot.ts';
+// ISK-118: icons + the status as the player sees it.
+export * from './icon.ts';
 
 export * from './visibility.ts';
 

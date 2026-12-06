@@ -33,7 +33,9 @@ function Gauge({ label, gauge, word }: { label: string; gauge: { current: number
  * one of the 11 words (C3: the numbers never reach the web). `secret`: the quota line of `secretQuota`.
  */
 export function SelfStatus({ character, secret, drowsy }: { character: CharacterView; secret: string; drowsy: boolean }) {
-  const statuses = [...character.statuses, ...(drowsy && !character.statuses.includes(t.self.drowsy) ? [t.self.drowsy] : [])];
+  // ISK-118: the words only for now; the icon is shown by a later task.
+  const labels = character.statuses.map((s) => s.label);
+  const statuses = [...labels, ...(drowsy && !labels.includes(t.self.drowsy) ? [t.self.drowsy] : [])];
   return (
     <>
       <header className="play-status__who">

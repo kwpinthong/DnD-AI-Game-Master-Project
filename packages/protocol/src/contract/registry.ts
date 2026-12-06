@@ -167,6 +167,7 @@ export const CONTRACT_SCHEMAS = {
   FeedbackRow: p.FeedbackRow,
   AdminFeedbackResponse: p.AdminFeedbackResponse,
   AdminFeedbackStatusRequest: p.AdminFeedbackStatusRequest,
+  ImageUploadResponse: p.ImageUploadResponse,
 } as const;
 export type ContractSchemaName = keyof typeof CONTRACT_SCHEMAS;
 
@@ -315,6 +316,8 @@ export const CONTRACT: readonly ContractItem[] = [
 
   // --- server owner ---
   http('POST', '/api/admin/session', 'AdminSessionRequest', 'AdminSessionResponse', ready('GEN-061', 'any', ['ai-usage', 'learning-library', 'game-data', 'vote-review'])),
+  http('POST', '/api/admin/images', null, 'ImageUploadResponse', pending('ISK-120', 'admin', ['game-data'], 'ISK-118: body = ไฟล์ดิบ content-type `image/png` หรือ `image/webp` (ไม่ใช่ JSON); ตอบ `{id}` = sha-256 hex 64 ตัว เอาไปใส่ IconRef `{kind:"upload", id}`')),
+  http('GET', '/api/images/:id', null, null, pending('ISK-120', 'any', ['character', 'play-self', 'play-inventory'], 'ISK-118: ตอบไฟล์รูปดิบ (image/png หรือ image/webp) ไม่ใช่ JSON; id ไม่มี = 404')),
   http('POST', '/api/admin/logout', null, null, ready('GEN-061', 'admin', ['ai-usage', 'learning-library', 'game-data', 'vote-review'])),
   http('GET', '/api/admin/game-data', null, 'GameDataListResponse', ready('GEN-147', 'admin', ['game-data'])),
   http('GET', '/api/admin/game-data/:name', null, 'GameDataSetResponse', ready('GEN-147', 'admin', ['game-data'], 'ไม่มีชุดนี้ = 404 `data_set_not_found`')),

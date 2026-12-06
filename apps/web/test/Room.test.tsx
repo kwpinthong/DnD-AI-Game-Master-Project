@@ -438,8 +438,8 @@ describe('GEN-057 AI GM status (web)', () => {
 });
 
 describe('GEN-055 skills and items (web)', () => {
-  const skill = { id: 's-1', name: 'Ward of Light', rank: 'B', alignment: 'Good', category: 'Defensive', triggerType: 'Passive', dailyLimit: 0, description: 'สร้างม่านแสงบาง ๆ' };
-  const rosary = { id: 'i-1', name: 'Silver Rosary of Hearth', rank: 'B', alignment: 'Good', category: 'Accessory', triggerType: 'Passive', dailyLimit: 0, description: 'ฟื้นฟู HP +4' };
+  const skill = { id: 's-1', name: 'Ward of Light', rank: 'B', alignment: 'Good', category: 'Defensive', triggerType: 'Passive', dailyLimit: 0, description: 'สร้างม่านแสงบาง ๆ', icon: { kind: 'builtin', name: 'fx-passive' } };
+  const rosary = { id: 'i-1', name: 'Silver Rosary of Hearth', rank: 'B', alignment: 'Good', category: 'Accessory', triggerType: 'Passive', dailyLimit: 0, description: 'ฟื้นฟู HP +4', icon: { kind: 'builtin', name: 'fx-passive' } };
 
   it('Q-106 / C7: the panel shows your own skills, the items you hold now and what you found at the library', async () => {
     const inventories = [
@@ -472,7 +472,7 @@ describe('GEN-055 skills and items (web)', () => {
 });
 
 describe('GEN-155 the bag reloads when your own turn log says an item moved', () => {
-  const prism = { id: 'i-9', name: 'Prism of Truth', rank: 'B', alignment: 'Neutral', category: 'Accessory', triggerType: 'Active', dailyLimit: 3, description: 'เผยความจริง' };
+  const prism = { id: 'i-9', name: 'Prism of Truth', rank: 'B', alignment: 'Neutral', category: 'Accessory', triggerType: 'Active', dailyLimit: 3, description: 'เผยความจริง', icon: { kind: 'builtin', name: 'fx-active' } };
   const changes = (seq: number, change: NonNullable<RoomEntry['changes']>[number]): RoomServerMessage => ({ type: 'entry', entry: { ...entry(seq, 'changes', 'นก'), changes: [change] } });
 
   async function open(held: { items: (typeof prism)[] }) {

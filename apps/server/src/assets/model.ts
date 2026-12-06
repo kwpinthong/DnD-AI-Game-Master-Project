@@ -6,7 +6,7 @@
  * These zod schemas describe the JSON files: the importer checks its own output against them and
  * the server checks the files again at start-up (a hand edit cannot slip past).
  */
-import { ASSET_ALIGNMENTS as ALIGNMENTS, ASSET_PERIODS as PERIODS, ASSET_RANKS as RANKS, ASSET_WEATHERS as WEATHERS } from '@isekai/protocol';
+import { IconRef, ASSET_ALIGNMENTS as ALIGNMENTS, ASSET_PERIODS as PERIODS, ASSET_RANKS as RANKS, ASSET_WEATHERS as WEATHERS } from '@isekai/protocol';
 import { z } from 'zod';
 
 export const REQUIRED_TABS = ['Ability', 'Item', 'NPC', 'Location', 'Start_Scenarios', 'System_Rules', 'World_Timeline'] as const;
@@ -111,6 +111,8 @@ export const AbilityRecord = z
     effects: z.array(Effect),
     note: Text,
     extra: Extra,
+    /** ISK-118: absent in rows saved before; the player's view then uses `fallbackIcon`. */
+    icon: IconRef.optional(),
   })
   .strict();
 export type AbilityRecord = z.infer<typeof AbilityRecord>;
@@ -136,9 +138,32 @@ export const ItemRecord = z
     effects: z.array(Effect),
     note: Text,
     extra: Extra,
+    icon: IconRef.optional(),
   })
   .strict();
 export type ItemRecord = z.infer<typeof ItemRecord>;
+
+/** ISK-118: a status the player can see by word (hand-written set `Status`, status.json; the content comes with ISK-119). */
+export const StatusRecord = z
+  .object({
+    name: Name,
+    kind: z.enum(['buff', 'debuff']),
+    description: z.string(),
+    icon: IconRef.optional(),
+    /** The skills / items that cause it. */
+    sources: z.array(z.string()),
+  })
+  .strict();
+export type StatusRecord = z.infer<typeof StatusRecord>;
+
+/** No two rows share a name; the error points at the later row's `name`. */
+export const StatusSet = z.array(StatusRecord).superRefine((rows, ctx) => {
+  const seen = new Set<string>();
+  rows.forEach((r, i) => {
+    if (seen.has(r.name)) ctx.addIssue({ code: 'custom', path: [i, 'name'], message: `ชื่อสถานะซ้ำ: ${r.name}` });
+    seen.add(r.name);
+  });
+});
 
 /** Location `Safety` (Q-161). */
 export const LOCATION_SAFETIES = ['SAFE', 'NORMAL', 'DANGER', 'RESTRICTED'] as const;

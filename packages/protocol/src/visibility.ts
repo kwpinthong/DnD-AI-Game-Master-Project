@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CharacterView } from './character.ts';
+import { IconRef } from './icon.ts';
 import { PlaceZone } from './view-models.ts';
 
 /**
@@ -49,6 +50,8 @@ export const GmCurseView = z.strictObject({
   source: z.string(),
   value: z.number().int(),
   turnsLeft: z.number().int().min(1),
+  /** ISK-118: the curse's icon (the status's, else the debuff fallback). */
+  icon: IconRef,
 });
 export type GmCurseView = z.infer<typeof GmCurseView>;
 

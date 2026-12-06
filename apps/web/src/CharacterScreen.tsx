@@ -328,8 +328,8 @@ export function CharacterScreen({
               </ul>
               {character.statuses.length > 0 ? (
                 <ul aria-label="สถานะ" className="review__stats">
-                  {character.statuses.map((label) => (
-                    <li key={label}>{label}</li>
+                  {character.statuses.map((s) => (
+                    <li key={s.label}>{s.label}</li>
                   ))}
                 </ul>
               ) : null}

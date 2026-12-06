@@ -1,10 +1,12 @@
 import {
+  fallbackIcon,
   LOOT_OPTION_MAX,
   LOOT_RANK,
   LOOT_REROLL_LIMIT,
   LOOT_SCOPES,
   TRAIT_VALUE,
   type BuffType,
+  type IconRef,
   type LootChooseRequest,
   type LootEffect,
   type LootOption,
@@ -60,7 +62,7 @@ export interface LegacyOption {
   effect: LootEffect | null;
 }
 /** What the loot JSON columns hold: a sheet-backed option (GEN-073) or an old one. */
-export type StoredOption = LootOption | LegacyOption;
+export type StoredOption = (Omit<LootOption, 'icon'> & { icon?: IconRef }) | LegacyOption;
 export const isLegacyOption = (o: StoredOption): o is LegacyOption => !('rank' in o);
 
 export interface StoredOffer {
@@ -78,8 +80,9 @@ export interface StoredChosen {
 
 /** An option as the player sees it; an old one shows as not in the sheet (rank null). */
 export function optionView(o: StoredOption): LootOption {
-  if (!isLegacyOption(o)) return o;
-  return { id: o.id, kind: o.kind, name: o.name, description: o.description, rank: null, triggerType: null, dailyLimit: 0, verbTags: [], targetTags: [], effects: [] };
+  // ISK-118: options stored before icons have none: the fallback by triggerType.
+  if (!isLegacyOption(o)) return { ...o, icon: o.icon ?? fallbackIcon(o) };
+  return { id: o.id, kind: o.kind, name: o.name, description: o.description, rank: null, triggerType: null, dailyLimit: 0, verbTags: [], targetTags: [], effects: [], icon: fallbackIcon({ triggerType: null }) };
 }
 
 const LABEL_MAX = 30;
@@ -117,6 +120,7 @@ function skillOption(row: AbilityRecord): LootOption {
     verbTags: row.matchVerbTags,
     targetTags: row.matchTargetTags,
     effects: row.effects,
+    icon: row.icon ?? fallbackIcon(row),
   };
 }
 
@@ -132,6 +136,7 @@ function itemOption(row: ItemRecord): LootOption {
     verbTags: row.matchVerbTags,
     targetTags: row.matchTargetTags,
     effects: row.effects,
+    icon: row.icon ?? fallbackIcon(row),
   };
 }
 
