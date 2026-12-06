@@ -44,8 +44,8 @@ describe('Railway service config (.railway/railway.ts)', () => {
     expect(read('apps/server/src/server.ts')).toMatch(/openDatabase\(config\.dbPath\)/);
   });
 
-  it('C4: WEB_ORIGIN and the create code hash are kept from Railway, not written in the repo', () => {
-    expect(source).toMatch(/WEB_ORIGIN:\s*preserve\(\)/);
+  it('C4: the create code hash is kept from Railway, not written in the repo (no WEB_ORIGIN: same-origin, ISK-107)', () => {
+    expect(source).not.toContain('WEB_ORIGIN');
     expect(source).toMatch(/CREATE_CODE_HASH:\s*preserve\(\)/);
   });
 
@@ -110,26 +110,7 @@ describe('deploy guide (docs/deploy.md) matches the config files', () => {
     expect(existsSync(join(repoRoot, 'apps/server/src/backup/restore-cli.ts'))).toBe(true);
   });
 
-  it('has a post-deploy check for every Case C1-C7', () => {
-    for (const id of ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7']) expect(guide).toMatch(new RegExp(`^\\| ${id}\\b`, 'm'));
-  });
-});
-
-describe('Netlify site config (netlify.toml)', () => {
-  const toml = read('netlify.toml');
-  const value = (key: string) => toml.match(new RegExp(`^\\s*${key}\\s*=\\s*"((?:[^"\\\\]|\\\\.)*)"`, 'm'))?.[1];
-
-  it('builds @isekai/web (and the workspace packages it uses) and publishes its dist', () => {
-    expect(value('command')).toBe('pnpm --filter \\"@isekai/web...\\" run build');
-    expect(value('publish')).toBe('apps/web/dist');
-    expect(value('NODE_VERSION')).toBe('26');
-  });
-
-  it('serves index.html for every path (SPA fallback, status 200)', () => {
-    expect(toml).toMatch(/\[\[redirects\]\]\s*from = "\/\*"\s*to = "\/index\.html"\s*status = 200/);
-  });
-
-  it('C4: VITE_API_URL comes from the Netlify environment, not the file', () => {
-    expect(toml).not.toMatch(/^\s*VITE_API_URL\s*=/m);
+  it('has a post-deploy check for every Case C1-C6 (C7 web / CORS rows went with the 2-service setup)', () => {
+    for (const id of ['C1', 'C2', 'C3', 'C4', 'C5', 'C6']) expect(guide).toMatch(new RegExp(`^\\| ${id}\\b`, 'm'));
   });
 });

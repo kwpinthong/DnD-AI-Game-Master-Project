@@ -1,4 +1,4 @@
-// Railway Infrastructure as Code for the API service (GEN-041a). See docs/deploy.md.
+// Railway Infrastructure as Code for the single service that serves web + API (GEN-041a, ISK-107). See docs/deploy.md.
 //
 // Railway does NOT read this file during deploys: `railway config plan` shows the changes and
 // `railway config apply` applies them (Railway CLI). Without the CLI, set the same values in the
@@ -25,11 +25,12 @@ export default defineRailway(() => {
     source: github('kwpinthong/DnD-AI-Game-Master-Project', { branch: DEPLOY_BRANCH }),
     build: {
       builder: 'RAILPACK',
-      // Railpack runs `pnpm install` first; this fails the build on a type error before anything deploys.
-      buildCommand: 'pnpm --filter "@isekai/server..." run typecheck',
-      // Commits that touch only the web app do not redeploy the server.
+      // Railpack runs `pnpm install` first. The web build writes apps/web/dist, which the server serves itself
+      // (Q-162); the server typecheck fails the build on a type error before anything deploys.
+      buildCommand: 'pnpm --filter "@isekai/web..." run build && pnpm --filter "@isekai/server..." run typecheck',
       watchPatterns: [
         'apps/server/**',
+        'apps/web/**',
         'packages/**',
         'package.json',
         'pnpm-lock.yaml',
@@ -57,9 +58,7 @@ export default defineRailway(() => {
       BACKUP_DIR: `${VOLUME_MOUNT}/backups`,
       // engines.node is ">=26"; pin the major so Railpack does not pick a newer non-LTS Node.
       RAILPACK_NODE_VERSION: '26',
-      // https://<site>.netlify.app, set in the dashboard once the Netlify site exists.
-      WEB_ORIGIN: preserve(),
-      // scrypt hash of the create code (Q-021) from `create-code:hash`; set in the dashboard, never in the repo.
+      // scrypt hash of the create code (Q-021) from `create-code:hash`; Nok fills it in the dashboard, never in the repo.
       CREATE_CODE_HASH: preserve(),
       // scrypt hash of the server owner's admin code (GEN-061) from `admin-code:hash`; opens the AI usage dashboard.
       ADMIN_CODE_HASH: preserve(),
