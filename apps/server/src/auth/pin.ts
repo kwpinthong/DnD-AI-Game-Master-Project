@@ -1,4 +1,4 @@
-import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from 'node:crypto';
+import { randomBytes, scrypt, scryptSync, timingSafeEqual, type ScryptOptions } from 'node:crypto';
 
 // PIN hashes use Node's built-in scrypt (GEN-022 picked scrypt for secrets; no native dependency).
 // Format: scrypt$N$r$p$<salt base64>$<hash base64>, so the cost can be raised later and old
@@ -23,6 +23,13 @@ export function isSecretHash(stored: string): boolean {
 export async function hashPin(pin: string): Promise<string> {
   const salt = randomBytes(16);
   const key = await derive(pin, salt, COST, KEY_LENGTH);
+  return ['scrypt', COST.N, COST.r, COST.p, salt.toString('base64'), key.toString('base64')].join('$');
+}
+
+/** Sync twin of hashPin, for loadConfig (which must stay sync); same scrypt$ format, so verifyPin reads it. */
+export function hashSecretSync(secret: string): string {
+  const salt = randomBytes(16);
+  const key = scryptSync(secret, salt, KEY_LENGTH, COST);
   return ['scrypt', COST.N, COST.r, COST.p, salt.toString('base64'), key.toString('base64')].join('$');
 }
 
