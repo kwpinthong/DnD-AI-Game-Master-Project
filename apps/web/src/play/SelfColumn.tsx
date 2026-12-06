@@ -1,7 +1,7 @@
-import type { CharacterView, CompanionView, InventoryEntry, InventoryView, StatusView } from '@isekai/protocol';
-import type { ReactNode } from 'react';
+import { fallbackIcon, type CharacterView, type CompanionView, type InventoryEntry, type InventoryView, type StatusView } from '@isekai/protocol';
+import { useState, type ReactNode } from 'react';
 import { bondBar, injuryWord, staminaWord } from '../screen-models.ts';
-import { Button, Meter, Skeleton, StepBar, playText } from '../ui/index.ts';
+import { Button, GameIcon, Meter, Skeleton, StepBar, playText } from '../ui/index.ts';
 import type { PlayData } from './play-api.ts';
 
 const t = playText;
@@ -28,15 +28,30 @@ function Gauge({ label, gauge, word }: { label: string; gauge: { current: number
   );
 }
 
+/** ISK-124: a status chip, icon + words; the colour follows the kind, the dashed edge marks a debuff. Tap / focus shows why (never a number). */
+export function StatusChip({ status }: { status: StatusView }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <li className={`chip chip--${status.kind}`} title={status.description || undefined}>
+      <button type="button" className="chip__btn" aria-expanded={open} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onClick={() => setOpen(true)}>
+        <GameIcon icon={status.icon} label={status.label} size={16} fallback={fallbackIcon({ status: status.kind })} />
+        {status.label}
+      </button>
+      {open && status.description && <span className="chip__desc">{status.description}</span>}
+    </li>
+  );
+}
+
 /**
  * 4.3 your own status. Own HP / Stamina / coins are numbers with a word; Reputation is the title only and Karma
  * one of the 11 words (C3: the numbers never reach the web). `secret`: the quota line of `secretQuota`.
  */
 export function SelfStatus({ character, secret, drowsy, drowsyStatus = null }: { character: CharacterView; secret: string; drowsy: boolean; drowsyStatus?: StatusView | null }) {
-  // ISK-118: the words only for now; the icon is shown by a later task. ISK-119: the socket's drowsy flag shows the chip
-  // at once (its row text from `drowsyStatus`), and never twice when the character already lists it.
-  const own = character.statuses.map((s) => ({ label: s.label, description: s.description }));
-  const statuses = [...own, ...(drowsy && !own.some((s) => s.label === t.self.drowsy) ? [{ label: t.self.drowsy, description: drowsyStatus?.description ?? '' }] : [])];
+  // ISK-119: the socket's drowsy flag shows the chip at once (its row text from `drowsyStatus`), and never twice when
+  // the character already lists it.
+  const own = character.statuses;
+  const drowsyChip: StatusView = drowsyStatus ?? { label: t.self.drowsy, kind: 'debuff', description: '', icon: fallbackIcon({ status: 'debuff' }) };
+  const statuses = drowsy && !own.some((s) => s.label === t.self.drowsy) ? [...own, drowsyChip] : own;
   return (
     <>
       <header className="play-status__who">
@@ -57,9 +72,7 @@ export function SelfStatus({ character, secret, drowsy, drowsyStatus = null }: {
       {statuses.length > 0 && (
         <ul className="play-chips" aria-label={t.self.statuses}>
           {statuses.map((s) => (
-            <li key={s.label} className="chip" title={s.description || undefined}>
-              {s.label}
-            </li>
+            <StatusChip key={s.label} status={s} />
           ))}
         </ul>
       )}
@@ -117,6 +130,7 @@ const isActive = (e: InventoryEntry) => /active/i.test(e.triggerType ?? '') && e
 export function Entry({ entry, onUse }: { entry: InventoryEntry; onUse: ((name: string) => void) | null }) {
   return (
     <li className="play-skill" title={entry.description}>
+      <GameIcon icon={entry.icon} label={entry.name} size={20} fallback={fallbackIcon(entry)} />
       <span className="play-skill__name">{entry.name}</span>
       <span className="play-skill__meta">
         {[entry.rank ? t.inventory.rank(entry.rank) : null, entry.triggerType, entry.usesLeftToday != null ? t.inventory.usesLeft(entry.usesLeftToday) : null]

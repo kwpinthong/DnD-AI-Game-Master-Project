@@ -433,6 +433,50 @@
   margin-top: var(--space-1);
 }
 
+/* ISK-124: status chip = icon + words; buff = accent, debuff = danger + dashed edge (not colour alone); tap / focus shows the why. */
+.play-chips .chip {
+  position: relative;
+  padding: 0;
+}
+
+.chip__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.chip--buff {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.chip--debuff {
+  border-color: var(--danger);
+  border-style: dashed;
+  color: var(--danger);
+}
+
+.chip__desc {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 2;
+  width: max-content;
+  max-width: min(240px, 70vw);
+  margin-top: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-deep);
+  color: var(--text);
+}
+
 .play-companion,
 .play-skill {
   display: flex;
@@ -452,6 +496,11 @@
 
 .play-skill__name {
   font-weight: 600;
+  margin-right: auto;
+}
+
+.play-skill > .game-icon {
+  margin-right: var(--space-1);
 }
 
 .play-skill__meta {

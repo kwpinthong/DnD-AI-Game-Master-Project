@@ -10,8 +10,9 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { AppearancePicker, completeTraits, missingLooks, looksSentence, NO_LOOKS, type Looks, type LooksOptions } from './AppearancePicker.tsx';
 import { useFieldErrors } from './form-state.ts';
 import { appearanceOptionsCall, characterCall, type LooksField } from './game-api.ts';
-import { LootStep, lootSummary } from './LootStep.tsx';
+import { LootIcon, LootStep, lootSummary } from './LootStep.tsx';
 import { Avatar } from './play/chat/Bubbles.tsx';
+import { StatusChip } from './play/SelfColumn.tsx';
 import { FeedbackButton } from './ui/FeedbackDialog.tsx';
 import { Button, Field, Panel, Skeleton, Stepper, VisibilityBadge, type Visibility } from './ui/index.ts';
 import './pregame.css';
@@ -327,9 +328,9 @@ export function CharacterScreen({
                 <li>ความประพฤติ: {character.conduct}</li>
               </ul>
               {character.statuses.length > 0 ? (
-                <ul aria-label="สถานะ" className="review__stats">
+                <ul aria-label="สถานะ" className="review__stats play-chips">
                   {character.statuses.map((s) => (
-                    <li key={s.label}>{s.label}</li>
+                    <StatusChip key={s.label} status={s} />
                   ))}
                 </ul>
               ) : null}
@@ -337,8 +338,14 @@ export function CharacterScreen({
                 <ul aria-label="ของติดตัวที่จะใช้" className="loot__kept">
                   <li>จุดแข็ง: {chosen.strength.label}</li>
                   <li>จุดอ่อน: {chosen.weakness.label}</li>
-                  <li>ความสามารถ: {lootSummary(chosen.skill)}</li>
-                  <li>ของติดตัว: {lootSummary(chosen.item)}</li>
+                  <li>
+                    ความสามารถ: <LootIcon option={chosen.skill} named />
+                    {lootSummary(chosen.skill)}
+                  </li>
+                  <li>
+                    ของติดตัว: <LootIcon option={chosen.item} named />
+                    {lootSummary(chosen.item)}
+                  </li>
                 </ul>
               )}
               <p className="pregame__note">จุดเกิดของคุณจะสุ่มตอนเกมเริ่ม จาก 15 แบบ (บางแบบหายาก) แล้วแสดงเป็นการ์ดตอนเข้าหน้าเล่น</p>

@@ -170,6 +170,11 @@
   color: var(--secret);
 }
 
+.gm-char .game-icon,
+.gm-curse .game-icon {
+  margin-right: var(--space-1);
+}
+
 /* ---------- the held turn ---------- */
 .gm-held {
   border-color: var(--accent);
