@@ -205,3 +205,5 @@ export * from './schema-close.ts';
 export * from './schema-feedback.ts';
 // ISK-116: the server owner's admin sessions (token SHA-256 only), own file for the same reason.
 export * from './schema-admin.ts';
+// ISK-120: uploaded icon images (PNG / WebP bytes), own file for the same reason.
+export * from './schema-images.ts';

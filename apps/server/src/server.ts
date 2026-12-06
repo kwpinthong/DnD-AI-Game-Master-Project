@@ -1,7 +1,7 @@
 import cors from '@fastify/cors';
 import type { HealthResponse } from '@isekai/protocol';
 import type Database from 'better-sqlite3';
-import Fastify from 'fastify';
+import Fastify, { type FastifyInstance } from 'fastify';
 import type { AddressInfo } from 'node:net';
 import type { ServerConfig } from './config.ts';
 import { registerAuthRoutes } from './auth/routes.ts';
@@ -59,6 +59,8 @@ export interface RunningServer {
   weather: WeatherService;
   /** `METHOD /url` of every HTTP route (HEAD left out). */
   routes: readonly string[];
+  /** ISK-120: `app.inject` for raw-body requests (image upload) in tests. */
+  app: FastifyInstance;
   /** Game data from the DB (GEN-147; seeded once from apps/server/assets), always the latest admin edit. */
   assets: GameAssets;
   /** GEN-178: the style review round (tests end games through `gameEnded`). */
@@ -250,6 +252,7 @@ export async function startServer(config: ServerConfig, options: ServerOptions =
     ai,
     weather,
     routes,
+    app,
     assets,
     styleReview,
     ...(backups ? { backups } : {}),

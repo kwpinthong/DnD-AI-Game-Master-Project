@@ -324,6 +324,8 @@ describe('ISK-017 ready + auto start, no owner', { timeout: 120_000 }, () => {
     for (const [table, column] of [['game', 'previous_game_id'], ['game', 'round_no'], ['member', 'rematch_ready_at']]) sqlite.prepare(`alter table ${table} drop column ${column}`).run();
     // ISK-116's admin sessions.
     sqlite.prepare('drop table admin_session').run();
+    // ISK-120's uploaded images.
+    sqlite.prepare('drop table image_asset').run();
     expect(sqlite.prepare('delete from __drizzle_migrations where created_at >= ?').run(readyWhen).changes).toBeGreaterThanOrEqual(1);
     const owner = (sqlite.prepare('select owner_member_id as o from game where id = ?').get(t.gameId) as { o: string }).o;
     sqlite.close();

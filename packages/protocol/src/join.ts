@@ -202,5 +202,11 @@ export const ApiError = z.discriminatedUnion('code', [
   z.object({ code: z.literal('extra_too_long'), message: z.string() }),
   /** 400 (ISK-006): the appearance free text holds an NPC's real name or a {{ }} token. */
   z.object({ code: z.literal('extra_forbidden'), message: z.string() }),
+  /** 415 (ISK-120): the upload is not a PNG or WebP by its first bytes (or its content-type has no parser). */
+  z.object({ code: z.literal('unsupported_image'), message: z.string() }),
+  /** 413 (ISK-120): the upload is over 200 KB. */
+  z.object({ code: z.literal('image_too_large'), message: z.string() }),
+  /** 404 (ISK-120): no image with this id (or not a sha-256 hex id). */
+  z.object({ code: z.literal('image_not_found'), message: z.string() }),
 ]);
 export type ApiError = z.infer<typeof ApiError>;

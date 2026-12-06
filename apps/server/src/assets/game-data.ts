@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import type { Clock } from '../auth/join.ts';
 import type { Db } from '../db/client.ts';
-import { gameDataAudit, gameDataSet } from '../db/schema.ts';
+import { gameDataAudit, gameDataSet, imageAsset } from '../db/schema.ts';
 import { AssetLoadError, buildGameAssets, DATA_SET_FILES, DATA_SETS, type DataSetName, type GameAssets, type RawDataSets } from './load.ts';
 import { ENGLISH_SETS, withEnglishDrafts } from './model.ts';
 
@@ -198,12 +198,25 @@ export function openGameData(
         return { ok: false, reason: 'invalid', message, fields: { '(root)': message } };
       }
     }
+    let next: GameAssets;
     try {
-      return { ok: true, next: buildGameAssets({ ...effective(map), [name]: value }) };
+      next = buildGameAssets({ ...effective(map), [name]: value });
     } catch (error) {
       if (error instanceof AssetLoadError) return { ok: false, reason: 'invalid', message: error.message, fields: { ...error.fields } };
       throw error;
     }
+    // ISK-120: the schema checks an uploaded icon's id shape only; the image itself must be stored.
+    const missing: Record<string, string> = {};
+    if (Array.isArray(value)) {
+      value.forEach((row: { icon?: { kind?: unknown; id?: unknown } } | null, i) => {
+        const icon = row?.icon;
+        if (icon?.kind === 'upload' && typeof icon.id === 'string' && !db.select({ id: imageAsset.id }).from(imageAsset).where(eq(imageAsset.id, icon.id)).get()) missing[`[${i}].icon`] = 'ไม่พบรูปนี้ (อัปโหลดรูปก่อน)';
+      });
+    }
+    if (Object.keys(missing).length > 0) {
+      return { ok: false, reason: 'invalid', message: `${name}: icon อ้างรูปที่ไม่มี: ${Object.keys(missing).join(', ')}`, fields: missing };
+    }
+    return { ok: true, next };
   }
 
   function apply(name: DataSetName, value: unknown, action: 'edit' | 'undo', undoes?: number): SaveOutcome {

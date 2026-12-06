@@ -192,6 +192,8 @@ export interface HttpItem extends ItemBase {
   request: ContractSchemaName | null;
   /** null = 204, no body. Non-2xx answers are always `ApiError`. */
   response: ContractSchemaName | null;
+  /** ISK-120: that side is a raw file (image bytes), not JSON, so no zod schema checks it. */
+  binary?: 'request' | 'response';
 }
 
 export interface SocketItem extends ItemBase {
@@ -209,7 +211,7 @@ const http = (
   path: string,
   request: ContractSchemaName | null,
   response: ContractSchemaName | null,
-  rest: ItemBase,
+  rest: ItemBase & Pick<HttpItem, 'binary'>,
 ): HttpItem => ({ kind: 'http', method, path, request, response, ...rest });
 const socket = (direction: SocketItem['direction'], type: string, schema: ContractSchemaName, rest: ItemBase): SocketItem => ({
   kind: 'socket',
@@ -316,8 +318,8 @@ export const CONTRACT: readonly ContractItem[] = [
 
   // --- server owner ---
   http('POST', '/api/admin/session', 'AdminSessionRequest', 'AdminSessionResponse', ready('GEN-061', 'any', ['ai-usage', 'learning-library', 'game-data', 'vote-review'])),
-  http('POST', '/api/admin/images', null, 'ImageUploadResponse', pending('ISK-120', 'admin', ['game-data'], 'ISK-118: body = ไฟล์ดิบ content-type `image/png` หรือ `image/webp` (ไม่ใช่ JSON); ตอบ `{id}` = sha-256 hex 64 ตัว เอาไปใส่ IconRef `{kind:"upload", id}`')),
-  http('GET', '/api/images/:id', null, null, pending('ISK-120', 'any', ['character', 'play-self', 'play-inventory'], 'ISK-118: ตอบไฟล์รูปดิบ (image/png หรือ image/webp) ไม่ใช่ JSON; id ไม่มี = 404')),
+  http('POST', '/api/admin/images', null, 'ImageUploadResponse', { ...ready('ISK-120', 'admin', ['game-data'], 'body = ไฟล์ดิบ content-type `image/png`, `image/webp` หรือ `application/octet-stream` (ไม่ใช่ JSON) ชนิดดูจาก byte แรกของไฟล์ ไม่เชื่อ content-type; ตอบ 201 `{id}` = sha-256 hex 64 ตัว เอาไปใส่ IconRef `{kind:"upload", id}`; ไฟล์เดิม = id เดิมไม่เพิ่มแถว; เกิน 204800 bytes = 413 `image_too_large` "รูปใหญ่เกิน 200 KB"; ชนิดอื่น = 415 `unsupported_image` "รับเฉพาะ PNG หรือ WebP"; เก็บใน DB จึงอยู่ใน backup'), binary: 'request' }),
+  http('GET', '/api/images/:id', null, null, { ...ready('ISK-120', 'any', ['character', 'play-self', 'play-inventory'], 'ไม่ต้อง login; ตอบไฟล์รูปดิบ content-type ตามไฟล์ (image/png หรือ image/webp) + `cache-control: public, max-age=31536000, immutable` + nosniff; id ไม่มี / รูปแบบผิด = 404 `image_not_found`; save ชุดข้อมูลที่ icon `{kind:"upload"}` อ้าง id ที่ไม่มี = 400 `invalid_input` ที่ field เช่น `[0].icon`'), binary: 'response' }),
   http('POST', '/api/admin/logout', null, null, ready('GEN-061', 'admin', ['ai-usage', 'learning-library', 'game-data', 'vote-review'])),
   http('GET', '/api/admin/game-data', null, 'GameDataListResponse', ready('GEN-147', 'admin', ['game-data'])),
   http('GET', '/api/admin/game-data/:name', null, 'GameDataSetResponse', ready('GEN-147', 'admin', ['game-data'], 'ไม่มีชุดนี้ = 404 `data_set_not_found`')),

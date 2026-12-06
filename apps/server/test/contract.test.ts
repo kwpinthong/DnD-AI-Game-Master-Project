@@ -64,15 +64,32 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
     const byKey = new Map(READY_HTTP.map((i) => [key(i), i]));
 
     /** Calls a route as the contract names it (`path` fills its `:params`) and checks the answer. */
-    async function hit(call: Call, route: string, options: { path?: string; body?: unknown; token?: string } = {}) {
+    async function hit(call: Call, route: string, options: { path?: string; body?: unknown; token?: string; file?: { bytes: Buffer; type: string } } = {}) {
       const item = byKey.get(route);
       if (!item) throw new Error(`${route} is not a ready contract endpoint`);
-      const res = await call(item.method, options.path ?? item.path, {
-        ...(options.token ? { token: options.token } : {}),
-        ...(options.body !== undefined ? { body: options.body } : {}),
-      });
+      // ISK-120: a raw file (not JSON) goes through inject; a binary answer is bytes, its error is still JSON.
+      const res = item.binary
+        ? await server!.app
+            .inject({
+              method: item.method,
+              url: options.path ?? item.path,
+              headers: { ...(options.token ? { authorization: `Bearer ${options.token}` } : {}), ...(options.file ? { 'content-type': options.file.type } : {}) },
+              ...(options.file ? { payload: options.file.bytes } : {}),
+            })
+            .then((r) => ({
+              status: r.statusCode,
+              type: String(r.headers['content-type']),
+              body: item.binary === 'response' && r.statusCode < 300 ? r.rawPayload : r.body ? (r.json() as unknown) : undefined,
+            }))
+        : await call(item.method, options.path ?? item.path, {
+            ...(options.token ? { token: options.token } : {}),
+            ...(options.body !== undefined ? { body: options.body } : {}),
+          });
       if (res.status >= 200 && res.status < 300) {
-        if (item.response === null) {
+        if (item.binary === 'response') {
+          const type = 'type' in res ? String(res.type) : '';
+          if (!/^image\/(png|webp)$/.test(type) || !Buffer.isBuffer(res.body) || res.body.length === 0) problems.push(`${route} (${res.status}): expected image bytes, got ${type}`);
+        } else if (item.response === null) {
           if (res.status !== 204 || res.body !== undefined) problems.push(`${route}: expected 204 with no body, got ${res.status}`);
         } else {
           const parsed = CONTRACT_SCHEMAS[item.response].safeParse(res.body);
@@ -300,6 +317,12 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
     await hit(call, 'GET /api/admin/game-data/:name/asset-file', { token: adminToken, path: '/api/admin/game-data/Nope/asset-file' });
     await hit(call, 'GET /api/admin/game-data-audit', { token: adminToken });
     await hit(call, 'GET /api/admin/game-data-export', { token: adminToken });
+    // ISK-120: an icon upload (raw PNG), a wrong type, and the public read back (+ an unknown id).
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+    const uploaded = await hit(call, 'POST /api/admin/images', { token: adminToken, file: { bytes: png, type: 'image/png' } });
+    await hit(call, 'POST /api/admin/images', { token: adminToken, file: { bytes: Buffer.from('GIF89a'), type: 'image/gif' } });
+    await hit(call, 'GET /api/images/:id', { path: `/api/images/${(uploaded.body as { id: string }).id}` });
+    await hit(call, 'GET /api/images/:id', { path: '/api/images/nope' });
     // GEN-168: a 👎 with reasons, then the owner's review of it.
     await hit(call, 'PUT /api/game/entries/:seq/vote', { token: t.a.token, path: `/api/game/entries/${votable!.seq}/vote`, body: { vote: 'down', reasons: ['too_long'] } });
     await hit(call, 'GET /api/admin/downvotes', { token: adminToken });
