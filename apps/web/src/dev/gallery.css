@@ -272,3 +272,38 @@
     flex-direction: column;
   }
 }
+
+/* ISK-121 icon sheet + IconPicker states */
+.gallery-icons__sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+.gallery-icons__sheet li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--text);
+  background: var(--panel);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-md);
+}
+.gallery-icons__sheet code {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.gallery-icons__states {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-5);
+}
+.gallery-icons__state h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}

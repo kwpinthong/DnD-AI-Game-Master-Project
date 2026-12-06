@@ -1,4 +1,7 @@
+import { BUILTIN_ICON_NAMES, type IconRef } from '@isekai/protocol';
 import { CONTRACT, CONTRACT_SCREENS, type ScreenId } from '@isekai/protocol/contract';
+import { useState } from 'react';
+import { GameIcon, ICON_LABELS, IconPicker, type IconPickerProps } from '../ui/index.ts';
 import { MOCK_TOKEN, mockBaseUrl, mockRoom } from '../mock/install.ts';
 import type { MockOp } from '../mock/scenarios.ts';
 import { SCENARIOS } from '../mock/scenarios.ts';
@@ -62,8 +65,52 @@ function Frame({ screen, scenarioId }: { screen: ScreenId; scenarioId: string })
   );
 }
 
+const ICON_FALLBACK: IconRef = { kind: 'builtin', name: 'fx-debuff' };
+const NOOP = () => {};
+
+/** ISK-121: the 24 built-in icons at 16 and 24 px, and the IconPicker in every state. `?section=icons` shows only this. */
+function IconsSection() {
+  const base = mockBaseUrl('normal');
+  const [value, setValue] = useState<IconRef | undefined>();
+  const picker = (title: string, props: Partial<IconPickerProps>) => (
+    <div className="gallery-icons__state">
+      <h3>{title}</h3>
+      <IconPicker apiBaseUrl={base} token={MOCK_TOKEN} value={undefined} onChange={NOOP} fallback={ICON_FALLBACK} {...props} />
+    </div>
+  );
+  return (
+    <section id="screen-icons" className="gallery-screen gallery-icons" aria-labelledby="title-icons">
+      <h2 id="title-icons">ไอคอนสถานะและสกิล (ISK-121)</h2>
+      <ul className="gallery-icons__sheet">
+        {BUILTIN_ICON_NAMES.map((n) => (
+          <li key={n}>
+            <GameIcon icon={{ kind: 'builtin', name: n }} label={ICON_LABELS[n]} size={16} />
+            <GameIcon icon={{ kind: 'builtin', name: n }} label={ICON_LABELS[n]} size={24} />
+            <span>{ICON_LABELS[n]}</span>
+            <code>{n}</code>
+          </li>
+        ))}
+      </ul>
+      <div className="gallery-icons__states">
+        {picker('ว่าง (ใช้ไอคอนตามประเภท)', {})}
+        {picker('เลือกแล้ว', { value: { kind: 'builtin', name: 'fx-poison' } })}
+        {picker('ใช้งานได้จริง (เลือกแล้วค่าเปลี่ยน)', { value, onChange: setValue })}
+        {picker('กำลังอัปโหลด', { demo: { busy: true } })}
+        {picker('error', { demo: { error: 'รูปใหญ่เกิน 200 KB' } })}
+      </div>
+    </section>
+  );
+}
+
 export function Gallery({ search }: { search: string }) {
   const params = new URLSearchParams(search);
+  if (params.get('section') === 'icons') {
+    return (
+      <div className="gallery gallery--single">
+        <IconsSection />
+      </div>
+    );
+  }
   const onlyScreen = params.get('screen');
   const onlyScenario = params.get('scenario');
   const screens = CONTRACT_SCREENS.filter((s) => !onlyScreen || s.id === onlyScreen);
@@ -120,6 +167,7 @@ export function Gallery({ search }: { search: string }) {
             </section>
           );
         })}
+        {!onlyScreen && !onlyScenario && <IconsSection />}
       </div>
     </div>
   );
