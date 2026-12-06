@@ -6,7 +6,18 @@
  * These zod schemas describe the JSON files: the importer checks its own output against them and
  * the server checks the files again at start-up (a hand edit cannot slip past).
  */
-import { IconRef, ASSET_ALIGNMENTS as ALIGNMENTS, ASSET_PERIODS as PERIODS, ASSET_RANKS as RANKS, ASSET_WEATHERS as WEATHERS } from '@isekai/protocol';
+import {
+  IconRef,
+  ASSET_ALIGNMENTS as ALIGNMENTS,
+  ASSET_EFFECT_TYPES as EFFECT_TYPES,
+  ASSET_LOCATION_SAFETIES as LOCATION_SAFETIES,
+  ASSET_PERIODS as PERIODS,
+  ASSET_RANKS as RANKS,
+  ASSET_REST_QUALITIES as REST_QUALITIES,
+  ASSET_STATS as STATS,
+  ASSET_TRIGGER_TYPES as TRIGGER_TYPES,
+  ASSET_WEATHERS as WEATHERS,
+} from '@isekai/protocol';
 import { z } from 'zod';
 
 export const REQUIRED_TABS = ['Ability', 'Item', 'NPC', 'Location', 'Start_Scenarios', 'System_Rules', 'World_Timeline'] as const;
@@ -29,30 +40,9 @@ export const TAB_FILES: Readonly<Record<TabName, string>> = {
 
 // GEN-183: one set of these with the admin form, in @isekai/protocol.
 export { RANKS, ALIGNMENTS, PERIODS, WEATHERS };
-export const TRIGGER_TYPES = ['Active', 'Passive', 'Passive + Active'] as const;
-/** What a numeric effect changes (Q-090 `Stat`). */
-export const STATS = ['HP', 'Stamina', 'd20', 'Karma', 'Coins'] as const;
+export { TRIGGER_TYPES, STATS, EFFECT_TYPES, LOCATION_SAFETIES, REST_QUALITIES };
 /** What the chronic illness of a start scenario may lower (Q-208). */
 export const ILLNESS_STATS = ['d20', 'Stamina'] as const;
-/** Numeric effects the server computes itself (Q-090 `Effect_Type`); anything qualitative goes to the AI as text. */
-export const EFFECT_TYPES = [
-  'restore',
-  'damage_mult',
-  'damage_reduce_pct',
-  'damage_block',
-  'flat_damage',
-  'dot',
-  'drain',
-  'dice_bonus',
-  'affinity',
-  'stamina_cost',
-  'env_stamina_reduce_pct',
-  'secret_quota',
-  'karma_lock',
-  /** Cancels effects for the duration (Q-116: Day10_Strategies S4, Absolute Zero Law). */
-  'nullify',
-] as const;
-
 /** Highest d20 `dice_bonus` per Rank (Q-114, F from Q-122); above it the import warns. */
 export const DICE_BONUS_CAP: Readonly<Record<Rank, number>> = { F: 1, B: 2, A: 3, S: 5, SS: 5 };
 /** Allowed exceptions to DICE_BONUS_CAP (Q-119), by Ability name / Item English name. */
@@ -165,10 +155,6 @@ export const StatusSet = z.array(StatusRecord).superRefine((rows, ctx) => {
   });
 });
 
-/** Location `Safety` (Q-161). */
-export const LOCATION_SAFETIES = ['SAFE', 'NORMAL', 'DANGER', 'RESTRICTED'] as const;
-/** Location `Rest_Quality` (Q-161). */
-export const REST_QUALITIES = ['poor', 'normal', 'good', 'excellent'] as const;
 export type LocationSafety = (typeof LOCATION_SAFETIES)[number];
 export type RestQualityValue = (typeof REST_QUALITIES)[number];
 
