@@ -12,3 +12,5 @@
 **ชั่วคราว:** พื้นโปร่งใสตัดจากภาพ preview (ดาวน์โหลด PNG ต้นฉบับไม่ได้) ขอบอาจไม่เนียนบนพื้นสว่าง ใช้ได้บนพื้น navy
 แทนด้วยไฟล์จริงตาม `docs/design/ui-v3-chat/HANDOFF-scenario-ui-assets.md` ข้อ 5.1 โดยคงชื่อไฟล์เดิม
 ตรวจเงื่อนไขการใช้เชิงพาณิชย์ของแพ็กเกจ Scenario ก่อนเผยแพร่
+
+| `kit-{panel,btn,btn-hover,slot,banner,divider}.webp` | GEN v1 UI kit จาก Scenario 2026-12-06 ref C2 ยังไม่มีโค้ดใช้ | Nok สร้างเองบนบัญชี Scenario |
