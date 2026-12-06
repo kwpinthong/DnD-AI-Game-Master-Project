@@ -4,7 +4,7 @@ import { loadConfig } from './config.ts';
 import { startServer } from './server.ts';
 
 try {
-  const config = loadConfig(process.env);
+  const config = loadConfig(process.env, console.warn);
   // The built web app, served from the same origin (Q-162); WEB_DIST_DIR overrides the default apps/web/dist.
   const webDistDir = process.env.WEB_DIST_DIR?.trim() || fileURLToPath(new URL('../../web/dist', import.meta.url));
   const server = await startServer(config, { ai: loadAiConfig(process.env), webDistDir });

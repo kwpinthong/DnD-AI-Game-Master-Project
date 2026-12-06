@@ -3,7 +3,7 @@ import type { Clock } from '../auth/join.ts';
 
 /**
  * The server owner's admin token (GEN-061, Q-058). There is no owner account: the admin code
- * (checked against ADMIN_CODE_HASH) is exchanged for a random token that lasts one hour.
+ * (checked against the hash of ADMIN_PASSWORD, or ADMIN_CODE_HASH) is exchanged for a random token that lasts one hour.
  * Tokens live in memory, keyed by their SHA-256 (the token itself is never kept): one process, one
  * replica, and a restart simply signs the owner out. Nothing here is ever logged.
  */

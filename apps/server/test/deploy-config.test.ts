@@ -52,6 +52,8 @@ describe('Railway service config (.railway/railway.ts)', () => {
   // GEN-061: the server owner's admin code hash, like CREATE_CODE_HASH: kept from Railway, empty in the example.
   it('keeps ADMIN_CODE_HASH from Railway, lists it empty in server.env.example and explains it in docs/deploy.md', () => {
     expect(source).toMatch(/ADMIN_CODE_HASH:\s*preserve\(\)/);
+    expect(source).toMatch(/CREATE_CODE:\s*preserve\(\)/);
+    expect(source).toMatch(/ADMIN_PASSWORD:\s*preserve\(\)/);
     expect(read('apps/server/server.env.example')).toMatch(/^ADMIN_CODE_HASH=$/m);
     expect(read('docs/deploy.md')).toContain('`ADMIN_CODE_HASH`');
     expect(read('docs/deploy.md')).toContain('admin-code:hash');

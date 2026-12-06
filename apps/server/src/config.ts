@@ -1,6 +1,7 @@
+import { createHash, createHmac } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isSecretHash } from './auth/pin.ts';
+import { hashSecretSync, isSecretHash } from './auth/pin.ts';
 import type { BackupConfig } from './backup/schedule.ts';
 
 export interface ServerConfig {
@@ -20,6 +21,8 @@ export interface ServerConfig {
    * Without it the dashboard is closed for everyone (POST /api/admin/session answers 503).
    */
   adminCodeHash?: string;
+  /** Stable digest of the admin secret (never the secret): ISK-116 drops sessions when it changes. */
+  adminSecretFingerprint?: string;
   /** Scheduled backups of the DB (GEN-037); none when left out (tests) or BACKUP_INTERVAL_HOURS=0. */
   backup?: BackupConfig;
   /** Q-364: extract an ended game's lore + feedback this long after it ended (LEARNING_AUTO_EXTRACT_HOURS); none = off (tests). */
@@ -32,11 +35,11 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '.
 const REQUIRED_IN_PRODUCTION = ['DB_PATH'] as const;
 
 /**
- * Reads HOST, PORT, DB_PATH, WEB_ORIGIN and CREATE_CODE_HASH.
+ * Reads HOST, PORT, DB_PATH, WEB_ORIGIN, CREATE_CODE (or CREATE_CODE_HASH) and ADMIN_PASSWORD (or ADMIN_CODE_HASH).
  * Dev defaults: 127.0.0.1, 3000, <repo>/data/isekai.sqlite, the Vite dev origin.
  * NODE_ENV=production: HOST defaults to 0.0.0.0, DB_PATH is required, WEB_ORIGIN is optional (none = same-origin only).
  */
-export function loadConfig(env: Record<string, string | undefined>): ServerConfig {
+export function loadConfig(env: Record<string, string | undefined>, log: (line: string) => void = () => {}): ServerConfig {
   const production = env.NODE_ENV === 'production';
   const value = (name: string) => env[name]?.trim() || undefined;
 
@@ -63,19 +66,30 @@ export function loadConfig(env: Record<string, string | undefined>): ServerConfi
   }
 
   const dbPath = value('DB_PATH');
-  const createCodeHash = value('CREATE_CODE_HASH');
-  if (createCodeHash !== undefined && !isSecretHash(createCodeHash)) {
-    // The value is not printed: it may be the create code itself pasted by mistake.
-    throw new Error(
-      'CREATE_CODE_HASH must be a hash from "pnpm --filter @isekai/server run create-code:hash" (scrypt$...), not the create code itself',
-    );
-  }
-  const adminCodeHash = value('ADMIN_CODE_HASH');
-  if (adminCodeHash !== undefined && !isSecretHash(adminCodeHash)) {
-    throw new Error(
-      'ADMIN_CODE_HASH must be a hash from "pnpm --filter @isekai/server run admin-code:hash" (scrypt$...), not the admin code itself',
-    );
-  }
+  // A direct value (ADMIN_PASSWORD / CREATE_CODE) wins over *_HASH; only its hash is kept (ISK-115).
+  const secretHash = (directName: string, hashName: string, script: string, what: string) => {
+    const direct = value(directName);
+    const hash = value(hashName);
+    if (direct !== undefined) {
+      if ([...direct].length < 8) throw new Error(`${directName} must be at least 8 characters`);
+      if (hash !== undefined) log(`[config] ${directName} is set: ${hashName} ignored`);
+      return { hash: hashSecretSync(direct), direct };
+    }
+    if (hash !== undefined && !isSecretHash(hash)) {
+      // The value is not printed: it may be the code itself pasted by mistake.
+      throw new Error(`${hashName} must be a hash from "pnpm --filter @isekai/server run ${script}" (scrypt$...), not the ${what} itself`);
+    }
+    return { hash, direct };
+  };
+  const create = secretHash('CREATE_CODE', 'CREATE_CODE_HASH', 'create-code:hash', 'create code');
+  const admin = secretHash('ADMIN_PASSWORD', 'ADMIN_CODE_HASH', 'admin-code:hash', 'admin code');
+  const createCodeHash = create.hash;
+  const adminCodeHash = admin.hash;
+  const adminSecretFingerprint = admin.direct !== undefined
+    ? createHmac('sha256', 'isekai-admin-fingerprint-v1').update(admin.direct).digest('hex')
+    : adminCodeHash !== undefined
+      ? createHash('sha256').update(adminCodeHash).digest('hex')
+      : undefined;
   const resolvedDbPath = dbPath ? resolve(dbPath) : resolve(repoRoot, 'data', 'isekai.sqlite');
   const backup = backupConfig(value, resolvedDbPath);
   const extractText = value('LEARNING_AUTO_EXTRACT_HOURS') ?? '24';
@@ -90,6 +104,7 @@ export function loadConfig(env: Record<string, string | undefined>): ServerConfi
     webOrigins,
     ...(createCodeHash ? { createCodeHash } : {}),
     ...(adminCodeHash ? { adminCodeHash } : {}),
+    ...(adminSecretFingerprint ? { adminSecretFingerprint } : {}),
     ...(backup ? { backup } : {}),
     ...(extractHours > 0 ? { learningAutoExtractMs: Math.round(extractHours * 3_600_000) } : {}),
   };
