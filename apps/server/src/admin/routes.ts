@@ -24,6 +24,8 @@ import { registerFeedbackAdminRoutes } from '../feedback/routes.ts';
 export interface AdminRouteOptions {
   /** scrypt hash of the server owner's admin code (ADMIN_CODE_HASH); without it the dashboard is closed. */
   adminCodeHash?: string;
+  /** ISK-116: the admin secret's stable fingerprint (config.adminSecretFingerprint); sessions of another one do not count. */
+  adminSecretFingerprint?: string;
   /** Prices and the per-game ceiling the dashboard compares against. */
   ai: AiConfig;
   /** Server log; gets one line when an IP is locked out (masked IP, never the code). */
@@ -54,7 +56,7 @@ export function registerAdminRoutes(app: FastifyInstance, db: Db, now: Clock, op
   const checkCode = createKeyedCodeChecker(options.adminCodeHash, now, (ip, until) =>
     options.log?.(`[admin] wrong admin code ${CREATE_CODE_LIMIT.maxFailures} times from ${maskIp(ip)}: locked until ${new Date(until).toISOString()}`),
   );
-  const sessions = createAdminSessions(now);
+  const sessions = createAdminSessions(db, now, options.adminSecretFingerprint ?? '');
 
   /** Sends 403 and returns true unless the request carries a live admin token. */
   function refuse(request: FastifyRequest, reply: FastifyReply): boolean {

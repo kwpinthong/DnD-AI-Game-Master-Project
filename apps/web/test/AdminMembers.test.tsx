@@ -86,7 +86,7 @@ function server({
 }
 
 async function openTab() {
-  sessionStorage.setItem(ADMIN_TOKEN_KEY, 'adm-1');
+  localStorage.setItem(ADMIN_TOKEN_KEY, JSON.stringify({ token: 'adm-1', expiresAt: '2999-01-01T00:00:00.000Z' }));
   render(<AdminDashboard apiBaseUrl="http://api" />);
   fireEvent.click(screen.getByRole('button', { name: 'เกม' }));
   await screen.findByRole('table', { name: 'รายการเกม' });
@@ -357,7 +357,7 @@ describe('ISK020_C6_401 goes to the admin code page', () => {
     await openTab();
     openGame('ทดสอบ');
     expect(await screen.findByLabelText('admin code')).toBeTruthy();
-    expect(sessionStorage.getItem(ADMIN_TOKEN_KEY)).toBeNull();
+    expect(localStorage.getItem(ADMIN_TOKEN_KEY)).toBeNull();
   });
 
   it('on the kick', async () => {

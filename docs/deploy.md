@@ -64,7 +64,7 @@ create code คือรหัสระดับ server ที่ต้องใ
 admin code คือรหัสของเจ้าของ server คนเดียว (Q-058) ใช้เปิดหน้า `/admin` ที่ดู token และค่าใช้จ่ายของ AI GM ทุกเกม (ไม่มี narration ชื่อ หรือ action) server รับเป็นข้อความตรงๆ ใน `ADMIN_PASSWORD` (ยาวอย่างน้อย 8 ตัวอักษร) แล้ว hash เองตอน start ตั้งให้ต่างจาก create code
 1. Railway → Variables → New Variable ชื่อ `ADMIN_PASSWORD` ใส่รหัส admin แล้วกด **Seal** (Sealed variable)
 2. ทางเลือกแบบเดิม: ตั้ง `ADMIN_CODE_HASH` แทน โดยรัน `pnpm --silent --filter @isekai/server run admin-code:hash` พิมพ์ admin code กด Enter ตามด้วย Ctrl+D (PowerShell / cmd: Ctrl+Z แล้ว Enter) แล้วใส่บรรทัด `scrypt$...` ถ้าตั้งทั้งสองอย่าง server ใช้ `ADMIN_PASSWORD`
-3. เปิด `https://<domain>/admin` ใส่ admin code → ได้ admin token อายุ 1 ชั่วโมง (เก็บใน sessionStorage ของ tab นั้น ปิด tab = ออก) server เก็บแค่ SHA-256 ของ token ใน memory รีสตาร์ทแล้วต้องใส่ใหม่
+3. เปิด `https://<domain>/admin` ใส่ admin code → ได้ admin token อายุ 12 ชั่วโมง (เก็บใน localStorage ของ browser ปิด tab แล้วเปิดใหม่ยังอยู่) server เก็บแค่ SHA-256 ของ token ในตาราง admin_session จึงไม่หลุดตอน restart / deploy · เปลี่ยน ADMIN_PASSWORD แล้ว restart = session เก่าหลุดหมด · กดออกจากระบบ = ลบ session นั้น
 4. ใส่ผิด 10 ครั้งใน 10 นาที = เปิดไม่ได้ 10 นาที (นับรวมทั้ง server เหมือน create code)
 
 **ย้ายจาก GEN-041a:** ถ้า Railway ยังมี `BOOTSTRAP_INVITE_CODE` ให้ลบ `BOOTSTRAP_INVITE_CODE` ออกจาก Variables (server ไม่อ่านค่านี้แล้ว เกมที่เคยสร้างจากค่านี้ยังอยู่และยัง join ได้ด้วยโค้ดเดิม แต่ไม่มีเจ้าของเกม จึงเตะ / ออกโค้ดใหม่ / เริ่มเกมไม่ได้ ให้สร้างเกมใหม่ผ่านหน้าเว็บแทน) และถ้ายังมี `WEB_ORIGIN` เดิมก็ลบได้

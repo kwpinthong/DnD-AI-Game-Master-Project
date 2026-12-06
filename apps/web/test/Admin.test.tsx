@@ -100,7 +100,7 @@ describe('AI usage dashboard (GEN-061)', () => {
     cleanup();
     vi.unstubAllGlobals();
     vi.useRealTimers();
-    sessionStorage.clear();
+    localStorage.clear();
   });
 
   it('a wrong admin code shows the server message and no data', async () => {
@@ -110,13 +110,13 @@ describe('AI usage dashboard (GEN-061)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'เข้า dashboard' }));
     expect(await screen.findByText('admin code ไม่ถูกต้อง')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'การใช้ AI ทุกเกม' })).toBeNull();
-    expect(sessionStorage.getItem(ADMIN_TOKEN_KEY)).toBeNull();
+    expect(localStorage.getItem(ADMIN_TOKEN_KEY)).toBeNull();
   });
 
   it('C1: totals of input / cached / output, the cost estimate and each purpose, for all games and one game', async () => {
     fakeServer({ overview: overview(), detail: detail() });
     await login();
-    expect(sessionStorage.getItem(ADMIN_TOKEN_KEY)).toBe('adm-1');
+    expect(JSON.parse(localStorage.getItem(ADMIN_TOKEN_KEY)!)).toEqual({ token: 'adm-1', expiresAt: '2026-11-22T13:00:00.000Z' });
 
     const all = screen.getByRole('region', { name: 'ยอดรวมทุกเกม' });
     expect(within(all).getByText('2,800')).toBeTruthy();
@@ -223,7 +223,7 @@ describe('AI usage dashboard (GEN-061)', () => {
     await act(() => vi.advanceTimersByTimeAsync(USAGE_POLL_MS));
     expect(screen.getByLabelText('admin code')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toBe('หน้านี้สำหรับเจ้าของ server เท่านั้น');
-    expect(sessionStorage.getItem(ADMIN_TOKEN_KEY)).toBeNull();
+    expect(localStorage.getItem(ADMIN_TOKEN_KEY)).toBeNull();
   });
 
   it('C6: a game with no call shows an empty state instead of empty tables', async () => {
@@ -265,5 +265,50 @@ describe('AI usage dashboard (GEN-061)', () => {
     expect(within(sum).queryByText('$0.0000')).toBeNull();
     const models = within(game).getByRole('table', { name: 'แยกตาม model' });
     expect(within(models).getByRole('row', { name: /mystery-model-9 1 4,000 0 400 ไม่ทราบราคา/ })).toBeTruthy();
+  });
+});
+
+describe('ISK-116 the admin token stays in localStorage for its 12 hours', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  /** Any data route answers with the overview for `Bearer t1`, or 403 when `forbidden`. */
+  function stubFetch(forbidden = false) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const auth = new Headers(init?.headers).get('authorization');
+        if (forbidden || auth !== 'Bearer t1') return Response.json({ code: 'forbidden', message: 'หน้านี้สำหรับเจ้าของ server เท่านั้น' }, { status: 403 });
+        return String(input).endsWith('/api/admin/ai-usage') ? Response.json(overview()) : Response.json(detail());
+      }),
+    );
+  }
+  const future = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  const past = new Date(Date.now() - 1000).toISOString();
+
+  it('ISK-116_C7_web_keeps_or_drops_the_stored_token', async () => {
+    stubFetch();
+    localStorage.setItem(ADMIN_TOKEN_KEY, JSON.stringify({ token: 't1', expiresAt: future }));
+    render(<AdminDashboard apiBaseUrl="" />);
+    expect(await screen.findByRole('table', { name: 'รายเกม' })).toBeTruthy();
+    expect(screen.queryByLabelText('admin code')).toBeNull();
+    cleanup();
+
+    for (const stored of [JSON.stringify({ token: 't1', expiresAt: past }), 't1', '', '{bad']) {
+      localStorage.setItem(ADMIN_TOKEN_KEY, stored);
+      expect(() => render(<AdminDashboard apiBaseUrl="" />)).not.toThrow();
+      expect(screen.getByLabelText('admin code')).toBeTruthy();
+      expect(localStorage.getItem(ADMIN_TOKEN_KEY), stored).toBeNull();
+      cleanup();
+    }
+
+    stubFetch(true);
+    localStorage.setItem(ADMIN_TOKEN_KEY, JSON.stringify({ token: 't1', expiresAt: future }));
+    render(<AdminDashboard apiBaseUrl="" />);
+    expect(await screen.findByLabelText('admin code')).toBeTruthy();
+    expect(localStorage.getItem(ADMIN_TOKEN_KEY)).toBeNull();
   });
 });
