@@ -109,14 +109,15 @@ describe('production start (NODE_ENV=production, node on src)', { timeout: 60_00
     expect(me.status).toBe(200);
   });
 
-  it('exits 1 naming WEB_ORIGIN when it is missing, and nothing listens', { timeout: 60_000 }, async () => {
+  it('ISK-114_C2_exits 1 naming DB_PATH (not WEB_ORIGIN) when DB_PATH is missing, and nothing listens', { timeout: 60_000 }, async () => {
     const port = await freePort();
-    const { WEB_ORIGIN: _omit, ...env } = railwayEnv(join(dir, 'isekai.sqlite'), port);
+    const { WEB_ORIGIN: _w, DB_PATH: _d, ...env } = railwayEnv(join(dir, 'isekai.sqlite'), port);
 
     const result = spawnSync(process.execPath, START, { cwd: repoRoot, env, encoding: 'utf8', timeout: 30_000 });
 
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain('WEB_ORIGIN');
+    expect(result.stderr).toContain('DB_PATH');
+    expect(result.stderr).not.toContain('WEB_ORIGIN');
     expect(await isListening(port)).toBe(false);
   });
 });
