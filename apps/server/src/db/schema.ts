@@ -203,3 +203,5 @@ export * from './schema-npc-chat.ts';
 export * from './schema-close.ts';
 // ISK-010: players' bug reports / ideas and the owner's status changes, own file for the same reason.
 export * from './schema-feedback.ts';
+// ISK-116: the server owner's admin sessions (token SHA-256 only), own file for the same reason.
+export * from './schema-admin.ts';

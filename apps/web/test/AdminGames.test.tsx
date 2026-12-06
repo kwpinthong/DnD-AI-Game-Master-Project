@@ -57,7 +57,7 @@ function server({ list = [() => Response.json({ games: FOUR })], close }: { list
 }
 
 function openTab() {
-  sessionStorage.setItem(ADMIN_TOKEN_KEY, 'adm-1');
+  localStorage.setItem(ADMIN_TOKEN_KEY, JSON.stringify({ token: 'adm-1', expiresAt: '2999-01-01T00:00:00.000Z' }));
   render(<AdminDashboard apiBaseUrl="http://api" />);
   fireEvent.click(screen.getByRole('button', { name: 'เกม' }));
 }
@@ -72,7 +72,7 @@ const closes = (calls: Call[]) => calls.filter((c) => c.method === 'POST');
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  sessionStorage.clear();
+  localStorage.clear();
 });
 
 describe('C1 the game list', () => {
@@ -197,7 +197,7 @@ describe('C3 sending the close', () => {
     typeName('ทดสอบ');
     fireEvent.click(confirmButton());
     expect(await screen.findByLabelText('admin code')).toBeTruthy();
-    expect(sessionStorage.getItem(ADMIN_TOKEN_KEY)).toBeNull();
+    expect(localStorage.getItem(ADMIN_TOKEN_KEY)).toBeNull();
   });
 
   it('401 on the list goes back to the admin code page too', async () => {
