@@ -155,7 +155,7 @@ export function readRawDataSets(dir: string = DEFAULT_ASSETS_DIR): RawDataSets {
 }
 
 /** Checks every data set and builds the lookups. `where(set)` names the source in an error. */
-export function buildGameAssets(raw: RawDataSets, where: (set: DataSetName) => string = (set) => `game data set ${set}`): GameAssets {
+export function buildGameAssets(raw: RawDataSets, where: (set: DataSetName) => string = (set) => `game data set ${set}`, options: { onDropSource?: (line: string) => void } = {}): GameAssets {
   const tab = <T extends TabName>(set: T): TabRecords[T] | undefined => {
     if (raw[set] === undefined) {
       if ((REQUIRED_TABS as readonly string[]).includes(set)) throw new AssetLoadError(`${where(set)} is missing`, { '(root)': 'ไม่มีข้อมูล' });
@@ -197,16 +197,21 @@ export function buildGameAssets(raw: RawDataSets, where: (set: DataSetName) => s
   const playerMemory = parseSet(raw.Player_Memory, 'Player_Memory', where('Player_Memory')) as PlayerMemorySettings;
 
   if (raw.Status === undefined) throw new AssetLoadError(`${where('Status')} is missing`, { '(root)': 'ไม่มีข้อมูล' });
-  const statuses = parseSet(raw.Status, 'Status', where('Status')) as StatusRecord[];
+  let statuses = parseSet(raw.Status, 'Status', where('Status')) as StatusRecord[];
   // ISK-119: a source is a real Ability / Item. This also stops an Ability / Item edit that drops or renames one.
   const unknown: Record<string, string> = {};
+  const known = (src: string) => abilities.some((a) => a.name === src) || items.some((it) => it.name === src || it.nameEn === src);
   statuses.forEach((s, i) =>
     s.sources.forEach((src, j) => {
-      if (!abilities.some((a) => a.name === src) && !items.some((it) => it.name === src || it.nameEn === src)) {
-        unknown[`[${i}].sources[${j}]`] = `สถานะ ${s.name} อ้างถึง "${src}" ซึ่งไม่มีใน Ability / Item`;
-      }
+      if (!known(src)) unknown[`[${i}].sources[${j}]`] = `สถานะ ${s.name} อ้างถึง "${src}" ซึ่งไม่มีใน Ability / Item`;
     }),
   );
+  // ISK-162: at boot a dangling source is dropped (and reported) so the server still starts; a save stays strict.
+  if (options.onDropSource && Object.keys(unknown).length > 0) {
+    options.onDropSource(`[game-data] Status refers to missing Ability / Item, source dropped for this run (DB row unchanged): ${Object.values(unknown).join('; ')}`);
+    statuses = statuses.map((s) => ({ ...s, sources: s.sources.filter(known) }));
+    for (const k of Object.keys(unknown)) delete unknown[k];
+  }
   if (Object.keys(unknown).length > 0) {
     throw new AssetLoadError(`${where('Status')} does not match the status schema: ${Object.entries(unknown).slice(0, 5).map(([f, m]) => `field ${f}: ${m}`).join('; ')}`, unknown, 'Status');
   }

@@ -150,7 +150,7 @@ export function openGameData(
   function startAssets(): GameAssets {
     for (;;) {
       try {
-        return buildGameAssets(effective(rows()));
+        return buildGameAssets(effective(rows()), undefined, { onDropSource: log });
       } catch (error) {
         // No set to blame, no file to use, or the file already failed: refuse to start as before.
         if (!(error instanceof AssetLoadError) || !error.set || fallbacks.has(error.set) || seed[error.set] === undefined) throw error;

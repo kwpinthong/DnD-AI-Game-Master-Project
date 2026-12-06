@@ -1,5 +1,6 @@
 import { AdminSessionResponse, ApiError, CharacterResponse, GmConsoleResponse, InventoryResponse, type IconRef } from '@isekai/protocol';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import Database from 'better-sqlite3';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAiConfig } from '../src/ai/config.ts';
 import { buildGameAssets, readRawDataSets } from '../src/assets/load.ts';
 import { hashPin } from '../src/auth/pin.ts';
@@ -125,6 +126,63 @@ describe('ISK-119 on the server', { timeout: 60_000 }, () => {
     expect((await put(token, 'Status', rows.filter((r) => r.name !== FEAR))).status).toBe(200);
     for (let i = 0; i < 2; i++) expect((await character(t, t.b)).statuses).toEqual([{ label: FEAR, kind: 'debuff', description: '', icon: { kind: 'builtin', name: 'fx-debuff' } }]);
     expect(lines.filter((l) => l === `[status] no Status row for "${FEAR}"`)).toHaveLength(1);
+  });
+
+  /** ISK-162: boot, stop, drop Venom from the Ability row in the DB (and tweak Status rows), boot again on the same DB. */
+  async function bootWithoutVenom(editStatus: (rows: Record<string, unknown>[]) => Record<string, unknown>[] = (r) => r) {
+    await boot();
+    await server!.close();
+    const db = new Database(`${dataDir}/isekai.sqlite`);
+    const json = (name: string) => JSON.parse((db.prepare('select json from game_data_set where name = ?').get(name) as { json: string }).json) as Record<string, unknown>[];
+    const set = db.prepare('update game_data_set set json = ? where name = ?');
+    set.run(JSON.stringify(json('Ability').filter((r) => r.name !== 'Venom of Despair')), 'Ability');
+    set.run(JSON.stringify(editStatus(json('Status'))), 'Status');
+    db.close();
+    return boot();
+  }
+
+  it('ISK-162_C1_boot_survives: a Status source gone from Ability does not stop the server and the DB keeps it', async () => {
+    const { token } = await bootWithoutVenom();
+    const res = await call('GET', '/api/admin/game-data/Status', { token });
+    expect(res.status).toBe(200);
+    expect((res.body as { value: { sources: string[] }[] }).value[0]!.sources).toEqual(['Venom of Despair']);
+  });
+
+  it('ISK-162_C2_player_view: the curse still shows its Status row and the dropped source is warned', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const { t, gameId } = await bootWithoutVenom();
+      curseB(t, gameId);
+      const row = server!.assets.statuses.find((s) => s.name === FEAR)!;
+      expect((await character(t, t.b)).statuses).toEqual([{ label: FEAR, kind: 'debuff', description: row.description, icon: { kind: 'builtin', name: 'fx-fear' } }]);
+      expect(warn.mock.calls.some((c) => String(c[0]).includes('Venom of Despair'))).toBe(true);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('ISK-162_C3_drop_only_missing: only the missing source is cut from the row', async () => {
+    await bootWithoutVenom((rows) => rows.map((r, i) => (i === 0 ? { ...r, sources: ['Venom of Despair', 'Mark of Paranoia'] } : r)));
+    expect(server!.assets.statuses[0]!.sources).toEqual(['Mark of Paranoia']);
+  });
+
+  it('ISK-162_C4_item_nameEn_kept: an Item source by nameEn is not cut', async () => {
+    await bootWithoutVenom((rows) => rows.map((r, i) => (i === 1 ? { ...r, sources: ['Chalice of the First Dawn'] } : r)));
+    expect(server!.assets.statuses[1]!.sources).toEqual(['Chalice of the First Dawn']);
+  });
+
+  it('ISK-162_C5_row_stays: a row left with no source is still there and the list answers 200', async () => {
+    const { token } = await bootWithoutVenom();
+    expect(server!.assets.statuses[0]!.name).toBe(FEAR);
+    expect(server!.assets.statuses[0]!.sources).toEqual([]);
+    expect((await call('GET', '/api/admin/game-data/Status', { token })).status).toBe(200);
+  });
+
+  it('ISK-162_C6_degraded_put: a degraded server still accepts a Status save with sources []', async () => {
+    const { token } = await bootWithoutVenom();
+    const rows = (await getSet(token, 'Status')).value;
+    expect((await put(token, 'Status', rows.map((r, i) => (i === 0 ? { ...r, sources: [] } : r)))).status).toBe(200);
+    expect((await getSet(token, 'Status')).value[0]!.sources).toEqual([]);
   });
 
   it('ISK-119_C7_drowsy_http: a drowsy character has one ง่วงซึม status with the sleep icon; a rested one has none', async () => {
