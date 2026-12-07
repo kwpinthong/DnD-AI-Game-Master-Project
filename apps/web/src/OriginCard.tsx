@@ -2,7 +2,7 @@ import type { CharacterView, OriginKind, OriginView } from '@isekai/protocol';
 import { useEffect, useId, useRef, useState } from 'react';
 import { characterCall, originCall } from './game-api.ts';
 import { FeedbackButton } from './ui/FeedbackDialog.tsx';
-import { Button, Skeleton, VisibilityBadge } from './ui/index.ts';
+import { Button, Divider, Skeleton, VisibilityBadge } from './ui/index.ts';
 import './pregame.css';
 
 /** Rare starts say so in a word (never the odds); a standard start has no tag. */
@@ -57,7 +57,7 @@ export function OriginCard({
     <div className="origin-veil">
       <FeedbackButton apiBaseUrl={apiBaseUrl} token={token} page="spawn" />
       <div
-        className="origin-card panel--ornament"
+        className="origin-card panel framed"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -121,6 +121,7 @@ export function OriginCard({
           </>
         )}
 
+        <Divider />
         <div className="origin-card__actions" ref={actions}>
           <Button variant="primary" onClick={onClose}>
             เริ่มเล่น

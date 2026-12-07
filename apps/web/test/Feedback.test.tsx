@@ -346,7 +346,7 @@ describe('ISK-011 the ฟีดแบ็ก tab in /admin', () => {
     const error = await screen.findByRole('alert');
     expect(error.className).toContain('state--error');
     state.reply = 'rows';
-    fireEvent.click(within(error).getByRole('button', { name: 'ลองอีกครั้ง' }));
+    fireEvent.click(within(error).getByRole('button', { name: 'ลองใหม่' }));
     await screen.findByRole('table', { name: 'รายงานจากผู้เล่น' });
     expect(bodyRows()).toHaveLength(3);
   });

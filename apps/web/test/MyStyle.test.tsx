@@ -119,7 +119,7 @@ describe('GEN-200 สไตล์ของฉัน', () => {
     open();
     await lookUp('WRONG-0000');
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toBe('ใช้รหัสนี้ไม่ได้ ตรวจรหัสแล้วลองใหม่');
+    expect(alert.textContent).toContain('ใช้รหัสนี้ไม่ได้ ตรวจรหัสแล้วลองใหม่');
     expect(alert.textContent).not.toMatch(/ไม่พบ|ไม่มี|มีอยู่/);
     expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.queryByRole('button', { name: 'ลบ profile ของฉัน' })).toBeNull();

@@ -1,13 +1,11 @@
 import { joinFieldErrors, type JoinField, type Member } from '@isekai/protocol';
 import { useState, type FormEvent } from 'react';
-import keyart from './assets/illustrations/home-keyart.webp';
 import { useFieldErrors } from './form-state.ts';
 import { PinInput } from './PinInput.tsx';
 import { postJoin } from './session.ts';
 import { Button, Field, Panel } from './ui/index.ts';
 import { myGamesText } from './ui/strings.ts';
 import './pregame.css';
-import './home-art.css';
 
 type Values = Record<JoinField, string>;
 
@@ -64,9 +62,7 @@ export function JoinForm({
 
   return (
     <div className="pregame">
-      {/* the painting has no words in it, so it is decoration */}
-      <img className="pregame__keyart" src={keyart} alt="" width={1024} height={683} />
-      <Panel title="เข้าร่วมเกม" className="pregame__panel">
+      <Panel title="เข้าร่วมเกม" variant="framed" className="pregame__panel">
         <form onSubmit={submit} noValidate>
           <h2 className="pregame__title">เข้าร่วมเกม</h2>
           <p className="pregame__lead">{rejoin ? myGamesText.rejoinLead : 'ใส่โค้ดเกมที่เพื่อนส่งให้ แล้วตั้งชื่อกับ PIN ของคุณ'}</p>

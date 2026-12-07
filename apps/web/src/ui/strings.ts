@@ -8,7 +8,7 @@ export const uiText = {
   },
   hit: { title: 'เกิดกับคุณ', unknownActor: 'ไม่รู้ว่าใครทำ', acknowledge: 'รับทราบ' },
   toast: { info: '', success: 'สำเร็จ:', danger: 'ผิดพลาด:', close: 'ปิด' },
-  error: { title: 'เกิดข้อผิดพลาด', retry: 'ลองอีกครั้ง' },
+  error: { title: 'เกิดข้อผิดพลาด', retry: 'ลองใหม่' },
   stepper: {
     count: (step: number, of: number) => `ขั้นที่ ${step} / ${of}`,
     mark: { done: '✓', current: '◆', todo: '◇' },
@@ -608,6 +608,10 @@ export const createGameText = {
 export const myGamesText = {
   title: 'เกมของฉัน',
   empty: 'ยังไม่มีเกมในเครื่องนี้ เข้าร่วมหรือสร้างเกมก่อน',
+  emptyTitle: 'ยังไม่มีเกม',
+  create: 'สร้างเกม',
+  lastPlayed: (when: string) => `เล่นล่าสุด ${when}`,
+  offlineMessage: 'ติดต่อเกมนี้ไม่ได้ เซิร์ฟเวอร์อาจกำลังรีสตาร์ต ลองใหม่อีกสักครู่',
   unnamed: 'เกมที่ยังไม่รู้ชื่อ',
   as: (name: string) => `ชื่อ ${name}`,
   status: {
@@ -640,6 +644,12 @@ export const lobbyText = {
   single: 'กดพร้อมเพื่อเริ่มเกม',
   retry: 'ลองเริ่มอีกครั้ง',
   settingsLocked: 'ตั้งค่าตอนสร้างเกมแล้ว แก้ไม่ได้',
+  /** ISK-138: the locked settings, as text. */
+  toneLine: 'โทน',
+  npcLine: 'บทพูด NPC',
+  loadFailed: 'โหลดห้องรอไม่ได้',
+  loading: 'กำลังโหลดห้องรอ…',
+  reload: 'ลองใหม่',
 } as const;
 
 // ISK-016: joining a game that already started.

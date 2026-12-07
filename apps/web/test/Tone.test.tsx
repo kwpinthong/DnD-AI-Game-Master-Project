@@ -69,7 +69,7 @@ describe('GEN-177 lobby', () => {
   it('C3 / ISK-019: the tone is set at creation; the lobby shows it read-only', async () => {
     const started = { ...LOBBY, tone: 'B' as const, status: 'started' as const, startedAt: '2026-01-01T00:00:00.000Z' };
     render(<Lobby apiBaseUrl={base('lobby')} token={MOCK_TOKEN} onSessionLost={noop} initial={started} />);
-    expect(screen.getByText('โทนภาษา: ตำนานโบราณ ภาษาสูง')).toBeTruthy();
+    expect(screen.getByText('โทน: ตำนานโบราณ ภาษาสูง')).toBeTruthy();
     expect(screen.queryByRole('radiogroup', { name: 'โทนภาษา' })).toBeNull();
   });
 });

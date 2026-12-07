@@ -1,7 +1,7 @@
 import { BUILTIN_ICON_NAMES, type IconRef } from '@isekai/protocol';
 import { CONTRACT, CONTRACT_SCREENS, type ScreenId } from '@isekai/protocol/contract';
 import { useState } from 'react';
-import { GameIcon, ICON_LABELS, IconPicker, type IconPickerProps } from '../ui/index.ts';
+import { AppShell, Banner, Button, Divider, GameIcon, ICON_LABELS, IconPicker, Panel, type IconPickerProps, type ShellView } from '../ui/index.ts';
 import { MOCK_TOKEN, mockBaseUrl, mockRoom } from '../mock/install.ts';
 import type { MockOp } from '../mock/scenarios.ts';
 import { SCENARIOS } from '../mock/scenarios.ts';
@@ -102,8 +102,53 @@ function IconsSection() {
   );
 }
 
+/** ISK-135: the shared kit pieces in every variant and state. `?section=ui-kit` shows only this. */
+function UiKitSection() {
+  const [view, setView] = useState<ShellView>('home');
+  const variants = ['primary', 'secondary', 'danger', 'ornate'] as const;
+  return (
+    <section id="screen-ui-kit" className="gallery-screen gallery-kit" aria-labelledby="title-ui-kit">
+      <h2 id="title-ui-kit">ชุดหน้าตา (ISK-135)</h2>
+      <Banner>Banner เกมของฉัน</Banner>
+      <Divider />
+      <Panel title="Panel framed" variant="framed">
+        <p>กรอบจาก kit-panel ใช้เป็นขอบของแผง</p>
+      </Panel>
+      <Divider />
+      <div className="gallery-kit__buttons">
+        {variants.map((v) => (
+          <div key={v} className="gallery-kit__row">
+            <Button variant={v}>{v}</Button>
+            <Button variant={v} disabled>
+              {v} disabled
+            </Button>
+            <Button variant={v} loading>
+              {v}
+            </Button>
+          </div>
+        ))}
+      </div>
+      <h3>AppShell 1366</h3>
+      <div className="gallery-kit__shell gallery-kit__shell--wide">
+        <AppShell view={view} onView={setView} compact={false} right={<Button variant="primary">สร้างเกมใหม่</Button>} />
+      </div>
+      <h3>AppShell 390</h3>
+      <div className="gallery-kit__shell gallery-kit__shell--phone">
+        <AppShell view={view} onView={setView} compact right={<Button variant="primary">สร้างเกมใหม่</Button>} />
+      </div>
+    </section>
+  );
+}
+
 export function Gallery({ search }: { search: string }) {
   const params = new URLSearchParams(search);
+  if (params.get('section') === 'ui-kit') {
+    return (
+      <div className="gallery gallery--single">
+        <UiKitSection />
+      </div>
+    );
+  }
   if (params.get('section') === 'icons') {
     return (
       <div className="gallery gallery--single">

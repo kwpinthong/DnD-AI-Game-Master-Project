@@ -160,7 +160,7 @@ describe('ISK020_C1_the player panel', () => {
     await openTab();
     openGame('ทดสอบ');
     const p = await panel();
-    fireEvent.click(within(await within(p).findByRole('alert')).getByRole('button', { name: 'ลองอีกครั้ง' }));
+    fireEvent.click(within(await within(p).findByRole('alert')).getByRole('button', { name: 'ลองใหม่' }));
     expect(await within(p).findByRole('row', { name: /นก/ })).toBeTruthy();
     expect(calls.filter((c) => c.path === '/api/admin/games/g-play/members')).toHaveLength(2);
   });

@@ -57,7 +57,7 @@ describe('GEN-127 C2 / C3 lobby (ISK-019: set at creation, read-only for everyon
   it('every member reads the level; nothing in the lobby changes it', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     render(<Lobby apiBaseUrl={base('lobby')} token={MOCK_TOKEN} onSessionLost={noop} initial={{ ...LOBBY, npcDialogue: 'high' }} pollMs={60_000} />);
-    expect(screen.getByText('บทพูดของ NPC: เยอะ')).toBeTruthy();
+    expect(screen.getByText('บทพูด NPC: เยอะ')).toBeTruthy();
     expect(screen.queryByRole('radiogroup', { name: 'บทพูดของ NPC' })).toBeNull();
     expect(bodiesOf(fetchSpy, 'PATCH')).toEqual([]);
   });

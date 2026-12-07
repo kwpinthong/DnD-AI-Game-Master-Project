@@ -19,7 +19,7 @@ import { ScenarioViewer } from '../ScenarioEditor.tsx';
 import { VoteReview } from '../VoteReview.tsx';
 import { FeedbackAdmin } from '../FeedbackAdmin.tsx';
 import { scenarioById } from '../mock/scenarios.ts';
-import { FeedbackFrame, GmConsoleFrame } from './previews.tsx';
+import { FeedbackFrame, GmConsoleFrame, SharedStatesFrame } from './previews.tsx';
 
 /**
  * What the gallery renders for each contract screen (GEN-100): the page that exists today (pre-v2) or a
@@ -167,7 +167,13 @@ export const SCREEN_VIEWS: Record<ScreenId, ScreenView> = {
     ),
   },
   'ai-usage': { page: 'AdminDashboard', socket: false, render: ({ baseUrl }) => <AdminDashboard apiBaseUrl={baseUrl} /> },
-  'my-style': { page: 'MyStyle', socket: false, render: ({ baseUrl }) => <MyStyle apiBaseUrl={baseUrl} /> },
+  'my-style': { page: 'MyStyle', socket: false, render: ({ baseUrl }) => (
+      <>
+        <MyStyle apiBaseUrl={baseUrl} />
+        <SharedStatesFrame />
+      </>
+    ),
+  },
   'game-data': {
     page: 'GameDataEditor',
     socket: false,

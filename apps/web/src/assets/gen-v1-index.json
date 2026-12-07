@@ -197,7 +197,7 @@
     },
     {
       "key": "drowsy",
-      "label": "ง่วงงุน",
+      "label": "ง่วงซึม",
       "file": "statuses/status-drowsy.webp",
       "type": "debuff"
     },

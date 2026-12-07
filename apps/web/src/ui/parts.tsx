@@ -24,16 +24,20 @@ export function Panel({
   title,
   audience = 'public',
   ornament = true,
+  variant,
   className,
   children,
 }: {
   title: string;
   audience?: 'public' | 'private';
   ornament?: boolean;
+  /** `framed` = the kit-panel image as the border (replaces the thin corners). */
+  variant?: 'framed';
   className?: string;
   children: ReactNode;
 }) {
-  const classes = ['panel', audience === 'private' && 'panel--private', ornament && 'panel--ornament', className];
+  const framed = variant === 'framed';
+  const classes = ['panel', audience === 'private' && 'panel--private', ornament && !framed && 'panel--ornament', framed && 'framed', className];
   return (
     <section className={classes.filter(Boolean).join(' ')} aria-label={title}>
       {children}
@@ -103,6 +107,10 @@ export function Toast({ tone = 'info', onClose, children }: { tone?: 'info' | 's
 export function EmptyState({ title, action, children }: { title: string; action?: ReactNode; children?: ReactNode }) {
   return (
     <div className="state state--empty">
+      {/* S1 ornament: a small speech-bubble outline; decoration only */}
+      <svg className="state__icon" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        <path d="M5 4h14v12H9l-4 4z" strokeLinejoin="round" />
+      </svg>
       <h3 className="state__title">{title}</h3>
       {children && <p className="state__text">{children}</p>}
       {action}

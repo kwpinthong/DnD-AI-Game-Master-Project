@@ -645,11 +645,11 @@ describe('GEN-101 Play as its own page (Q-265)', () => {
     const socket = await enterRoom();
     socket.receive(roomState());
     expect(screen.queryByRole('button', { name: 'ออกจากเกม' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'รายการเกม' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'เกมของฉัน' })).toBeNull();
     fireEvent.click(within(topBar()).getByRole('button', { name: 'เมนู' }));
     fireEvent.click(screen.getByRole('button', { name: 'กลับห้องรอ' }));
     expect(await screen.findByRole('button', { name: 'ออกจากเกม' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'รายการเกม' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'เกมของฉัน' })).toBeTruthy();
   });
 
   it('the menu also opens the game list from Play', async () => {
@@ -657,8 +657,10 @@ describe('GEN-101 Play as its own page (Q-265)', () => {
     socket.receive(roomState());
     fireEvent.click(within(topBar()).getByRole('button', { name: 'เมนู' }));
     fireEvent.click(screen.getByRole('button', { name: 'รายการเกม' }));
-    expect(await screen.findByRole('button', { name: 'ออกจากเกม' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'รายการเกม', pressed: true })).toBeTruthy();
+    // ISK-135: the list is the "เกมของฉัน" view of the app header; the lobby stays mounted under it.
+    const nav = await screen.findByRole('button', { name: 'เกมของฉัน' });
+    expect(nav.getAttribute('aria-current')).toBe('page');
+    expect(await screen.findByRole('region', { name: 'รายการเกม' })).toBeTruthy();
   });
 });
 

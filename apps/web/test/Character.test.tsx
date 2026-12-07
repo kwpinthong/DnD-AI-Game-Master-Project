@@ -123,7 +123,7 @@ function fill(values: Partial<typeof lin> = {}) {
     fireEvent.blur(input);
   }
   // ISK-007: the looks are picked: avatar-03 brings its default chips.
-  fireEvent.click(within(screen.getByRole('group', { name: 'รูปตัวละคร' })).getAllByRole('button')[2]!);
+  fireEvent.click(within(screen.getByRole('radiogroup', { name: 'รูปตัวละคร' })).getAllByRole('radio')[2]!);
 }
 
 /** Step 1 → step 2 (saves the identity). Off while a field is wrong. */

@@ -2,6 +2,7 @@ import { fallbackIcon, type CharacterView, type CompanionView, type InventoryEnt
 import { useState, type ReactNode } from 'react';
 import { bondBar, injuryWord, staminaWord } from '../screen-models.ts';
 import { Button, GameIcon, Meter, Skeleton, StepBar, playText } from '../ui/index.ts';
+import { skillArt, statusArt } from '../ui/gen-art.ts';
 import type { PlayData } from './play-api.ts';
 
 const t = playText;
@@ -34,7 +35,7 @@ export function StatusChip({ status }: { status: StatusView }) {
   return (
     <li className={`chip chip--${status.kind}`} title={status.description || undefined}>
       <button type="button" className="chip__btn" aria-expanded={open} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onClick={() => setOpen(true)}>
-        <GameIcon icon={status.icon} label={status.label} size={16} fallback={fallbackIcon({ status: status.kind })} />
+        <GameIcon icon={status.icon} label={status.label} size={16} fallback={fallbackIcon({ status: status.kind })} art={statusArt(status.label) ?? undefined} />
         {status.label}
       </button>
       {open && status.description && <span className="chip__desc">{status.description}</span>}
@@ -130,7 +131,7 @@ const isActive = (e: InventoryEntry) => /active/i.test(e.triggerType ?? '') && e
 export function Entry({ entry, onUse }: { entry: InventoryEntry; onUse: ((name: string) => void) | null }) {
   return (
     <li className="play-skill" title={entry.description}>
-      <GameIcon icon={entry.icon} label={entry.name} size={20} fallback={fallbackIcon(entry)} />
+      <GameIcon icon={entry.icon} label={entry.name} size={20} fallback={fallbackIcon(entry)} art={skillArt(entry.name) ?? undefined} />
       <span className="play-skill__name">{entry.name}</span>
       <span className="play-skill__meta">
         {[entry.rank ? t.inventory.rank(entry.rank) : null, entry.triggerType, entry.usesLeftToday != null ? t.inventory.usesLeft(entry.usesLeftToday) : null]

@@ -134,7 +134,7 @@ describe('ISK-019 create game in one step', () => {
       'GET /api/game': () => Response.json(game),
     });
     render(<App apiBaseUrl="" />);
-    fireEvent.click(screen.getByRole('button', { name: 'สร้างเกมใหม่' }));
+    fireEvent.click(screen.getByRole('button', { name: 'สร้างเกม' }));
     fillCreate();
     fireEvent.click(screen.getByLabelText(/มี GM คน/));
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'บทพูดของ NPC' })).getByRole('radio', { name: /เยอะ/ }));
@@ -264,8 +264,8 @@ describe('ISK-019 lobby with no host', () => {
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
     const region = screen.getByRole('region', { name: 'ห้องรอ' });
     expect(region.textContent).not.toMatch(/เจ้าของเกม|host|โฮสต์/i);
-    expect(region.textContent).toContain('บทพูดของ NPC: เยอะ');
-    expect(region.textContent).toContain('โทนภาษา: ตำนานโบราณ ภาษาสูง');
+    expect(region.textContent).toContain('บทพูด NPC: เยอะ');
+    expect(region.textContent).toContain('โทน: ตำนานโบราณ ภาษาสูง');
   });
 
   it('ISK019_C5_online 3 players, 1 ready: (1/3); a lobby_ready of another player makes it (2/3) with a ready mark', () => {

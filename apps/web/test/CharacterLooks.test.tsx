@@ -30,10 +30,11 @@ afterEach(() => {
 });
 
 const alt = (id: string) => AVATAR_PRESETS.find((p) => p.id === id)!.alt;
-const button = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement;
-const group = (name: string) => screen.getByRole('group', { name });
-const avatars = () => within(group('รูปตัวละคร')).getAllByRole('button');
-const pressed = (el: HTMLElement) => within(el).getAllByRole('button').filter((b) => b.getAttribute('aria-pressed') === 'true');
+// ISK-139: the avatar grid is a radiogroup of radios (aria-checked); the chips stay buttons (aria-pressed).
+const button = (name: string | RegExp) => (screen.queryByRole('radio', { name }) ?? screen.getByRole('button', { name })) as HTMLButtonElement;
+const group = (name: string) => (name === 'รูปตัวละคร' ? screen.getByRole('radiogroup', { name }) : screen.getByRole('group', { name }));
+const avatars = () => within(group('รูปตัวละคร')).getAllByRole('radio');
+const pressed = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('[aria-pressed="true"],[aria-checked="true"]')];
 const pressedLabel = (category: string) => pressed(group(category)).map((b) => b.textContent);
 const chip = (category: string, label: string) => fireEvent.click(within(group(category)).getByRole('button', { name: label }));
 const preview = () => group('ตัวอย่างลักษณะภายนอก').textContent ?? '';

@@ -1,7 +1,8 @@
 import { fallbackIcon, type LootOption, type LootView } from '@isekai/protocol';
 import { useEffect, useState, type FormEvent } from 'react';
 import { lootCall, type LootAction } from './game-api.ts';
-import { Button, GameIcon, Skeleton } from './ui/index.ts';
+import { skillArt } from './ui/gen-art.ts';
+import { Button, ErrorState, GameIcon, Skeleton } from './ui/index.ts';
 import './pregame.css';
 
 /** The sheet's Trigger_Type in words. */
@@ -23,8 +24,8 @@ export const lootSummary = (o: LootOption) => (o.rank === null ? `${o.name} · �
  * ISK-124: the option's picture (its own, else by trigger type). `named`: the name is its accessible name; otherwise
  * the name sits right beside it and the picture is decoration (so a label lookup by name finds the one option).
  */
-export function LootIcon({ option, named = false }: { option: LootOption; named?: boolean }) {
-  const icon = <GameIcon icon={option.icon} label={named ? option.name : ''} size={20} fallback={fallbackIcon(option)} />;
+export function LootIcon({ option, named = false, size = 20 }: { option: LootOption; named?: boolean; size?: number }) {
+  const icon = <GameIcon icon={option.icon} label={named ? option.name : ''} size={size} fallback={fallbackIcon(option)} art={skillArt(option.name) ?? undefined} />;
   return named ? icon : <span aria-hidden="true">{icon}</span>;
 }
 
@@ -40,12 +41,7 @@ const ANALYSING = 'AI กำลังอ่านบุคลิกของค�
 function Analysing() {
   return (
     <div className="loot-wait">
-      <p role="status">{ANALYSING}</p>
-      <div className="loot-wait__cards" aria-hidden="true">
-        {Array.from({ length: 6 }, (_, i) => (
-          <span key={i} className="loot-wait__card skeleton__line" />
-        ))}
-      </div>
+      <Skeleton lines={5} label={ANALYSING} />
     </div>
   );
 }
@@ -74,6 +70,8 @@ export function LootStep({
   const [skillId, setSkillId] = useState<string>();
   const [itemId, setItemId] = useState<string>();
   const [error, setError] = useState<string>();
+  /** Validation text under the group it is about (a skill or an item not chosen). */
+  const [fieldError, setFieldError] = useState<{ skill?: string | undefined; item?: string | undefined }>({});
   /** The call to repeat from the error's retry button. */
   const [retry, setRetry] = useState<LootAction>();
   /** The kind of call running now; undefined when idle. */
@@ -109,24 +107,17 @@ export function LootStep({
 
   function confirm(event: FormEvent) {
     event.preventDefault();
-    const missing = [!skillId && 'กรุณาเลือก skill 1 อย่าง', !itemId && 'กรุณาเลือกไอเท็ม 1 อย่าง'].filter(Boolean);
-    if (missing.length > 0) {
-      setRetry(undefined);
-      return setError(missing.join(' / '));
-    }
+    const missing = { skill: !skillId && 'กรุณาเลือก skill 1 อย่าง', item: !itemId && 'กรุณาเลือกไอเท็ม 1 อย่าง' };
+    setError(undefined);
+    setRetry(undefined);
+    setFieldError({ skill: missing.skill || undefined, item: missing.item || undefined });
+    if (missing.skill || missing.item) return;
     void run({ kind: 'choose', body: { skillIds: [skillId!], itemIds: [itemId!] } });
   }
 
   const errorBox = error && (
     <div className="loot__error">
-      <p className="field-error" role="alert">
-        {error}
-      </p>
-      {retry && (
-        <Button disabled={busy} onClick={() => void run(retry)}>
-          ลองใหม่
-        </Button>
-      )}
+      <ErrorState message={error} {...(retry && { onRetry: () => !busy && void run(retry) })} />
     </div>
   );
 
@@ -200,18 +191,40 @@ export function LootStep({
   const group = (kind: 'skill' | 'item', label: string, options: LootOption[], value: string | undefined, set: (id: string) => void) => (
     <fieldset role="radiogroup" aria-label={label} className="loot__group">
       <legend>{label}</legend>
-      {options.map((o) => (
-        <label key={o.id} className="choice">
-          <input type="radio" name={`loot-${kind}`} value={o.id} checked={value === o.id} onChange={() => set(o.id)} />
-          <span className="choice__body">
-            <span className="choice__title">
-              <LootIcon option={o} />
-              {lootSummary(o)}
+      <div className="loot__cards">
+        {options.map((o) => (
+          <label key={o.id} className="choice">
+            <input type="radio" name={`loot-${kind}`} value={o.id} checked={value === o.id} onChange={() => {
+                set(o.id);
+                setFieldError((f) => ({ ...f, [kind]: undefined }));
+              }}
+            />
+            <span className="choice__icon">
+              <LootIcon option={o} size={44} />
             </span>
-            <span className="choice__text"> — {o.description}</span>
-          </span>
-        </label>
-      ))}
+            <span className="choice__kind">{kind === 'skill' ? 'Skill' : 'ไอเท็ม'}</span>
+            <span className="choice__body">
+              <span className="choice__title">
+                <span className="choice__name">{o.name}</span>
+              </span>
+              {/* the summary is "name · Rank B · …": the name sits under the icon, the rest here (one text keeps the label's name whole) */}
+              <span className="choice__meta">
+                <span className="choice__sep"> · </span>
+                {lootSummary(o).slice(o.name.length + 3)}
+              </span>
+              <span className="choice__text">
+                <span className="choice__sep"> — </span>
+                {o.description}
+              </span>
+            </span>
+          </label>
+        ))}
+      </div>
+      {fieldError[kind] && (
+        <p className="field-error" role="alert">
+          {fieldError[kind]}
+        </p>
+      )}
     </fieldset>
   );
 

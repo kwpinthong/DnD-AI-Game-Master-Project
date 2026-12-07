@@ -79,7 +79,9 @@ function moveFocus(event: KeyboardEvent<HTMLElement>) {
   const at = buttons.indexOf(event.target as HTMLButtonElement);
   if (at < 0) return;
   event.preventDefault();
-  buttons[(at + step + buttons.length) % buttons.length]!.focus();
+  const next = buttons[(at + step + buttons.length) % buttons.length]!;
+  next.focus();
+  if (next.getAttribute('role') === 'radio') next.click(); // radios choose as they take focus
 }
 
 /**
@@ -92,12 +94,15 @@ export function AppearancePicker({
   looks,
   options,
   errors,
+  missing,
   onChange,
   onRetry,
 }: {
   looks: Looks;
   options: LooksOptions;
   errors: Partial<Record<LooksField, string>>;
+  /** "ยังไม่เลือก…": the parts still to pick, shown under the avatar grid after a press of ถัดไป. */
+  missing?: string | undefined;
   onChange: (next: Looks, field: LooksField) => void;
   onRetry: () => void;
 }) {
@@ -127,19 +132,24 @@ export function AppearancePicker({
         <p className="looks__sentence">{sentence ?? 'เลือกรูปและชิปให้ครบทุกหมวด แล้วประโยคที่คนอื่นเห็นจะขึ้นที่นี่'}</p>
       </div>
 
-      <div role="group" aria-label="รูปตัวละคร" className="looks__group" onKeyDown={moveFocus}>
+      <div role="radiogroup" aria-label="รูปตัวละคร" className="looks__group" onKeyDown={moveFocus}>
         <p className="looks__label">รูปตัวละคร</p>
         <div className="looks__avatars">
           {AVATAR_PRESETS.map((p) => {
             const art = avatarArt(p.id);
             return (
-              <button key={p.id} type="button" className="looks__avatar" aria-pressed={looks.avatarId === p.id} onClick={() => onChange(withAvatar(looks, p.id), 'avatar')}>
+              <button key={p.id} type="button" role="radio" className="looks__avatar" aria-checked={looks.avatarId === p.id} onClick={() => onChange(withAvatar(looks, p.id), 'avatar')}>
                 <img src={art?.src} srcSet={art?.srcSet} alt={p.alt} width={80} height={80} />
               </button>
             );
           })}
         </div>
         {error('avatar')}
+        {missing && (
+          <p className="field-error looks__error" role="alert">
+            {missing}
+          </p>
+        )}
       </div>
 
       {options.kind === 'loading' && <Skeleton lines={3} label="กำลังโหลดตัวเลือกหน้าตา…" />}

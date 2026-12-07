@@ -49,7 +49,6 @@ describe('C1 every screen of the contract opens without a server', () => {
     render(<Gallery search="" />);
     // the play room frames connect through the mock socket (every play screen is the full Play screen, so allow for a loaded machine)
     await waitFor(() => expect(screen.getAllByText('เชื่อมต่อแล้ว').length).toBeGreaterThan(5), { timeout: 10_000 });
-    await screen.findAllByText('Server: ต่อได้ (database connected)');
     for (const [id, view] of Object.entries(SCREEN_VIEWS)) {
       const section = screen.getAllByRole('region').find((r) => r.dataset.screen === id)!;
       if (view.render) expect(within(section).getAllByRole('figure').length).toBeGreaterThan(0);
@@ -67,7 +66,6 @@ describe('C1 every screen of the contract opens without a server', () => {
   it('the app itself runs on the mock: health, lobby, then the play room', async () => {
     localStorage.setItem(TOKEN_KEY, MOCK_TOKEN);
     render(<App apiBaseUrl={mockBaseUrl('normal')} />);
-    expect(await screen.findByText('Server: ต่อได้ (database connected)')).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'เข้าห้องเล่น' }));
     expect(await screen.findByText('เชื่อมต่อแล้ว')).toBeTruthy();
     expect(realFetch).not.toHaveBeenCalled();

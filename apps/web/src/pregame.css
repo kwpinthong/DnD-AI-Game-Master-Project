@@ -148,6 +148,20 @@
   margin: 3px 0 0;
 }
 
+/* ---------- My style (E9): what the AI kept on the left, how it is used + the switch on the right (one column on a phone) ---------- */
+.my-style__grid {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .my-style__grid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
 /* ---------- My style (GEN-200): the top verbs as chips in one wrapping row ---------- */
 .my-style__verbs {
   display: flex;
@@ -374,7 +388,71 @@
 }
 
 .lobby__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
   margin-top: var(--space-4);
+}
+
+/* ISK-138: a radio group drawn as cards; the input is .sr-only, the label is the card. */
+.radio-cards {
+  border: 0;
+  padding: 0;
+}
+
+.radio-cards legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.radio-cards__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-3);
+}
+
+.pregame .radio-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-height: 44px;
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--panel-deep);
+  border: var(--line-w) solid var(--line-input);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.pregame .radio-card:hover {
+  border-color: var(--line-strong);
+}
+
+.pregame .radio-card.selected {
+  border-color: var(--highlight);
+  box-shadow: inset 0 0 0 1px var(--highlight);
+}
+
+/* The hidden input holds focus: draw its ring on the card. */
+.pregame .radio-card:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.radio-card__label {
+  font-weight: 600;
+}
+
+.radio-card__hint {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.members__row .chat-avatar {
+  flex-shrink: 0;
 }
 
 .lobby .toast {
@@ -478,6 +556,39 @@
   padding: var(--space-1) 0;
 }
 
+.wizard__summary-body dl {
+  margin: 0;
+}
+
+/* the picked picture; round and small on the phone sheet, a big framed portrait on desktop */
+.wizard__summary-avatar {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin: 0 auto var(--space-2);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.review__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.review__chips li {
+  padding: var(--space-1) var(--space-3);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-pill);
+}
+
+.review__chips small {
+  color: var(--muted);
+}
+
 .wizard__summary-body dt,
 .review__list dt {
   color: var(--muted);
@@ -542,13 +653,25 @@
   min-width: 0;
 }
 
-.pregame .choice {
-  display: flex;
-  align-items: flex-start;
+/* ISK-139 (E6): option cards, the picture on top and the name under it; 1 column on a phone, 3 from tablet */
+.loot__cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
-  margin: var(--space-2) 0;
+}
+
+.pregame .choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
   padding: var(--space-3);
+  min-width: 0;
   min-height: 44px;
+  text-align: center;
+  overflow-wrap: anywhere;
   background: var(--bg);
   border: var(--line-w) solid var(--line);
   border-radius: var(--radius-md);
@@ -566,17 +689,52 @@
 }
 
 .pregame .choice input {
-  flex-shrink: 0;
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
   width: 18px;
   height: 18px;
-  margin: 3px 0 0;
+  margin: 0;
+}
+
+.choice__icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+}
+
+.choice__icon .game-icon {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--radius-sm);
+}
+
+.choice__kind {
+  color: var(--muted);
+  font-size: var(--text-xs);
 }
 
 .choice__title {
   font-weight: 600;
 }
 
-.choice__title .game-icon,
+.choice__name {
+  display: block;
+  font-size: var(--text-md);
+}
+
+.choice__meta {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* the " · " is there so the label reads "name · Rank B · …" as one line for readers */
+.choice__sep {
+  display: none;
+}
+
 .loot__kept .game-icon {
   margin-right: var(--space-1);
 }
@@ -587,6 +745,7 @@
 }
 
 .choice__text {
+  display: block;
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -602,11 +761,13 @@
   flex: 1 1 100%;
 }
 
+/* the ErrorState draws its own box; the retry button sits right under it */
 .loot__error {
   margin-top: var(--space-3);
-  padding: var(--space-3);
-  border: var(--line-w) solid var(--danger);
-  border-radius: var(--radius-md);
+}
+
+.loot__error .btn {
+  margin-top: var(--space-2);
 }
 
 .loot__error .field-error {
@@ -617,16 +778,6 @@
   margin-top: var(--space-3);
 }
 
-.loot-wait__cards {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-}
-
-.loot-wait__card {
-  height: 56px;
-  border-radius: var(--radius-md);
-}
 
 /* ---------- Origin card (4k): yours alone, over the play room ---------- */
 .origin-veil {
@@ -744,7 +895,7 @@
 .origin-inline {
   position: relative;
   contain: layout;
-  min-height: 620px;
+  min-height: 760px;
 }
 
 @keyframes origin-arrive {
@@ -828,20 +979,25 @@
   padding: 2px;
   aspect-ratio: 1;
   border: 2px solid var(--line);
-  border-radius: var(--radius-md);
+  border-radius: 50%;
   background: var(--bg);
 }
 
-.pregame .looks__avatar[aria-pressed='true'] {
+.pregame .looks__avatar[aria-checked='true'] {
   border: 3px solid var(--highlight);
   background: var(--accent);
+}
+
+.pregame .looks__avatar:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .looks__avatar img {
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: var(--radius-sm);
+  border-radius: 50%;
   object-fit: cover;
 }
 
@@ -899,8 +1055,8 @@
     flex: 1 1 auto;
   }
 
-  .loot-wait__cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .loot__cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .origin-veil {
@@ -942,7 +1098,18 @@
     order: 0;
     position: sticky;
     top: var(--space-4);
-    padding: var(--space-4);
+    padding: var(--space-2) var(--space-3);
+    border: 34px solid transparent;
+    border-image: url('./assets/frames/kit-panel.webp') 40 fill / 34px stretch;
+    border-radius: 0;
+    background: none;
+  }
+
+  .wizard__summary-avatar {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: var(--radius-sm);
   }
 
   .pregame .wizard__summary-toggle {
@@ -963,15 +1130,54 @@
   padding: 0;
 }
 
+/* ISK-137 (E3): one card per game; the status is a word in a pill, the colour only helps */
+.my-games__list {
+  display: grid;
+  gap: var(--space-3);
+}
+
 .my-games__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3) 0;
-  border-top: var(--line-w) solid var(--line);
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel);
   min-width: 0;
+}
+
+.my-games__status {
+  align-self: flex-start;
+  padding: 2px var(--space-3);
+  border: var(--line-w) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+}
+
+.my-games__status[data-state='playing'] {
+  color: var(--success);
+  border-color: var(--success);
+}
+
+.my-games__status[data-state='setup'],
+.my-games__status[data-state='lobby'] {
+  color: var(--highlight);
+  border-color: var(--highlight);
+}
+
+.my-games__status[data-state='closed'],
+.my-games__status[data-state='offline'],
+.my-games__status[data-state='kicked'] {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.my-games__error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
 }
 
 .my-games__info {

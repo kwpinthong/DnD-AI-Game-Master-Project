@@ -1,10 +1,10 @@
 import { useId, type ButtonHTMLAttributes } from 'react';
 import { uiText } from './strings.ts';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ornate';
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  /** primary = the one main action of a screen, secondary = everything else, danger = cannot be undone. */
+  /** primary = the one main action of a screen, secondary = everything else, danger = cannot be undone, ornate = the kit-btn frame image (hero actions). */
   variant?: ButtonVariant;
   /** A request is running: the button cannot be pressed, is aria-busy and says so. */
   loading?: boolean;
