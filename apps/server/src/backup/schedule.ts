@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3';
 import { statSync } from 'node:fs';
 import { backupDatabase, listBackups, pruneBackups, type BackupResult } from './backup.ts';
+import { createDriveClient, syncBackupsToDrive, type DriveConfig } from './drive.ts';
 
 export interface BackupConfig {
   /** Where the copies go; on Railway inside the volume (/data/backups). */
@@ -8,6 +9,8 @@ export interface BackupConfig {
   intervalMs: number;
   /** How many of the newest copies are kept. */
   keep: number;
+  /** ISK-108: Google Drive folder the copies are uploaded to; none = no upload. */
+  drive?: DriveConfig;
 }
 
 export interface BackupSchedule {
@@ -42,6 +45,20 @@ export function startBackupSchedule(options: BackupScheduleOptions): BackupSched
   let taken = 0;
   let stopped = false;
 
+  const drive = options.drive ? createDriveClient(options.drive) : undefined;
+  if (!drive) options.log('[backup] Google Drive upload skipped (GDRIVE_FOLDER_ID not set)');
+
+  /** A failed upload is logged and the next backup retries it (it still has no copy on Drive). */
+  async function upload(): Promise<void> {
+    if (!drive) return;
+    try {
+      const names = await syncBackupsToDrive(drive, options.dir, options.keep);
+      if (names.length > 0) options.log(`[backup] drive: uploaded ${names.join(', ')}`);
+    } catch (error) {
+      options.log(`[backup] drive: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
   function run(reason: string): Promise<void> {
     running = running.then(async () => {
       try {
@@ -53,6 +70,7 @@ export function startBackupSchedule(options: BackupScheduleOptions): BackupSched
       } catch (error) {
         options.log(`[backup] ${reason} failed: ${error instanceof Error ? error.message : String(error)}`);
       }
+      await upload();
     });
     return running;
   }
@@ -63,6 +81,8 @@ export function startBackupSchedule(options: BackupScheduleOptions): BackupSched
   const timer = setInterval(() => {
     if (!stopped) void run('scheduled');
   }, options.intervalMs);
+  // no start backup: still retry files left over from a failed upload
+  if (!first) running = running.then(upload);
   first?.unref();
   timer.unref();
 
@@ -84,6 +104,7 @@ export function startBackupSchedule(options: BackupScheduleOptions): BackupSched
         } catch (error) {
           options.log(`[backup] game end (${status}) game=${gameId} failed: ${error instanceof Error ? error.message : String(error)}`);
         }
+        await upload();
       });
       return running;
     },
