@@ -1,5 +1,6 @@
 import {
   APPEARANCE_CATEGORIES,
+  AVATAR_PRESETS,
   CHARACTER_NAME_MAX_LENGTH,
   characterFieldErrors,
   PERSONALITY_MAX_LENGTH,
@@ -7,14 +8,15 @@ import {
   type LootView,
 } from '@isekai/protocol';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { AppearancePicker, completeTraits, missingLooks, looksSentence, NO_LOOKS, type Looks, type LooksOptions } from './AppearancePicker.tsx';
+import { AppearancePicker, CATEGORY_WORD, completeTraits, missingLooks, looksSentence, NO_LOOKS, type Looks, type LooksOptions } from './AppearancePicker.tsx';
 import { useFieldErrors } from './form-state.ts';
 import { appearanceOptionsCall, characterCall, type LooksField } from './game-api.ts';
 import { LootIcon, LootStep, lootSummary } from './LootStep.tsx';
 import { Avatar } from './play/chat/Bubbles.tsx';
+import { avatarArt } from './play/ring-art.ts';
 import { StatusChip } from './play/SelfColumn.tsx';
 import { FeedbackButton } from './ui/FeedbackDialog.tsx';
-import { Button, Field, Panel, Skeleton, Stepper, VisibilityBadge, type Visibility } from './ui/index.ts';
+import { Banner, Button, Field, Panel, Skeleton, Stepper, VisibilityBadge, type Visibility } from './ui/index.ts';
 import './pregame.css';
 
 const STEPS = ['ตัวตน', 'ของติดตัว', 'ตรวจทาน'] as const;
@@ -218,7 +220,12 @@ export function CharacterScreen({
   const canOpen = (index: number) => index === 0 || (character !== null && (index === 1 || Boolean(loot?.chosen)));
   const chosen = loot?.chosen ?? null;
 
-  const summaryRows: [string, ReactNode][] = [
+  const preset = AVATAR_PRESETS.find((p) => p.id === looks.avatarId);
+  const pickedAvatar = preset && { alt: preset.alt, art: avatarArt(preset.id) };
+  /** The chip the player picked in each category, in words. */
+  const chipLabels = APPEARANCE_CATEGORIES.map((c) => [CATEGORY_WORD[c], labels?.[c].find((o) => o.id === looks.traits[c])?.label ?? '-'] as const);
+
+  const summaryRows:[string, ReactNode][] = [
     ['ชื่อจริง', values.name.trim() || '-'],
     ['ลักษณะ', looksSentence(looks, labels) ?? '-'],
     ['ความสามารถ', chosen ? chosen.skill.name : '-'],
@@ -267,12 +274,7 @@ export function CharacterScreen({
                     }}
                   </Field>
                 ))}
-                <AppearancePicker looks={looks} options={options} errors={looksErrors} onChange={changeLooks} onRetry={() => setOptionsTry((n) => n + 1)} />
-                {missing && (
-                  <p className="field-error pregame__form-error" role="alert">
-                    {missing}
-                  </p>
-                )}
+                <AppearancePicker looks={looks} options={options} errors={looksErrors} missing={missing} onChange={changeLooks} onRetry={() => setOptionsTry((n) => n + 1)} />
                 {character && <p className="pregame__note">แก้บุคลิกแล้วของติดตัวที่เลือกไว้จะถูกล้าง ต้องให้ AI วิเคราะห์บุคลิกใหม่</p>}
                 {formError && (
                   <p className="field-error pregame__form-error" role="alert">
@@ -302,7 +304,8 @@ export function CharacterScreen({
           )}
 
           {step === 2 && character && (
-            <Panel title="ตัวละครของคุณ" className="pregame__panel review">
+            <Panel title="ตัวละครของคุณ" variant="framed" className="pregame__panel review">
+              <Banner level={3}>ตรวจทานก่อนเข้าโลก</Banner>
               <div className="review__who">
                 <Avatar name={character.name} avatarId={character.avatarId} own size="lg" />
                 <h3 className="review__name display">{character.name}</h3>
@@ -317,6 +320,13 @@ export function CharacterScreen({
                 </dt>
                 <dd>{character.personality}</dd>
               </dl>
+              <ul aria-label="ลักษณะที่เลือก" className="review__chips">
+                {chipLabels.map(([term, label]) => (
+                  <li key={term}>
+                    <small>{term}</small> {label}
+                  </li>
+                ))}
+              </ul>
               <ul aria-label="ค่าเริ่มต้น" className="review__stats">
                 <li>
                   HP {character.hp.current}/{character.hp.max}
@@ -340,11 +350,11 @@ export function CharacterScreen({
                   <li>จุดอ่อน: {chosen.weakness.label}</li>
                   <li>
                     ความสามารถ: <LootIcon option={chosen.skill} named />
-                    {lootSummary(chosen.skill)}
+                    {lootSummary(chosen.skill)} — {chosen.skill.description}
                   </li>
                   <li>
                     ของติดตัว: <LootIcon option={chosen.item} named />
-                    {lootSummary(chosen.item)}
+                    {lootSummary(chosen.item)} — {chosen.item.description}
                   </li>
                 </ul>
               )}
@@ -365,14 +375,17 @@ export function CharacterScreen({
             <Button className="wizard__summary-toggle" aria-expanded={summaryOpen} onClick={() => setSummaryOpen((open) => !open)}>
               {summaryOpen ? 'ซ่อนสรุป' : 'ดูสรุป'}
             </Button>
-            <dl className="wizard__summary-body">
+            <div className="wizard__summary-body">
+              {pickedAvatar && <img className="wizard__summary-avatar" src={pickedAvatar.art?.src} srcSet={pickedAvatar.art?.srcSet} alt={pickedAvatar.alt} width={96} height={96} />}
+              <dl>
               {summaryRows.map(([term, value]) => (
                 <div key={term}>
                   <dt>{term}</dt>
                   <dd>{value}</dd>
                 </div>
               ))}
-            </dl>
+              </dl>
+            </div>
           </aside>
         )}
       </div>
