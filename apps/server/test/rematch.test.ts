@@ -316,6 +316,7 @@ describe('ISK-023 a new round in the same room', { timeout: 120_000 }, () => {
     // Drizzle only runs migrations newer than the last applied one, so the later ones (ISK-116's admin sessions, ISK-120's images) go too.
     sqlite.prepare('drop table admin_session').run();
     sqlite.prepare('drop table image_asset').run();
+    sqlite.prepare('drop table known_place').run();
     const when = journal.entries.find((e) => e.tag.endsWith('_rematch'))!.when;
     expect(sqlite.prepare('delete from __drizzle_migrations where created_at >= ?').run(when).changes).toBeGreaterThanOrEqual(1);
     sqlite.close();

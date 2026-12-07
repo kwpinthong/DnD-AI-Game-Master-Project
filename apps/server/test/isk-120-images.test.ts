@@ -184,13 +184,16 @@ describe('ISK-120 uploaded images', { timeout: 60_000 }, () => {
     const when = journal.entries.find((e) => e.tag.endsWith('_image_asset'))!.when;
     const sqlite = new Database(`${dir}/isekai.sqlite`);
     sqlite.exec('drop table image_asset');
-    expect(sqlite.prepare('delete from __drizzle_migrations where created_at >= ?').run(when).changes).toBe(1);
+    // Drizzle only runs migrations newer than the last applied one, so the later ones (ISK-153's known places) go too.
+    sqlite.exec('drop table known_place');
+    const undone = journal.entries.filter((e) => e.when >= when).length;
+    expect(sqlite.prepare('delete from __drizzle_migrations where created_at >= ?').run(when).changes).toBe(undone);
     const tables = (sqlite.prepare("select name from sqlite_master where type = 'table' and name not like 'sqlite_%'").all() as { name: string }[]).map((t) => t.name);
     const counts = () => Object.fromEntries(tables.map((t) => [t, (sqlite.prepare(`select count(*) as n from "${t}"`).get() as { n: number }).n]));
     const old = counts();
     expect(old['game']).toBeGreaterThan(0);
     migrate(drizzle(sqlite), { migrationsFolder });
-    expect(counts()).toEqual({ ...old, __drizzle_migrations: old['__drizzle_migrations']! + 1 });
+    expect(counts()).toEqual({ ...old, __drizzle_migrations: old['__drizzle_migrations']! + undone });
     expect((sqlite.prepare('select count(*) as n from image_asset').get() as { n: number }).n).toBe(0);
     sqlite.close();
   });
