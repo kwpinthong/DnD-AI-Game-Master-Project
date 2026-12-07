@@ -91,6 +91,8 @@ describe('GEN-066 travel in the play room', { timeout: 60_000 }, () => {
 
   it('Q-229 C4: the travel sheet lists destinations by zone with the Stamina cost; the place carries its zone; a trip locks as traveling', async () => {
     const t = await startedTable(server!, false);
+    // ISK-161: the rift is on the sheet only after the player has been there.
+    put(t.a.memberId, SCENARIO_ID.rift);
     put(t.a.memberId, FOUNTAIN);
     expect((await t.call('GET', '/api/game/travel')).status).toBe(401);
     const sheet = async () => {

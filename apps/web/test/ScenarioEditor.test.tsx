@@ -53,7 +53,7 @@ const created = { token: 'tok-new', expiresAt: '2026-12-22T12:00:00.000Z', membe
 
 /** The create form of a Human GM game with the scenario step open; POST /api/games answered by `answer`. */
 async function openEditor(answer: Handler = () => Response.json(created)) {
-  const fetchMock = stubApi({ 'POST /api/games': answer });
+  const fetchMock = stubApi({ 'POST /api/games': answer, 'GET /api/scenario/default': () => Response.json(defaultScenario()) });
   render(<CreateGameForm apiBaseUrl="" onCreated={() => {}} onBack={() => {}} />);
   for (const [label, value] of [['Create code', 'ลับเฉพาะ'], ['ชื่อเกม', 'ห้องทดสอบ'], ['ชื่อผู้เล่นของคุณ', 'ต้น'], ['PIN ของคุณ', '1234']] as const) {
     const input = screen.getByLabelText(label);

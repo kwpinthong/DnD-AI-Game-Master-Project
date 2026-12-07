@@ -336,11 +336,15 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-/** Parsed once at import, so a broken template fails loudly instead of reaching a game. */
-const DEFAULT_SCENARIO: Scenario = deepFreeze(Scenario.parse(template));
+/**
+ * Parsed once on first use, so a broken template fails loudly instead of reaching a game. ISK-161: not at import,
+ * so a bundle that never calls defaultScenario() drops the template (the web must not ship the secret place).
+ */
+let parsed: Scenario | undefined;
 
 /** A fresh, editable copy of the default template. */
 export function defaultScenario(): Scenario {
+  parsed ??= deepFreeze(Scenario.parse(template));
   // Plain JSON data, so a JSON round trip is a full deep copy (and works in the browser build too).
-  return JSON.parse(JSON.stringify(DEFAULT_SCENARIO)) as Scenario;
+  return JSON.parse(JSON.stringify(parsed)) as Scenario;
 }

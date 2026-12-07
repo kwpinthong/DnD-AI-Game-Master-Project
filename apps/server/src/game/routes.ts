@@ -3,6 +3,7 @@ import {
   characterFieldErrors,
   CreateGameRequest,
   createGameFieldErrors,
+  defaultScenario,
   GameReadyRequest,
   parseScenario,
   sortTimeline,
@@ -78,6 +79,50 @@ export function registerGameRoutes(app: FastifyInstance, db: Db, now: Clock, opt
     return true;
   }
 
+  /** Sends the refusal and returns true unless `createCode` is the server's create code. The code itself is never logged or echoed (Q-021). */
+  async function refuseCreateCode(createCode: string, reply: FastifyReply): Promise<boolean> {
+    const check = await checkCreateCode(createCode);
+    switch (check.kind) {
+      case 'disabled':
+        void sendError(reply, 503, {
+          code: 'create_disabled',
+          message: 'server นี้ยังไม่ได้ตั้งรหัสสร้างเกม (CREATE_CODE) จึงสร้างเกมไม่ได้',
+        });
+        return true;
+      case 'blocked':
+        reply.header('retry-after', String(Math.ceil((check.retryAt - now()) / 1000)));
+        void sendError(reply, 429, {
+          code: 'too_many_attempts',
+          message: `ใส่ create code ผิดหลายครั้ง ลองใหม่ได้ในอีก ${minutesUntil(check.retryAt, now())} นาที`,
+          retryAt: new Date(check.retryAt).toISOString(),
+        });
+        return true;
+      case 'wrong':
+        void sendError(reply, 403, { code: 'wrong_create_code', message: 'create code ไม่ถูกต้อง' });
+        return true;
+      case 'ok':
+        return false;
+    }
+  }
+
+  /**
+   * ISK-161: the default scenario for the create form, behind the create code (the web bundle no longer carries it,
+   * so the secret place is not in it). GET has no body: the code is in `x-create-code`, URI-encoded (Thai codes).
+   */
+  app.get('/api/scenario/default', async (request, reply) => {
+    const header = request.headers['x-create-code'];
+    let createCode = typeof header === 'string' ? header : '';
+    try {
+      createCode = decodeURIComponent(createCode);
+    } catch {
+      // not URI-encoded: checked as sent, so it is simply a wrong code
+    }
+    const fields = createGameFieldErrors({ createCode });
+    if (fields.createCode) return sendError(reply, 400, { code: 'invalid_input', message: 'ข้อมูลไม่ถูกต้อง', fields: { createCode: fields.createCode } });
+    if (await refuseCreateCode(createCode, reply)) return reply;
+    return reply.send(defaultScenario());
+  });
+
   app.post('/api/games', async (request, reply) => {
     const parsed = CreateGameRequest.safeParse(request.body ?? {});
     if (!parsed.success) {
@@ -91,26 +136,7 @@ export function registerGameRoutes(app: FastifyInstance, db: Db, now: Clock, opt
     // Checked before the create code so a server without AI does not use up create-code attempts.
     if (refuseWithoutAi(reply)) return reply;
 
-    // The create code itself is never logged or echoed (Q-021).
-    const check = await checkCreateCode(parsed.data.createCode);
-    switch (check.kind) {
-      case 'disabled':
-        return sendError(reply, 503, {
-          code: 'create_disabled',
-          message: 'server นี้ยังไม่ได้ตั้งรหัสสร้างเกม (CREATE_CODE) จึงสร้างเกมไม่ได้',
-        });
-      case 'blocked':
-        reply.header('retry-after', String(Math.ceil((check.retryAt - now()) / 1000)));
-        return sendError(reply, 429, {
-          code: 'too_many_attempts',
-          message: `ใส่ create code ผิดหลายครั้ง ลองใหม่ได้ในอีก ${minutesUntil(check.retryAt, now())} นาที`,
-          retryAt: new Date(check.retryAt).toISOString(),
-        });
-      case 'wrong':
-        return sendError(reply, 403, { code: 'wrong_create_code', message: 'create code ไม่ถูกต้อง' });
-      case 'ok':
-        break;
-    }
+    if (await refuseCreateCode(parsed.data.createCode, reply)) return reply;
 
     // ISK-017: the scenario is set here once, checked as the old scenario editor did (one message per field).
     let scenario: Scenario | undefined;

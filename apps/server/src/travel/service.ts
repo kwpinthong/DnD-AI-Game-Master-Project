@@ -21,8 +21,8 @@ import { ensurePhaseState, karmaOf, recordAction, savePhaseState, syncCharacterS
 import { getGameScenario } from '../scenario/store.ts';
 import { originOf } from '../game/origin.ts';
 import { START_RULES } from '../game/start-rules.ts';
-import { ASTRAL_PLANE, locationSnapshot, moveCharacter, presenceOf } from '../visibility/store.ts';
-import { hazardStaminaLoss, npcsAt, placeMap, placeOfPresence, planMove, travelSheet, type MoveContext, type MoveKind, type MoveRefusal, type Place, type ScenarioPlaces } from './rules.ts';
+import { ASTRAL_PLANE, knownPlacesOf, locationSnapshot, moveCharacter, presenceOf } from '../visibility/store.ts';
+import { hazardStaminaLoss, npcsAt, PLACE_TAG, placeMap, placeOfPresence, planMove, travelSheet, type MoveContext, type MoveKind, type MoveRefusal, type Place, type ScenarioPlaces } from './rules.ts';
 
 export interface TravelRequest {
   /** A place id (Location name). */
@@ -138,7 +138,11 @@ export function travelSheetOf(db: DbOrTx, assets: GameAssets, gameId: string, me
   const state = ensurePhaseState(db, gameId, now);
   const map = placeMap(assets);
   const stamina = state.players[memberId]?.stamina ?? 0;
-  return travelSheet(map, placeOfPresence(map, getGameScenario(db, gameId), presence.locationId), moveContext(db, assets, state, memberId, stamina, {}));
+  const scenario = getGameScenario(db, gameId);
+  // ISK-161: the secret place (ASTRAL) is listed only once the player has been there; planMove is unchanged.
+  const known = new Set(knownPlacesOf(db, memberId).map((id) => placeOfPresence(map, scenario, id)?.id));
+  const shown = { ...map, places: map.places.filter((p) => !p.tags.includes(PLACE_TAG.rift) || known.has(p.id)) };
+  return travelSheet(shown, placeOfPresence(map, scenario, presence.locationId), moveContext(db, assets, state, memberId, stamina, {}));
 }
 
 const CANNOT_ACT_MESSAGE ='ตอนนี้ย้ายที่ไม่ได้';

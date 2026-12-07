@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { GameView, RoomServerMessage } from '@isekai/protocol';
+import { defaultScenario, type GameView, type RoomServerMessage } from '@isekai/protocol';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App.tsx';
@@ -132,6 +132,7 @@ describe('ISK-019 create game in one step', () => {
       'POST /api/games': () => Response.json(created(game)),
       'GET /api/me': () => Response.json({ member: { id: ME, gameId: game.id, name: 'ต้น' } }),
       'GET /api/game': () => Response.json(game),
+      'GET /api/scenario/default': () => Response.json(defaultScenario()),
     });
     render(<App apiBaseUrl="" />);
     fireEvent.click(screen.getByRole('button', { name: 'สร้างเกม' }));
@@ -238,6 +239,7 @@ describe('ISK-019 create game in one step', () => {
     stubApi({
       'POST /api/games': () =>
         Response.json({ code: 'invalid_input', message: 'scenario ไม่ถูกต้อง', fields: { 'timeline.0.title': 'ห้ามว่าง' } }, { status: 400 }),
+      'GET /api/scenario/default': () => Response.json(defaultScenario()),
     });
     render(<CreateGameForm apiBaseUrl="" onCreated={noop} onBack={noop} />);
     fillCreate();
