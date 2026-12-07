@@ -1,4 +1,4 @@
-import { ApiError, CompanionsResponse, InventoryResponse, SurroundingsResponse, TravelResponse, type CharacterView, type CompanionView, type InventoryView, type NpcView, type OtherCharacterView } from '@isekai/protocol';
+import { ApiError, CompanionsResponse, InventoryResponse, MapView, SurroundingsResponse, TravelResponse, type CharacterView, type CompanionView, type InventoryView, type NpcView, type OtherCharacterView } from '@isekai/protocol';
 import { useEffect, useState } from 'react';
 import { apiUrl, fetchWithTimeout } from '../session.ts';
 
@@ -43,6 +43,9 @@ export async function changeCompanion(baseUrl: string, token: string, action: { 
 }
 
 export const fetchTravel =(baseUrl: string, token: string) => getJson(baseUrl, token, '/api/game/travel', TravelResponse);
+
+/** ISK-156: the map by what this player knows (fog of war is decided by the server). */
+export const fetchMap = (baseUrl: string, token: string) => getJson(baseUrl, token, '/api/game/map', MapView);
 
 /** `undefined` = not loaded yet, `null` = could not load. */
 export interface PlayData {

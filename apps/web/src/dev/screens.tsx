@@ -147,7 +147,8 @@ export const SCREEN_VIEWS: Record<ScreenId, ScreenView> = {
   'play-lock': PLAY,
   'play-astral': PLAY,
   // ISK-154: the contract only; the map screens come in #4-#6.
-  'play-map': { page: 'ยังไม่มีหน้าจอ (ISK-154 contract)', socket: false, render: null },
+  // ISK-156: the player's map opens over the play room.
+  'play-map': { page: 'PlayRoom (แผนที่)', socket: true, render: ({ baseUrl, token }) => <PlayRoom apiBaseUrl={baseUrl} token={token} onBack={noop} onGameList={noop} onNeedCharacter={noop} onSessionLost={noop} startWithMap /> },
   'gm-map': { page: 'ยังไม่มีหน้าจอ (ISK-154 contract)', socket: false, render: null },
   'gm-console': {
     page: 'GmConsole',
