@@ -20,6 +20,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent, ty
 import { gmConsoleApi } from './gm-console-api.ts';
 import { Button } from './ui/Button.tsx';
 import { GameIcon } from './ui/GameIcon.tsx';
+import { statusArt } from './ui/gen-art.ts';
 import { ErrorState, Skeleton, VisibilityBadge } from './ui/parts.tsx';
 import { gmText, playText } from './ui/strings.ts';
 import './gm-console.css';
@@ -33,7 +34,7 @@ const ROOM_STATUS: Record<RoomPhaseStatus, string> = { collecting: 'เปิด
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 const curseText = (c: GmCurseView) => gmText.curse(c.label, c.source, c.value, c.turnsLeft);
 /** ISK-124: the curse's picture, the status's own or the debuff one; the label is its name. */
-const CurseIcon = ({ curse }: { curse: GmCurseView }) => <GameIcon icon={curse.icon} label={curse.label} size={16} fallback={fallbackIcon({ status: 'debuff' })} />;
+const CurseIcon = ({ curse }: { curse: GmCurseView }) => <GameIcon icon={curse.icon} label={curse.label} size={16} fallback={fallbackIcon({ status: 'debuff' })} art={statusArt(curse.label) ?? undefined} />;
 
 function Panel({ label, title = label, className, children }: { label: string; title?: string; className?: string; children: ReactNode }) {
   return (
