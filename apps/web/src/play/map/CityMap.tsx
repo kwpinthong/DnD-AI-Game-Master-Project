@@ -22,8 +22,10 @@ const cardArt = (id: string) => CARDS[`../../assets/place-cards/${id}.webp`] ?? 
 
 type MapPlace = MapView['places'][number];
 
-function PlaceCard({ place, view, here, onMove, onTalk, onClose }: { place: MapPlace; view: MapView; here: boolean; onMove: (to: string) => void; onTalk: () => void; onClose: () => void }) {
+function PlaceCard({ place, view, here, readOnly, onMove, onTalk, onClose }: { place: MapPlace; view: MapView; here: boolean; readOnly: boolean; onMove: (to: string) => void; onTalk: () => void; onClose: () => void }) {
   const name = place.name ?? '';
+  // the GM sees who stands here; a player's `people` is only the place they are at, so this is the same list
+  const people = readOnly ? view.people.filter((m) => m.placeId === place.id) : [];
   // faint = heard of only: no picture of it yet
   const img = place.tier === 'clear' ? (cardArt(place.id) ?? placeArt(place.id, view.phase)) : null;
   const travel = place.travel;
@@ -47,14 +49,19 @@ function PlaceCard({ place, view, here, onMove, onTalk, onClose }: { place: MapP
         )}
         {travel?.note && <p>{travel.note}</p>}
         {here && <p className="citymap__here">{t.youHere}</p>}
-        {travel?.action && (
+        {!readOnly && travel?.action && (
           <Button variant="primary" onClick={() => onMove(travel.id)}>
             {travel.action === 'infiltrate' ? t.infiltrate : t.go}
           </Button>
         )}
-        {travel && !travel.action && !travel.note && <p className="muted">{t.cannot}</p>}
-        {!travel && !here && <p className="muted">{t.noRoute}</p>}
-        {here && <Button onClick={onTalk}>{t.talk}</Button>}
+        {!readOnly && travel && !travel.action && !travel.note && <p className="muted">{t.cannot}</p>}
+        {!readOnly && !travel && !here && <p className="muted">{t.noRoute}</p>}
+        {!readOnly && here && <Button onClick={onTalk}>{t.talk}</Button>}
+        {people.length > 0 && (
+          <p className="citymap__there">
+            {t.thereNow} {people.map((m) => m.name ?? t.unknownPerson).join(', ')}
+          </p>
+        )}
       </div>
     </section>
   );
@@ -64,7 +71,7 @@ function PlaceCard({ place, view, here, onMove, onTalk, onClose }: { place: MapP
  * ISK-156: the city by what the player knows. Clear = named pin, faint = dim name, fog = a cloud with no name and
  * no button. A place without a pin (a secret found later) is listed under the map and opens the same card.
  */
-export function CityMap({ view, pins = DEFAULT_PINS, onMove, onTalk }: { view: MapView; pins?: MapPins; onMove: (to: string) => void; onTalk: () => void }) {
+export function CityMap({ view, pins = DEFAULT_PINS, readOnly = false, onMove, onTalk }: { view: MapView; pins?: MapPins; /** ISK-158: the GM's map: no travel / talk on the card, names under the people */ readOnly?: boolean; onMove: (to: string) => void; onTalk: () => void }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const open = view.places.find((p) => p.id === openId && p.tier !== 'fog');
   const youAt = view.you?.placeId;
@@ -92,10 +99,15 @@ export function CityMap({ view, pins = DEFAULT_PINS, onMove, onTalk }: { view: M
                   </span>
                 </button>
                 {people.length > 0 && (
-                  <span className="citymap__people">
+                  <span className={`citymap__people${readOnly ? ' citymap__people--named' : ''}`}>
                     {people.map((m) => (
                       <Avatar key={m.ref} name={m.name ?? t.unknownPerson} avatarId={m.avatarId} alt={m.name ?? t.unknownPerson} />
                     ))}
+                    {readOnly && (
+                      <span className="citymap__who" aria-hidden="true">
+                        {people.map((m) => m.name ?? t.unknownPerson).join(', ')}
+                      </span>
+                    )}
                   </span>
                 )}
               </div>
@@ -122,13 +134,18 @@ export function CityMap({ view, pins = DEFAULT_PINS, onMove, onTalk }: { view: M
               {unpinned.map((p) => (
                 <li key={p.id}>
                   <Button onClick={() => setOpenId(p.id)}>{p.name ?? ''}</Button>
+                  {view.people.some((m) => m.placeId === p.id) && (
+                    <span className="citymap__who-list muted">
+                      {t.thereNow} {view.people.filter((m) => m.placeId === p.id).map((m) => m.name ?? t.unknownPerson).join(', ')}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
           </section>
         )}
       </div>
-      {open && <PlaceCard key={open.id} place={open} view={view} here={youAt === open.id} onMove={onMove} onTalk={onTalk} onClose={() => setOpenId(null)} />}
+      {open && <PlaceCard key={open.id} place={open} view={view} here={youAt === open.id} readOnly={readOnly} onMove={onMove} onTalk={onTalk} onClose={() => setOpenId(null)} />}
     </div>
   );
 }

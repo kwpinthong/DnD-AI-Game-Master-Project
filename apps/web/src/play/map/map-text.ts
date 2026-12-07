@@ -22,4 +22,10 @@ export const mapText = {
   loading: 'กำลังโหลดแผนที่…',
   failed: 'โหลดแผนที่ไม่สำเร็จ',
   peopleHere: 'คนที่อยู่ที่นี่',
+  // ISK-158: the GM's map
+  viewAs: 'ดูแบบผู้เล่น',
+  gmView: 'มุม GM',
+  viewingAs: (name: string) => `กำลังดูแบบ ${name}`,
+  backToGm: 'กลับมุม GM',
+  thereNow: 'อยู่ที่นี่:',
 } as const;

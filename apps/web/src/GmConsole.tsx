@@ -23,6 +23,8 @@ import { GameIcon } from './ui/GameIcon.tsx';
 import { statusArt } from './ui/gen-art.ts';
 import { ErrorState, Skeleton, VisibilityBadge } from './ui/parts.tsx';
 import { gmText, playText } from './ui/strings.ts';
+import { GmMap } from './play/map/GmMap.tsx';
+import { mapText } from './play/map/map-text.ts';
 import './gm-console.css';
 import './pregame.css';
 
@@ -346,6 +348,7 @@ export function GmConsole({ apiBaseUrl, token, refreshKey, gmStatus }: { apiBase
   const [log, setLog] = useState<GmOverrideView[]>([]);
   const [votes, setVotes] = useState<GmVotesResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<'console' | 'map'>('console');
 
   const load = useCallback(async () => {
     const [v, l, votes] = await Promise.all([api.view(), api.log(), api.votes()]);
@@ -409,7 +412,17 @@ export function GmConsole({ apiBaseUrl, token, refreshKey, gmStatus }: { apiBase
       )}
       {error && <p role="alert">{error}</p>}
 
-      <div className="gm__cols">
+      {/* ISK-158 */}
+      <div role="tablist" aria-label="หน้าของ GM console" className="gm__tabs">
+        {(['console', 'map'] as const).map((id) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} className="gm__tab" onClick={() => setTab(id)}>
+            {id === 'map' ? mapText.title : 'คอนโซล'}
+          </button>
+        ))}
+      </div>
+      {tab === 'map' && <GmMap apiBaseUrl={apiBaseUrl} token={token} memberOf={(ref) => view.characters.find((c) => c.ref === ref)?.memberId ?? ref} />}
+
+      <div className="gm__cols" hidden={tab === 'map'}>
         <div className="gm__col" role="group" aria-label={gmText.columns.people}>
           <Panel label="ตัวละครทั้งหมด">
             <ul className="gm-list">

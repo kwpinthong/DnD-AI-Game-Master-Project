@@ -45,7 +45,7 @@ export async function changeCompanion(baseUrl: string, token: string, action: { 
 export const fetchTravel =(baseUrl: string, token: string) => getJson(baseUrl, token, '/api/game/travel', TravelResponse);
 
 /** ISK-156: the map by what this player knows (fog of war is decided by the server). */
-export const fetchMap = (baseUrl: string, token: string) => getJson(baseUrl, token, '/api/game/map', MapView);
+export const fetchMap = (baseUrl: string, token: string, as?: string) => getJson(baseUrl, token, as ? `/api/game/map?as=${encodeURIComponent(as)}` : '/api/game/map', MapView);
 
 /** `undefined` = not loaded yet, `null` = could not load. */
 export interface PlayData {
