@@ -14,6 +14,7 @@ import { createUsageStore } from './ai/core/usage.ts';
 import type { AiProvider } from './ai/provider.ts';
 import { providerFor } from './ai/registry.ts';
 import { registerTimelineRoutes } from './timeline/routes.ts';
+import { registerMapRoutes } from './map/routes.ts';
 import { registerVisibilityRoutes } from './visibility/routes.ts';
 import websocket from '@fastify/websocket';
 import { createAiGmResolver } from './gm/loop.ts';
@@ -171,6 +172,7 @@ export async function startServer(config: ServerConfig, options: ServerOptions =
   });
   registerTimelineRoutes(app, db, now);
   registerVisibilityRoutes(app, db, now, assets);
+  registerMapRoutes(app, db, now, assets);
   const resolver = options.phaseResolver ?? createAiGmResolver({ db, ai, assets, now, log: options.aiLog ?? ((line) => console.log(line)), styleRewriteMs: aiConfig.styleRewriteMs });
   // The backup job starts after `listen`; the room reaches it through this late binding (Q-185).
   let backups: BackupSchedule | undefined;

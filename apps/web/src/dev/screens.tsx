@@ -146,6 +146,9 @@ export const SCREEN_VIEWS: Record<ScreenId, ScreenView> = {
   'play-action': PLAY,
   'play-lock': PLAY,
   'play-astral': PLAY,
+  // ISK-154: the contract only; the map screens come in #4-#6.
+  'play-map': { page: 'ยังไม่มีหน้าจอ (ISK-154 contract)', socket: false, render: null },
+  'gm-map': { page: 'ยังไม่มีหน้าจอ (ISK-154 contract)', socket: false, render: null },
   'gm-console': {
     page: 'GmConsole',
     socket: false,
