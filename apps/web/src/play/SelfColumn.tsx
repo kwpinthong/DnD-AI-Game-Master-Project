@@ -34,7 +34,7 @@ export function StatusChip({ status }: { status: StatusView }) {
   const [open, setOpen] = useState(false);
   return (
     <li className={`chip chip--${status.kind}`} title={status.description || undefined}>
-      <button type="button" className="chip__btn" aria-expanded={open} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onClick={() => setOpen(true)}>
+      <button type="button" className="chip__btn" aria-label={status.label} aria-expanded={open} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onClick={() => setOpen(true)}>
         <GameIcon icon={status.icon} label={status.label} size={16} fallback={fallbackIcon({ status: status.kind })} art={statusArt(status.label) ?? undefined} />
         {status.label}
       </button>
