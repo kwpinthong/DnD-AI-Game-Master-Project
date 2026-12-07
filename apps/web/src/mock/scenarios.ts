@@ -369,6 +369,18 @@ export const SCENARIOS: readonly MockScenario[] = [
   // ISK-137: the home while the server's /health is still loading, and when it does not answer.
   { id: 'home-checking', title: 'หน้าแรก กำลังตรวจ server', note: 'ยังไม่ได้คำตอบจาก /health: แถบโหลด', session: 'guest', screens: ['home'], http: { 'GET /health': { pending: true } }, room: room(BASE_ROOM) },
   { id: 'home-server-down', title: 'หน้าแรก ต่อ server ไม่ได้', note: '/health ล้ม: ข้อความ + ปุ่ม [ลองใหม่] (ฟอร์มเข้าร่วมยังอยู่)', session: 'guest', screens: ['home'], http: { 'GET /health': { fail: 'network' } }, room: room(BASE_ROOM) },
+  // ISK-140: my-style (type any code, then [ดูสไตล์]): with data, nothing stored yet, server error.
+  {
+    id: 'my-style-data',
+    title: 'สไตล์ของฉัน มีข้อมูล',
+    note: 'ใส่รหัสอะไรก็ได้ แล้วกด [ดูสไตล์]: เห็นคำที่ใช้บ่อย + โทน',
+    session: 'player',
+    screens: ['my-style'],
+    http: { 'POST /api/style': ok({ style: { verbs: [{ verb: 'OBSERVE', count: 14 }, { verb: 'PERSUADE', count: 6 }, { verb: 'SNEAK', count: 4 }], summary: 'ชอบสังเกตก่อนลงมือ' }, optOut: false }) },
+    room: room(BASE_ROOM),
+  },
+  { id: 'my-style-empty', title: 'สไตล์ของฉัน ยังไม่มี', note: 'ใส่รหัสอะไรก็ได้ แล้วกด [ดูสไตล์]: ขึ้นสถานะว่าง', session: 'player', screens: ['my-style'], http: { 'POST /api/style': ok({ style: null, optOut: false }) }, room: room(BASE_ROOM) },
+  { id: 'my-style-error', title: 'สไตล์ของฉัน ล้ม', note: 'ใส่รหัสอะไรก็ได้ แล้วกด [ดูสไตล์]: ขึ้นข้อความผิดพลาด', session: 'player', screens: ['my-style'], http: { 'POST /api/style': { fail: 'network' } }, room: room(BASE_ROOM) },
   {
     id: 'lobby',
     title: 'ห้องรอ ก่อนเริ่ม',

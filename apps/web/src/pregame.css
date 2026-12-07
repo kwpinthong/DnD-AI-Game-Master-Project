@@ -148,6 +148,20 @@
   margin: 3px 0 0;
 }
 
+/* ---------- My style (E9): what the AI kept on the left, how it is used + the switch on the right (one column on a phone) ---------- */
+.my-style__grid {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .my-style__grid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
 /* ---------- My style (GEN-200): the top verbs as chips in one wrapping row ---------- */
 .my-style__verbs {
   display: flex;

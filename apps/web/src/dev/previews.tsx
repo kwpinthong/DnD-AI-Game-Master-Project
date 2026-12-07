@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { GmConsole } from '../GmConsole.tsx';
 import { connectRoom } from '../room-api.ts';
 import { Button } from '../ui/Button.tsx';
+import { EmptyState, ErrorState, Skeleton } from '../ui/parts.tsx';
 import { FeedbackDialog } from '../ui/FeedbackDialog.tsx';
 import { feedbackText } from '../ui/strings.ts';
 
@@ -12,6 +13,20 @@ import { feedbackText } from '../ui/strings.ts';
  */
 
 /** ISK-011: the report box open with a draft; the frame's scenario decides how ส่ง ends. Closed, a button opens it again. */
+/** ISK-140 / mockup S1: the shared empty, loading and error states side by side. */
+export function SharedStatesFrame() {
+  return (
+    <section aria-label="สถานะกลาง S1" className="preview">
+      <h2>สถานะของหน้าจอ (S1)</h2>
+      <div className="my-style__grid">
+        <Skeleton lines={3} label="กำลังโหลด…" />
+        <EmptyState title="ยังไม่มีเกม" action={<Button variant="primary">สร้างเกมแรก</Button>}>ยังไม่ได้เข้าร่วมเกมไหน</EmptyState>
+        <ErrorState message="โหลดไม่ได้ ลองใหม่อีกครั้ง" onRetry={() => {}} />
+      </div>
+    </section>
+  );
+}
+
 export function FeedbackFrame({ apiBaseUrl, token }: { apiBaseUrl: string; token: string }) {
   const [open, setOpen] = useState(true);
   return (

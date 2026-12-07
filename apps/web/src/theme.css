@@ -500,15 +500,31 @@ hr {
 }
 
 /* ---------- Empty / error state ---------- */
+/* ISK-140 (mockup S1): one solid card for empty and error, an outline icon for empty, a small title for error */
 .state {
-  border: var(--line-w) dashed var(--line);
+  background: var(--panel);
+  border: var(--line-w) solid var(--line);
   border-radius: var(--radius-md);
-  padding: var(--space-5) var(--space-4);
+  padding: var(--space-4);
   text-align: center;
+}
+
+.state__icon {
+  color: var(--muted);
+  margin-bottom: var(--space-2);
 }
 
 .state__title {
   margin-top: 0;
+}
+
+.state--error {
+  text-align: left;
+}
+
+.state--error .state__title {
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 600;
 }
 
 .state__text {
@@ -518,7 +534,10 @@ hr {
 
 .state--error {
   border-color: var(--danger);
-  border-style: solid;
+}
+
+.state--error .state__text {
+  color: var(--text);
 }
 
 .state--error .state__title {
@@ -537,6 +556,10 @@ hr {
   border-radius: var(--radius-sm);
   background: var(--line);
   animation: pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton__line:nth-child(2n) {
+  width: 70%;
 }
 
 .sr-only {

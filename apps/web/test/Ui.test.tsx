@@ -159,7 +159,7 @@ describe('EmptyState / ErrorState / Skeleton', () => {
     render(<ErrorState message="ต่อ server ไม่ได้" onRetry={onRetry} />);
     const alert = screen.getByRole('alert');
     expect(alert.textContent).toContain('ต่อ server ไม่ได้');
-    fireEvent.click(screen.getByRole('button', { name: 'ลองอีกครั้ง' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ลองใหม่' }));
     expect(onRetry).toHaveBeenCalledOnce();
   });
 

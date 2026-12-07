@@ -105,7 +105,7 @@ describe('C1 the game list', () => {
     openTab();
     const alert = await screen.findByRole('alert');
     // the house ErrorState's retry (uiText.error.retry)
-    fireEvent.click(within(alert).getByRole('button', { name: 'ลองอีกครั้ง' }));
+    fireEvent.click(within(alert).getByRole('button', { name: 'ลองใหม่' }));
     expect(await table()).toBeTruthy();
     expect(calls.filter((c) => c.path === '/api/admin/games')).toHaveLength(2);
   });

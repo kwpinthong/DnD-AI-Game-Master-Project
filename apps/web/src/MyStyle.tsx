@@ -2,7 +2,7 @@ import type { PlayerStyleResponse } from '@isekai/protocol';
 import { useState, type FormEvent } from 'react';
 import { playerStyleCall } from './game-api.ts';
 import { ConfirmDialog } from './ui/ConfirmDialog.tsx';
-import { Button, EmptyState, Field, Panel } from './ui/index.ts';
+import { Button, EmptyState, ErrorState, Field, Panel } from './ui/index.ts';
 import './pregame.css';
 
 /**
@@ -45,8 +45,8 @@ export function MyStyle({ apiBaseUrl, onClose }: { apiBaseUrl: string; onClose?:
 
   const style = found?.data.style;
   return (
-    <div className="pregame">
-      <Panel title="สไตล์ของฉัน" className="pregame__panel">
+    <div className="pregame my-style">
+      <Panel title="สไตล์ของฉัน" variant="framed" className="pregame__panel">
         <h2 className="pregame__title">สไตล์ของฉัน</h2>
         <p className="pregame__lead">ใส่รหัสผู้เล่นที่ใช้ตอนเข้าเกม เพื่อดู ลบ หรือหยุดเก็บสไตล์การเล่นของคุณ</p>
         <form onSubmit={lookUp} noValidate>
@@ -55,11 +55,7 @@ export function MyStyle({ apiBaseUrl, onClose }: { apiBaseUrl: string; onClose?:
               <input {...control} name="playerCode" value={code} onChange={(e) => setCode(e.target.value)} className="code-input" autoComplete="off" spellCheck={false} maxLength={64} />
             )}
           </Field>
-          {error && !confirming && (
-            <p className="field-error pregame__form-error" role="alert">
-              {error}
-            </p>
-          )}
+          {error && !confirming && <ErrorState message={error} />}
           <div className="pregame__actions">
             <Button type="submit" variant="primary" loading={busy && !found} loadingText="กำลังดู…">
               ดูสไตล์
@@ -68,8 +64,10 @@ export function MyStyle({ apiBaseUrl, onClose }: { apiBaseUrl: string; onClose?:
           </div>
         </form>
 
-        {found && (
-          <div className="pregame__group">
+      </Panel>
+      {found && (
+        <div className="my-style__grid">
+          <Panel title="สิ่งที่ AI จำได้" variant="framed">
             {style ? (
               <>
                 <h3>คำที่ใช้บ่อย</h3>
@@ -89,6 +87,9 @@ export function MyStyle({ apiBaseUrl, onClose }: { apiBaseUrl: string; onClose?:
             ) : (
               <EmptyState title="ยังไม่มีสไตล์ที่เก็บ">เกิดจากเกมที่ได้คะแนนเกิน 8</EmptyState>
             )}
+          </Panel>
+          <Panel title="AI ใช้ข้อมูลนี้อย่างไร" className="my-style__aside">
+            <h3>AI ใช้ข้อมูลนี้อย่างไร</h3>
             <label className="switch">
               <input
                 type="checkbox"
@@ -105,9 +106,9 @@ export function MyStyle({ apiBaseUrl, onClose }: { apiBaseUrl: string; onClose?:
             <p className="pregame__note" id="my-style-optout">
               {found.data.optOut ? 'เกมที่จบหลังจากนี้จะไม่เก็บสไตล์ของคุณ และ AI จะไม่ได้รับสไตล์นี้' : 'เปิดเพื่อหยุดเก็บสไตล์จากเกมที่จบหลังจากนี้'}
             </p>
-          </div>
-        )}
-      </Panel>
+          </Panel>
+        </div>
+      )}
       {confirming && (
         <ConfirmDialog
           title="ลบ profile สไตล์ของคุณ?"

@@ -199,7 +199,7 @@ describe('ISK-099 memory panel', () => {
     await openMemory();
     const p = await panel();
     expect((await within(p).findByRole('alert')).textContent).toContain('โหลดไม่ได้');
-    fireEvent.click(within(p).getByRole('button', { name: 'ลองอีกครั้ง' }));
+    fireEvent.click(within(p).getByRole('button', { name: 'ลองใหม่' }));
     expect(await within(p).findByText('ยังไม่มีความจำ')).toBeTruthy();
   });
 

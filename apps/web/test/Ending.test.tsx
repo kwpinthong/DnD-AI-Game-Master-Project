@@ -207,7 +207,7 @@ describe('GEN-091 end page', () => {
     // no 👍 without the rating
     expect(screen.queryByRole('group', { name: /โหวตการตัดสินนี้/ })).toBeNull();
     state.down = false;
-    fireEvent.click(r.getByRole('button', { name: 'ลองอีกครั้ง' }));
+    fireEvent.click(r.getByRole('button', { name: 'ลองใหม่' }));
     expect(await r.findAllByRole('radio')).toHaveLength(10);
   });
 

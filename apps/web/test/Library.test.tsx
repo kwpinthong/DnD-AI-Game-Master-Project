@@ -78,7 +78,7 @@ describe('GEN-084 Learning library', () => {
     const error = await screen.findByRole('alert');
     expect(error.className).toContain('state--error');
     state.reply = FULL;
-    fireEvent.click(within(error).getByRole('button', { name: 'ลองอีกครั้ง' }));
+    fireEvent.click(within(error).getByRole('button', { name: 'ลองใหม่' }));
     expect(await screen.findByText(GOOD_TEXT)).toBeTruthy();
   });
 

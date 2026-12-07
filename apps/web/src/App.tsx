@@ -200,10 +200,7 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
             </div>
             {status === 'checking' && <Skeleton lines={1} label={homeText.checking} />}
             {status === 'unreachable' && (
-              <>
-                <ErrorState message={homeText.down} />
-                <Button onClick={retryHealth}>{homeText.retry}</Button>
-              </>
+              <ErrorState message={homeText.down} onRetry={retryHealth} />
             )}
           </div>
           <JoinForm

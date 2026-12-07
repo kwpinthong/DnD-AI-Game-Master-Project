@@ -324,12 +324,7 @@ export function Lobby({
     return error ? (
       <div className="pregame">
         <Panel title="ห้องรอ" className="pregame__panel lobby">
-          <ErrorState message={`${lobbyText.loadFailed}: ${error}`} />
-          <div className="lobby__foot">
-            <Button disabled={busy} onClick={() => void run()}>
-              {lobbyText.reload}
-            </Button>
-          </div>
+          <ErrorState message={`${lobbyText.loadFailed}: ${error}`} onRetry={() => !busy && void run()} />
         </Panel>
       </div>
     ) : (

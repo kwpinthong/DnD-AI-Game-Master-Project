@@ -107,6 +107,10 @@ export function Toast({ tone = 'info', onClose, children }: { tone?: 'info' | 's
 export function EmptyState({ title, action, children }: { title: string; action?: ReactNode; children?: ReactNode }) {
   return (
     <div className="state state--empty">
+      {/* S1 ornament: a small speech-bubble outline; decoration only */}
+      <svg className="state__icon" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        <path d="M5 4h14v12H9l-4 4z" strokeLinejoin="round" />
+      </svg>
       <h3 className="state__title">{title}</h3>
       {children && <p className="state__text">{children}</p>}
       {action}

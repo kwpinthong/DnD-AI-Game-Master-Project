@@ -117,12 +117,7 @@ export function LootStep({
 
   const errorBox = error && (
     <div className="loot__error">
-      <ErrorState message={error} />
-      {retry && (
-        <Button disabled={busy} onClick={() => void run(retry)}>
-          ลองใหม่
-        </Button>
-      )}
+      <ErrorState message={error} {...(retry && { onRetry: () => !busy && void run(retry) })} />
     </div>
   );
 
