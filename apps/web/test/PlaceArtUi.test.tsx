@@ -118,6 +118,6 @@ describe('C6/C7 the painted assets are wired through Vite, with no hard colour',
   });
 
   it('the home page uses home-keyart.webp', () => {
-    expect(read('JoinForm.tsx')).toContain('illustrations/home-keyart.webp');
+    expect(read('App.tsx')).toContain('illustrations/home-keyart.webp');
   });
 });

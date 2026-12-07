@@ -608,6 +608,10 @@ export const createGameText = {
 export const myGamesText = {
   title: 'เกมของฉัน',
   empty: 'ยังไม่มีเกมในเครื่องนี้ เข้าร่วมหรือสร้างเกมก่อน',
+  emptyTitle: 'ยังไม่มีเกม',
+  create: 'สร้างเกม',
+  lastPlayed: (when: string) => `เล่นล่าสุด ${when}`,
+  offlineMessage: 'ติดต่อเกมนี้ไม่ได้ เซิร์ฟเวอร์อาจกำลังรีสตาร์ต ลองใหม่อีกสักครู่',
   unnamed: 'เกมที่ยังไม่รู้ชื่อ',
   as: (name: string) => `ชื่อ ${name}`,
   status: {

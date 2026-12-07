@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App.tsx';
 import { REQUEST_TIMEOUT_MS, TOKEN_KEY } from '../src/session.ts';
@@ -47,7 +47,7 @@ describe('home page when the server on Railway is down', () => {
     expect(screen.getByRole('status').textContent).toMatch(/กำลังตรวจสอบ/);
     await act(() => vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS));
 
-    expect(screen.getByRole('status').textContent).toMatch(/ต่อไม่ได้/);
+    expect(screen.getByRole('alert').textContent).toMatch(/ต่อไม่ได้/);
   });
 
   it('a kept login does not hang on "กำลังเข้าเกม…" when /api/me never answers; the token is kept', async () => {
@@ -83,7 +83,9 @@ describe('home page server status', () => {
 
     render(<App apiBaseUrl="" />);
 
-    expect(await screen.findByText(/ต่อได้/)).toBeTruthy();
+    // ISK-137: connected says nothing to the player: the wait bar goes and no failure shows
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(fetchMock).toHaveBeenCalledWith('/health', expect.anything());
   });
 
@@ -110,7 +112,7 @@ describe('home page server status', () => {
 
     render(<App apiBaseUrl="https://api.isekai.example/" />);
 
-    expect(await screen.findByText(/ต่อได้/)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
     expect(fetchMock).toHaveBeenCalledWith('https://api.isekai.example/health', expect.anything());
   });
 });

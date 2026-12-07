@@ -366,6 +366,9 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: { 'GET /api/me': { status: 401, body: { code: 'unauthorized', message: 'กรุณาเข้าเกมใหม่' } } },
     room: room(BASE_ROOM),
   },
+  // ISK-137: the home while the server's /health is still loading, and when it does not answer.
+  { id: 'home-checking', title: 'หน้าแรก กำลังตรวจ server', note: 'ยังไม่ได้คำตอบจาก /health: แถบโหลด', session: 'guest', screens: ['home'], http: { 'GET /health': { pending: true } }, room: room(BASE_ROOM) },
+  { id: 'home-server-down', title: 'หน้าแรก ต่อ server ไม่ได้', note: '/health ล้ม: ข้อความ + ปุ่ม [ลองใหม่] (ฟอร์มเข้าร่วมยังอยู่)', session: 'guest', screens: ['home'], http: { 'GET /health': { fail: 'network' } }, room: room(BASE_ROOM) },
   {
     id: 'lobby',
     title: 'ห้องรอ ก่อนเริ่ม',
@@ -1018,6 +1021,17 @@ export const SCENARIOS: readonly MockScenario[] = [
     room: room(BASE_ROOM),
   },
   { id: 'my-games-empty', title: 'เกมของฉัน ยังว่าง', note: 'เครื่องนี้ยังไม่เคยเข้าเกม', session: 'guest', screens: ['home'], http: {}, myGames: [], room: room(BASE_ROOM) },
+  {
+    id: 'my-games-one-down',
+    title: 'เกมของฉัน เกมเดียวต่อไม่ได้',
+    note: 'ISK-137: การ์ดเดียวขึ้นข้อความต่อไม่ได้ + [ลองใหม่] การ์ดอื่นขึ้นปกติ',
+    session: 'guest',
+    screens: ['home'],
+    http: {},
+    byToken: MY_GAME_REPLIES,
+    myGames: [MY_GAMES.playing, MY_GAMES.offline, MY_GAMES.ended, MY_GAMES.lobby],
+    room: room(BASE_ROOM),
+  },
   {
     id: 'my-games-expired',
     title: 'เกมของฉัน session หมดอายุ',

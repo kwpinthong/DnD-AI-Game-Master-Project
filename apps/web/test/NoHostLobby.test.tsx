@@ -134,7 +134,7 @@ describe('ISK-019 create game in one step', () => {
       'GET /api/game': () => Response.json(game),
     });
     render(<App apiBaseUrl="" />);
-    fireEvent.click(screen.getByRole('button', { name: 'สร้างเกมใหม่' }));
+    fireEvent.click(screen.getByRole('button', { name: 'สร้างเกม' }));
     fillCreate();
     fireEvent.click(screen.getByLabelText(/มี GM คน/));
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'บทพูดของ NPC' })).getByRole('radio', { name: /เยอะ/ }));

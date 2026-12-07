@@ -246,7 +246,7 @@ describe('ISK022_C5_C6 the list on this device only', () => {
     uninstall = installMock({ timeScale: 0.01, latencyMs: 0 });
     render(<App apiBaseUrl={mockBaseUrl('guest', `c${++cell}`)} />);
     expect(await screen.findByRole('button', { name: 'เข้าร่วม' })).toBeTruthy();
-    await screen.findByText('Server: ต่อได้ (database connected)');
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
     expect(screen.queryByRole('region', { name: 'เกมของฉัน' })).toBeNull();
   });
 

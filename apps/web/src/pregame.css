@@ -963,15 +963,54 @@
   padding: 0;
 }
 
+/* ISK-137 (E3): one card per game; the status is a word in a pill, the colour only helps */
+.my-games__list {
+  display: grid;
+  gap: var(--space-3);
+}
+
 .my-games__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3) 0;
-  border-top: var(--line-w) solid var(--line);
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel);
   min-width: 0;
+}
+
+.my-games__status {
+  align-self: flex-start;
+  padding: 2px var(--space-3);
+  border: var(--line-w) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+}
+
+.my-games__status[data-state='playing'] {
+  color: var(--success);
+  border-color: var(--success);
+}
+
+.my-games__status[data-state='setup'],
+.my-games__status[data-state='lobby'] {
+  color: var(--highlight);
+  border-color: var(--highlight);
+}
+
+.my-games__status[data-state='closed'],
+.my-games__status[data-state='offline'],
+.my-games__status[data-state='kicked'] {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.my-games__error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
 }
 
 .my-games__info {

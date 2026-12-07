@@ -2,7 +2,7 @@ import type { GameView } from '@isekai/protocol';
 import { useEffect, useState } from 'react';
 import { myGameState, type MyGameState } from './game-api.ts';
 import { forgetSession, loadKnownSessions, type KnownSession } from './session.ts';
-import { Button, Panel } from './ui/index.ts';
+import { Button, EmptyState, Panel } from './ui/index.ts';
 import { myGamesText as t } from './ui/strings.ts';
 import './pregame.css';
 
@@ -15,6 +15,17 @@ export type MyGameOpen =
 type RowState = MyGameState | { kind: 'loading' };
 
 const statusOf = (state: RowState): string => (state.kind === 'playing' ? t.status.playing(state.day) : t.status[state.kind]);
+
+/** "3 วันก่อน" for a stored ISO time; null when there is none. */
+function since(iso: string | undefined): string | null {
+  const ms = iso ? Date.now() - Date.parse(iso) : NaN;
+  if (Number.isNaN(ms)) return null;
+  const hours = Math.floor(ms / 3_600_000);
+  if (hours < 1) return 'เมื่อครู่';
+  if (hours < 24) return `${hours} ชม.ก่อน`;
+  const days = Math.floor(hours / 24);
+  return days < 30 ? `${days} วันก่อน` : new Date(iso!).toLocaleDateString('th-TH');
+}
 
 function openOf(session: KnownSession, state: RowState): MyGameOpen | null {
   switch (state.kind) {
@@ -39,7 +50,18 @@ function openOf(session: KnownSession, state: RowState): MyGameOpen | null {
  * own token, so one row that cannot connect leaves the others alone). Nothing at all when this browser's storage
  * cannot be used (C6). [เอาออกจากรายการ] forgets the row on this device only. `sessions`: the gallery's rows.
  */
-export function MyGames({ apiBaseUrl, onOpen, sessions: given }: { apiBaseUrl: string; onOpen: (open: MyGameOpen) => void; sessions?: readonly KnownSession[] }) {
+export function MyGames({
+  apiBaseUrl,
+  onOpen,
+  onCreate,
+  sessions: given,
+}: {
+  apiBaseUrl: string;
+  onOpen: (open: MyGameOpen) => void;
+  /** The empty list's [สร้างเกม]. */
+  onCreate?: () => void;
+  sessions?: readonly KnownSession[];
+}) {
   const [sessions, setSessions] = useState<readonly KnownSession[] | null>(() => given ?? loadKnownSessions());
   const [states, setStates] = useState<Record<string, MyGameState>>({});
   const [removed, setRemoved] = useState<string>();
@@ -71,19 +93,37 @@ export function MyGames({ apiBaseUrl, onOpen, sessions: given }: { apiBaseUrl: s
           </p>
         )}
         {sessions.length === 0 ? (
-          <p className="pregame__lead">{t.empty}</p>
+          <EmptyState
+            title={t.emptyTitle}
+            action={
+              <Button variant="primary" onClick={onCreate}>
+                {t.create}
+              </Button>
+            }
+          >
+            {t.empty}
+          </EmptyState>
         ) : (
           <ul className="my-games__list">
             {sessions.map((s) => {
               const state: RowState = states[s.token] ?? { kind: 'loading' };
               const name = s.gameName ?? ('game' in state ? state.game.name : t.unnamed);
               const open = openOf(s, state);
+              const last = since(s.lastSeen);
               return (
                 <li key={s.token} className="my-games__row">
                   <div className="my-games__info">
                     <strong>{name}</strong>
+                    <span className="my-games__status" data-state={state.kind}>
+                      {statusOf(state)}
+                    </span>
                     {s.playerName && <small>{t.as(s.playerName)}</small>}
-                    <span className="my-games__status">{statusOf(state)}</span>
+                    {last && <small>{t.lastPlayed(last)}</small>}
+                    {state.kind === 'offline' && (
+                      <p role="alert" className="my-games__error">
+                        {t.offlineMessage}
+                      </p>
+                    )}
                   </div>
                   <div className="my-games__actions">
                     {open && (
