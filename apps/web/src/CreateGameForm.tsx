@@ -7,7 +7,7 @@ import { ScenarioEditor } from './ScenarioEditor.tsx';
 import { TonePicker } from './TonePicker.tsx';
 import { createGameText, toneText } from './ui/strings.ts';
 import { PinInput } from './PinInput.tsx';
-import { Button, Field, Panel } from './ui/index.ts';
+import { Button, Divider, Field, Panel } from './ui/index.ts';
 import './pregame.css';
 
 type TextField = 'createCode' | 'gameName' | 'name' | 'pin';
@@ -242,9 +242,11 @@ export function CreateGameForm({
               <small>{createGameText.scenarioNote}</small>
             </div>
           )}
+          <Divider />
           <NpcDialoguePicker value={values.npcDialogue ?? 'normal'} onChange={(npcDialogue) => setValues((v) => ({ ...v, npcDialogue }))} />
           <TonePicker value={values.tone} onChange={(tone) => setValues((v) => ({ ...v, tone }))} note={values.tone ? undefined : toneText.unset} />
-          <Field id="create-name"label="ชื่อผู้เล่นของคุณ" hint="ใช้เข้าเกมนี้ครั้งหน้า คู่กับ PIN" error={errors.errorOf('name')}>
+          <Divider />
+          <Field id="create-name" label="ชื่อผู้เล่นของคุณ" hint="ใช้เข้าเกมนี้ครั้งหน้า คู่กับ PIN" error={errors.errorOf('name')}>
             {(control) => <input {...control} {...bind('name')} autoComplete="username" />}
           </Field>
           <Field id="create-pin" label="PIN ของคุณ" hint="ตัวเลข 4-6 หลัก" error={errors.errorOf('pin')}>

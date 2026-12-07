@@ -415,6 +415,15 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: { 'GET /api/game': ok(singleGame), 'POST /api/game/ready': ok(singleGame) },
     room: room(BASE_ROOM),
   },
+  {
+    id: 'lobby-load-failed',
+    title: 'ห้องรอ โหลดไม่ได้',
+    note: 'GET /api/game ล้ม: ข้อความ error + ปุ่ม [ลองใหม่]',
+    session: 'player',
+    screens: ['lobby'],
+    http: { 'GET /api/game': { fail: 'network' } },
+    room: room(BASE_ROOM),
+  },
   // ISK-019: the create form filled from a draft; `create-error` refuses the memory (409, Q-400) when you press สร้าง.
   {
     id: 'create-filled',

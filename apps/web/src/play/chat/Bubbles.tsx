@@ -18,13 +18,13 @@ export type Grade = NonNullable<NpcLineView['grade']>;
  * player, anyone else (another player, a grade we are not told) = the neutral B ring. Inside: the preset picture of
  * `avatarId` (ISK-007), or the first letter when there is none (a character made before ISK-006) or it does not load.
  */
-export function Avatar({ name, grade, size = 'md', own = false, slot, avatarId }: { name: string; grade?: Grade | undefined; size?: 'md' | 'lg'; own?: boolean; slot?: number | undefined; avatarId?: string | null | undefined }) {
+export function Avatar({ name, grade, size = 'md', own = false, slot, avatarId, alt }: { name: string; grade?: Grade | undefined; size?: 'md' | 'lg'; own?: boolean; slot?: number | undefined; avatarId?: string | null | undefined; /** ISK-138: read out (a list of faces); left out = decoration. */ alt?: string | undefined }) {
   const ring = ringFor({ own, grade });
   const [broken, setBroken] = useState<string>();
   const art = broken === avatarId ? null : avatarArt(avatarId);
   return (
-    <span className={`chat-avatar chat-avatar--${size} chat-avatar--${grade ? `g-${grade.toLowerCase()}` : 'plain'}${slot ? ` chat-avatar--npc-${slot}` : ''}`} data-ring={ring} aria-hidden="true">
-      {art ? <img className="chat-avatar__face" src={art.src} srcSet={art.srcSet} alt="" onError={() => setBroken(avatarId ?? undefined)} /> : ([...name][0] ?? '?')}
+    <span className={`chat-avatar chat-avatar--${size} chat-avatar--${grade ? `g-${grade.toLowerCase()}` : 'plain'}${slot ? ` chat-avatar--npc-${slot}` : ''}`} data-ring={ring} {...(alt && art ? {} : { 'aria-hidden': true })}>
+      {art ? <img className="chat-avatar__face" src={art.src} srcSet={art.srcSet} alt={alt ?? ''}onError={() => setBroken(avatarId ?? undefined)} /> : ([...name][0] ?? '?')}
       <img className="chat-avatar__ring" src={RING_ART[ring]} alt="" />
     </span>
   );

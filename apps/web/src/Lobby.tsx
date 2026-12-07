@@ -1,4 +1,4 @@
-import { formatInviteCode, type CharacterView, type GameMember, type GameView, type Member } from '@isekai/protocol';
+import { AVATAR_PRESETS, formatInviteCode, type CharacterView, type GameMember, type GameView, type Member } from '@isekai/protocol';
 import { useEffect, useRef, useState } from 'react';
 import { CharacterScreen } from './CharacterScreen.tsx';
 import { GameClosedModal, type GameClosure } from './GameClosed.tsx';
@@ -14,7 +14,7 @@ import { PlayRoom } from './PlayRoom.tsx';
 import { rememberSession } from './session.ts';
 import { ScenarioViewer } from './ScenarioEditor.tsx';
 import { FeedbackButton } from './ui/FeedbackDialog.tsx';
-import { Button, Panel, Skeleton, Toast } from './ui/index.ts';
+import { Button, ErrorState, Panel, Skeleton, Toast } from './ui/index.ts';
 import './pregame.css';
 
 const modeLabel = { online: 'Online', single: 'เล่นคนเดียว' } as const;
@@ -321,7 +321,20 @@ export function Lobby({
   }
 
   if (!game) {
-    return error ? <p role="alert">โหลดห้องรอไม่ได้: {error}</p> : <Skeleton lines={4} label="กำลังโหลดห้องรอ…" />;
+    return error ? (
+      <div className="pregame">
+        <Panel title="ห้องรอ" className="pregame__panel lobby">
+          <ErrorState message={`${lobbyText.loadFailed}: ${error}`} />
+          <div className="lobby__foot">
+            <Button disabled={busy} onClick={() => void run()}>
+              {lobbyText.reload}
+            </Button>
+          </div>
+        </Panel>
+      </div>
+    ) : (
+      <Skeleton lines={4} label={lobbyText.loading} />
+    );
   }
 
   const lobby = game.status === 'lobby';
@@ -372,11 +385,11 @@ export function Lobby({
         )}
         <ul className="lobby__settings" aria-label="ตั้งค่าเกม">
           <li>
-            {npcDialogueText.group}: {label(npcDialogueText.levels, game.npcDialogue ?? 'normal')}
+            {lobbyText.npcLine}: {label(npcDialogueText.levels, game.npcDialogue ?? 'normal')}
           </li>
           {game.tone && (
             <li>
-              {toneText.group}: {label(toneText.tones, game.tone)}
+              {lobbyText.toneLine}: {label(toneText.tones, game.tone)}
             </li>
           )}
           {game.memory && (
@@ -402,7 +415,12 @@ export function Lobby({
                 <span className="members__mark" aria-hidden="true">
                   {m.ready ? '●' : '○'}
                 </span>
-                {m.id === game.you.memberId && mine && <Avatar name={mine.name} avatarId={mine.avatarId} own />}
+                {/* ISK-007: only our own face is drawn; others get the letter placeholder. */}
+                {m.id === game.you.memberId && mine ? (
+                  <Avatar name={mine.name} avatarId={mine.avatarId} own alt={AVATAR_PRESETS.find((p) => p.id === mine.avatarId)?.alt} />
+                ) : (
+                  <Avatar name={m.name} />
+                )}
                 <span className="members__name">{m.name}</span>
                 <span className="members__status">{memberStatus(m)}</span>
                 {m.ready && <span className="members__tag members__ready">{lobbyText.readyMark}</span>}

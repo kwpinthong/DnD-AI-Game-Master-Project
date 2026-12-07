@@ -644,6 +644,12 @@ export const lobbyText = {
   single: 'กดพร้อมเพื่อเริ่มเกม',
   retry: 'ลองเริ่มอีกครั้ง',
   settingsLocked: 'ตั้งค่าตอนสร้างเกมแล้ว แก้ไม่ได้',
+  /** ISK-138: the locked settings, as text. */
+  toneLine: 'โทน',
+  npcLine: 'บทพูด NPC',
+  loadFailed: 'โหลดห้องรอไม่ได้',
+  loading: 'กำลังโหลดห้องรอ…',
+  reload: 'ลองใหม่',
 } as const;
 
 // ISK-016: joining a game that already started.
