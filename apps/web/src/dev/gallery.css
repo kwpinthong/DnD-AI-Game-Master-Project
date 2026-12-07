@@ -302,6 +302,32 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: var(--space-5);
 }
+.gallery-kit {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 1366px;
+}
+.gallery-kit .panel.framed {
+  max-width: 640px;
+}
+.gallery-kit__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+.gallery-kit__shell {
+  border: var(--line-w) dashed var(--line);
+  overflow-x: auto;
+}
+.gallery-kit__shell--wide {
+  max-width: 1366px;
+}
+.gallery-kit__shell--phone {
+  width: 390px;
+  max-width: 100%;
+}
 .gallery-icons__state h3 {
   margin: 0 0 var(--space-2);
   font-size: var(--text-sm);

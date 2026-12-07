@@ -33,7 +33,13 @@ function onMock(scenario: string, rows: readonly KnownSession[] = scenarioById(s
   render(<App apiBaseUrl={mockBaseUrl(scenario, `c${++cell}`)} />);
 }
 
-const myGames = () => screen.findByRole('region', { name: 'เกมของฉัน' });
+/** ISK-135: the list is the "เกมของฉัน" view of the app header, no longer on the home page. */
+async function myGames() {
+  // (the gallery frames render MyGames alone, without the app header)
+  const nav = screen.queryByRole('button', { name: 'เกมของฉัน' });
+  if (nav && nav.getAttribute('aria-current') !== 'page') fireEvent.click(nav);
+  return screen.findByRole('region', { name: 'เกมของฉัน' });
+}
 async function rowOf(name: string): Promise<HTMLElement> {
   return (await within(await myGames()).findByText(name)).closest('li')!;
 }

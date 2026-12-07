@@ -170,8 +170,8 @@ describe('ISK-024', () => {
     const sv = server({ games: { 'tok-old': view(), 'tok-new': NEW_ROUND } });
     localStorage.setItem('isekai.knownSessions', JSON.stringify([{ token: 'tok-old', gameId: ENDED_LOG.game.id }]));
     render(<App apiBaseUrl="" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'รายการเกม' }));
-    fireEvent.click(await screen.findByRole('button', { name: /^ดูสรุป/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'เกมของฉัน' }));
+    fireEvent.click(await within(await screen.findByRole('region', { name: 'รายการเกม' })).findByRole('button', { name: /^ดูสรุป/ }));
     await playButton();
     const s = await socket();
     s.open();
@@ -187,8 +187,8 @@ describe('ISK-024', () => {
     const sv = server({ games: { 'tok-old': view({ round: { roundNo: 1, previousGameId: null, latestGameId: 'g-2' } }), 'tok-new': r2 } });
     localStorage.setItem('isekai.knownSessions', JSON.stringify([{ token: 'tok-old', gameId: ENDED_LOG.game.id }]));
     render(<App apiBaseUrl="" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'รายการเกม' }));
-    fireEvent.click(await screen.findByRole('button', { name: /^ดูสรุป/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'เกมของฉัน' }));
+    fireEvent.click(await within(await screen.findByRole('region', { name: 'รายการเกม' })).findByRole('button', { name: /^ดูสรุป/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'ไปรอบล่าสุด' }));
     await screen.findByRole('region', { name: 'ห้องเล่น' });
     expect(count(sv, SESSION_CALL)).toBe(1);
@@ -199,8 +199,8 @@ describe('ISK-024', () => {
     server({ games: { 'tok-old': view(), 'tok-new': NEW_ROUND } });
     localStorage.setItem('isekai.knownSessions', JSON.stringify([{ token: 'tok-old', gameId: ENDED_LOG.game.id }]));
     render(<App apiBaseUrl="" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'รายการเกม' }));
-    fireEvent.click(await screen.findByRole('button', { name: /^ดูสรุป/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'เกมของฉัน' }));
+    fireEvent.click(await within(await screen.findByRole('region', { name: 'รายการเกม' })).findByRole('button', { name: /^ดูสรุป/ }));
     await playButton();
     const s = await socket();
     s.open();
@@ -288,8 +288,8 @@ describe('ISK-024', () => {
     const sv = server({ games: { 'tok-old': view({ round: { roundNo: 1, previousGameId: null, latestGameId: 'g-2' } }), 'tok-new': NEW_ROUND } });
     localStorage.setItem('isekai.knownSessions', JSON.stringify([{ token: 'tok-old', gameId: ENDED_LOG.game.id }]));
     render(<App apiBaseUrl="" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'รายการเกม' }));
-    fireEvent.click(await screen.findByRole('button', { name: /^ดูสรุป/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'เกมของฉัน' }));
+    fireEvent.click(await within(await screen.findByRole('region', { name: 'รายการเกม' })).findByRole('button', { name: /^ดูสรุป/ }));
     expect(screen.queryByRole('button', { name: 'เล่นรอบใหม่' })).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'ไปรอบล่าสุด' }));
     expect(await screen.findByRole('region', { name: 'สร้างตัวละคร' })).toBeTruthy();

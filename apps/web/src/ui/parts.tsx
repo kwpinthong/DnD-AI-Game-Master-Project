@@ -24,16 +24,20 @@ export function Panel({
   title,
   audience = 'public',
   ornament = true,
+  variant,
   className,
   children,
 }: {
   title: string;
   audience?: 'public' | 'private';
   ornament?: boolean;
+  /** `framed` = the kit-panel image as the border (replaces the thin corners). */
+  variant?: 'framed';
   className?: string;
   children: ReactNode;
 }) {
-  const classes = ['panel', audience === 'private' && 'panel--private', ornament && 'panel--ornament', className];
+  const framed = variant === 'framed';
+  const classes = ['panel', audience === 'private' && 'panel--private', ornament && !framed && 'panel--ornament', framed && 'framed', className];
   return (
     <section className={classes.filter(Boolean).join(' ')} aria-label={title}>
       {children}

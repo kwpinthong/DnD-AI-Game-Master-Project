@@ -567,3 +567,192 @@ hr {
     animation: none;
   }
 }
+
+/* ---------- ISK-135 kit: framed panel, ornate button, banner, divider, app shell (mockup UI v1) ---------- */
+/* Gold lives only in these frame images, never in text. */
+.btn--primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.panel.framed {
+  border-width: 34px;
+  border-style: solid;
+  border-color: transparent;
+  border-image: url('./assets/frames/kit-panel.webp') 40 fill / 34px stretch;
+  border-radius: 0;
+  background: none;
+  padding: var(--space-2) var(--space-3);
+}
+
+.btn.btn--ornate {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--text);
+  min-height: 60px;
+  padding: 0 34px;
+  border-width: 18px;
+  border-style: solid;
+  border-color: transparent;
+  border-image: url('./assets/frames/kit-btn.webp') 24 fill / 18px stretch;
+  border-radius: 0;
+  background: none;
+  white-space: nowrap;
+}
+
+.btn.btn--ornate:hover:not(:disabled),
+.btn.btn--ornate:focus-visible:not(:disabled) {
+  border-image-source: url('./assets/frames/kit-btn-hover.webp');
+}
+
+.btn.btn--ornate:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn.btn--ornate:disabled {
+  background: none;
+  color: var(--muted);
+  border-style: solid;
+  border-color: transparent;
+  opacity: 0.45;
+  filter: saturate(0.4);
+}
+
+.banner {
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border-width: 20px;
+  border-style: solid;
+  border-color: transparent;
+  border-image: url('./assets/frames/kit-banner.webp') 30 fill / 20px stretch;
+}
+
+.banner__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+  /* masks the banner image's centre ornament so the title stays readable */
+  padding: 0 var(--space-4);
+  background: var(--bg);
+}
+
+.divider {
+  height: 26px;
+  margin: var(--space-1) 0;
+  background-image: url('./assets/frames/kit-divider.webp');
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+.appshell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 64px;
+  padding: 0 var(--space-5);
+  border-bottom: var(--line-w) solid var(--line);
+  background: color-mix(in srgb, var(--page) 85%, transparent);
+  position: relative;
+}
+
+.appshell__brand {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.appshell__nav {
+  margin-left: var(--space-3);
+}
+
+.appshell__list {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button.appshell__link,
+button.appshell__menu {
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--line-w) solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+button.appshell__link:hover:not(:disabled),
+button.appshell__menu:hover:not(:disabled) {
+  color: var(--text);
+  text-decoration: none;
+  border-color: var(--line-strong);
+}
+
+button.appshell__link[aria-current='page'] {
+  color: var(--text);
+  background: var(--bubble-npc);
+  border-color: var(--accent);
+}
+
+.appshell__right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.appshell__right p {
+  margin: 0;
+}
+
+.appshell--compact {
+  flex-wrap: wrap;
+  padding: var(--space-2) var(--space-4);
+  gap: var(--space-2) var(--space-3);
+}
+
+.appshell--compact .appshell__brand {
+  font-size: var(--text-md);
+}
+
+.appshell--compact .appshell__menu {
+  margin-left: auto;
+  border-color: var(--line-strong);
+}
+
+.appshell--compact .appshell__right {
+  margin-left: 0;
+  flex-basis: 100%;
+}
+
+.appshell--compact .appshell__nav {
+  order: 3;
+  flex-basis: 100%;
+  margin-left: 0;
+}
+
+.appshell--compact .appshell__list {
+  flex-direction: column;
+}
+
+.appshell--compact button.appshell__link {
+  width: 100%;
+  justify-content: flex-start;
+}

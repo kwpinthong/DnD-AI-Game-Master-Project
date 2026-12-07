@@ -9,6 +9,7 @@ import { MyGames, type MyGameOpen } from './MyGames.tsx';
 import { getGame } from './game-api.ts';
 import { takeLateJoin } from './late-join.ts';
 import { apiUrl, fetchMe, fetchWithTimeout, loadKnownSessions, loadToken, rememberSession, saveToken, type KnownSession } from './session.ts';
+import { AppShell, type ShellView } from './ui/AppShell.tsx';
 import { lateJoinText } from './ui/strings.ts';
 
 type Status = 'checking' | 'connected' | 'unreachable';
@@ -44,8 +45,8 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
   const [rejoin, setRejoin] = useState<{ inviteCode: string; name: string } | null>(null);
   /** ISK-022: the end page of a kept game, opened from เกมของฉัน (its token). */
   const [summary, setSummary] = useState<string | null>(null);
-  const [showHistory, setShowHistory] = useState(false);
-  const [showStyle, setShowStyle] = useState(false);
+  /** ISK-135: the view the top bar picked (no router, the URL stays). */
+  const [view, setView] = useState<ShellView>('home');
   /** The play room is open (reported by the lobby). */
   const [playing, setPlaying] = useState(false);
   /** A line the join form opens with (ISK-016: the seat was given back). */
@@ -81,6 +82,7 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
 
   function joined(member: Member, token: string, game?: GameView, enter: boolean | 'round' = false) {
     saveToken(token);
+    setView('home');
     // ISK-022: a join of the same game again replaces its row (new token); the lobby adds the name and the code.
     rememberSession({ token, gameId: member.gameId, playerName: member.name, ...(game ? { gameName: game.name, inviteCode: game.inviteCode } : {}) });
     setRejoin(null);
@@ -92,7 +94,7 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
   async function enterRound(member: Member, token: string) {
     // ISK-103: the round's own phase decides the page (started: Play, lobby: character step); a failed read opens the lobby.
     const result = await getGame(apiBaseUrl, token);
-    setShowHistory(false);
+    setView('home');
     setSummary(null);
     if (result.kind === 'ok') joined(member, token, result.game, 'round');
     else joined(member, token);
@@ -109,6 +111,7 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
 
   /** The join form with the kept code + name of that game (ISK-022), or blank when this device has neither. */
   function askPin(row: KnownSession | undefined) {
+    setView('home');
     setGuestView('join');
     setRejoin(row?.inviteCode && row.playerName ? { inviteCode: row.inviteCode, name: row.playerName } : null);
   }
@@ -136,27 +139,31 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
     // Q-265: the play room is its own page: the app header is not rendered at all while it is open (nothing left behind to tab to).
     <main className={playing ? 'app--play' : undefined}>
       {!playing && (
+        <AppShell
+          view={view}
+          onView={setView}
+          right={
+            <p role="status" data-status={status}>
+              {label[status]}
+            </p>
+          }
+        />
+      )}
+      {!playing && view === 'games' && (
         <>
-          <h1>Isekai Chronicles</h1>
-          <p role="status" data-status={status}>
-            {label[status]}
-          </p>
-          {auth.state !== 'restoring' && (
-            <button type="button" aria-pressed={showHistory} onClick={() => setShowHistory((v) => !v)}>
-              รายการเกม
-            </button>
+          {auth.state === 'guest' && summary ? (
+            <GameSummaryPage apiBaseUrl={apiBaseUrl} token={summary} onBack={() => setSummary(null)} onEnterRound={enterRound} />
+          ) : (
+            <>
+              {auth.state === 'guest' && <MyGames apiBaseUrl={apiBaseUrl} onOpen={openGame} />}
+              <GameHistory apiBaseUrl={apiBaseUrl} onClose={() => setView('home')} onEnterRound={enterRound} />
+            </>
           )}
-          {showHistory && <GameHistory apiBaseUrl={apiBaseUrl} onClose={() => setShowHistory(false)} onEnterRound={enterRound} />}
-          <button type="button" aria-pressed={showStyle} onClick={() => setShowStyle((v) => !v)}>
-            สไตล์ของฉัน
-          </button>
-          {showStyle && <MyStyle apiBaseUrl={apiBaseUrl} onClose={() => setShowStyle(false)} />}
         </>
       )}
-      {auth.state === 'guest' && summary && <GameSummaryPage apiBaseUrl={apiBaseUrl} token={summary} onBack={() => setSummary(null)} onEnterRound={enterRound} />}
-      {auth.state === 'guest' && !summary && guestView === 'join' && (
+      {!playing && view === 'style' && <MyStyle apiBaseUrl={apiBaseUrl} onClose={() => setView('home')} />}
+      {view === 'home' && auth.state === 'guest' && guestView === 'join' && (
         <>
-          <MyGames apiBaseUrl={apiBaseUrl} onOpen={openGame} />
           <JoinForm
             key={rejoin ? `${rejoin.inviteCode} ${rejoin.name}` : 'blank'}
             apiBaseUrl={apiBaseUrl}
@@ -172,12 +179,13 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
           </p>
         </>
       )}
-      {auth.state === 'guest' && !summary && guestView === 'create' && (
+      {view === 'home' && auth.state === 'guest' && guestView === 'create' && (
         <CreateGameForm apiBaseUrl={apiBaseUrl} onCreated={joined} onBack={() => setGuestView('join')} />
       )}
-      {auth.state === 'restoring' && <p>กำลังเข้าเกม…</p>}
+      {view === 'home' && auth.state === 'restoring' && <p>กำลังเข้าเกม…</p>}
       {auth.state === 'member' && (
-        <section aria-label="ผู้เล่น">
+        // Stays mounted (hidden) under the other views so the lobby keeps its state.
+        <section aria-label="ผู้เล่น" hidden={view !== 'home' && !playing}>
           {!playing && (
             <>
               <p>
@@ -197,10 +205,10 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
             onSessionLost={sessionLost}
             onEnterRound={enterRound}
             onPlayingChange={setPlaying}
-            onGameList={() => setShowHistory(true)}
+            onGameList={() => setView('games')}
             onLeave={() => {
               leave();
-              setShowHistory(true);
+              setView('games');
             }}
           />
         </section>

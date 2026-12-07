@@ -176,7 +176,7 @@ describe('C3: game list and the summary + log of a finished game', () => {
     stubServer();
     render(<App apiBaseUrl="" />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'รายการเกม' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'เกมของฉัน' }));
     const list = await screen.findByRole('list', { name: 'เกมของฉัน' });
     const items = await within(list).findAllByRole('listitem');
     expect(items).toHaveLength(2);
@@ -193,7 +193,7 @@ describe('C3: game list and the summary + log of a finished game', () => {
     stubServer();
     render(<App apiBaseUrl="" />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'รายการเกม' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'เกมของฉัน' }));
     fireEvent.click(await screen.findByRole('button', { name: 'ดูสรุป เมืองก่อนอุกกาบาต' }));
 
     const summary = await screen.findByRole('region', { name: 'สรุปเกม เมืองก่อนอุกกาบาต' });
@@ -217,7 +217,7 @@ describe('C3: game list and the summary + log of a finished game', () => {
     localStorage.setItem(KNOWN_TOKENS_KEY, JSON.stringify(['tok-ended']));
     stubServer();
     render(<App apiBaseUrl="" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'รายการเกม' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'เกมของฉัน' }));
     fireEvent.click(await screen.findByRole('button', { name: 'ดูสรุป เมืองก่อนอุกกาบาต' }));
 
     const reveal = within(await screen.findByRole('region', { name: 'ความลับของทุกคน' }));
@@ -243,7 +243,7 @@ describe('C3: game list and the summary + log of a finished game', () => {
     localStorage.setItem(KNOWN_TOKENS_KEY, JSON.stringify(['tok-ended']));
     const server = stubServer();
     render(<App apiBaseUrl="" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'รายการเกม' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'เกมของฉัน' }));
     fireEvent.click(await screen.findByRole('button', { name: 'ดูสรุป เมืองก่อนอุกกาบาต' }));
     const form = within(await screen.findByRole('region', { name: 'ให้คะแนนเกม' }));
     await form.findByRole('group', { name: /คะแนน 1/ });
@@ -290,7 +290,7 @@ describe('C3: game list and the summary + log of a finished game', () => {
     localStorage.setItem(KNOWN_TOKENS_KEY, JSON.stringify(['tok-playing']));
     const server = stubServer();
     render(<App apiBaseUrl="" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'รายการเกม' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'เกมของฉัน' }));
     fireEvent.click(await screen.findByRole('button', { name: 'ดูสรุป เกมคืนวันศุกร์' }));
     await screen.findByRole('region', { name: 'สรุปเกม เกมคืนวันศุกร์' });
     expect(screen.queryByRole('region', { name: 'ให้คะแนนเกม' })).toBeNull();
@@ -303,7 +303,7 @@ describe('C3: game list and the summary + log of a finished game', () => {
     localStorage.setItem(KNOWN_TOKENS_KEY, JSON.stringify(['tok-playing']));
     stubServer();
     render(<App apiBaseUrl="" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'รายการเกม' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'เกมของฉัน' }));
     fireEvent.click(await screen.findByRole('button', { name: 'ดูสรุป เกมคืนวันศุกร์' }));
     await screen.findByRole('region', { name: 'สรุปเกม เกมคืนวันศุกร์' });
     expect(screen.queryByRole('region', { name: 'ความลับของทุกคน' })).toBeNull();
@@ -312,7 +312,7 @@ describe('C3: game list and the summary + log of a finished game', () => {
   it('says so when this browser has no game yet', async () => {
     stubServer();
     render(<App apiBaseUrl="" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'รายการเกม' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'เกมของฉัน' }));
     expect(await screen.findByText('ยังไม่มีเกมในเครื่องนี้ เข้าร่วมหรือสร้างเกมก่อน')).toBeTruthy();
   });
 });
