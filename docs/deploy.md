@@ -26,6 +26,8 @@ server เสิร์ฟ `apps/web/dist` ผ่าน `apps/server/src/web-stat
 | `DB_PATH` | `/data/isekai.sqlite` | ต้องอยู่ใน mount path ของ Volume ไม่งั้นข้อมูลหายทุก deploy |
 | `BACKUP_DIR` | `/data/backups` | ที่เก็บ backup (GEN-037) ต้องอยู่ใน volume ไม่ตั้ง = `backups/` ข้างไฟล์ DB (ผลเท่ากัน) ดูข้อ 6 |
 | `BACKUP_INTERVAL_HOURS` / `BACKUP_KEEP` | ไม่ต้องตั้ง (ค่าเริ่ม 6 / 28) | ทุก 6 ชม. เก็บ 28 ไฟล์ล่าสุด (7 วัน) / `BACKUP_INTERVAL_HOURS=0` = ปิด backup ค่าผิด = server ไม่ start และ log ชื่อตัวแปร |
+| `GDRIVE_FOLDER_ID` | ไม่ต้องตั้ง (ไม่ตั้ง = ไม่ upload) | id โฟลเดอร์ Google Drive ที่รับ backup (ISK-108) ตั้งแล้วต้องตั้ง 3 ตัวถัดไปด้วย ขาดตัวไหน = server ไม่ start และ log ชื่อตัวแปร ดูข้อ 6.4 |
+| `GDRIVE_CLIENT_ID` / `GDRIVE_CLIENT_SECRET` / `GDRIVE_REFRESH_TOKEN` | ไม่ต้องตั้ง | OAuth client + refresh token ของบัญชี Google ของเจ้าของ (ตั้งเป็น Sealed variable) |
 | `LEARNING_AUTO_EXTRACT_HOURS` | ไม่ต้องตั้ง (ค่าเริ่ม 24) | เกมที่จบแล้วเกินกี่ชั่วโมงและยังไม่ได้สกัดความรู้ server สกัดเอง (Q-364 ตรวจตอน start + ทุกชั่วโมง) / `0` = ปิด / ค่าผิด = server ไม่ start และ log ชื่อตัวแปร |
 | `RAILPACK_NODE_VERSION` | `26` | ให้ Railpack ใช้ Node 26 ตรงกับ `engines.node` |
 | `CREATE_CODE` | รหัสสร้างเกมแบบข้อความตรงๆ ยาวอย่างน้อย 8 ตัวอักษร ตั้งเป็น **Sealed variable** ของ Railway | ต้องมีถึงจะสร้างเกมได้ (Q-021) ไม่ต้องรันคำสั่ง hash server hash เองตอน start ไม่มีค่านี้ (และไม่มี `CREATE_CODE_HASH`) = หน้าสร้างเกมตอบ "server นี้ยังไม่ได้ตั้งรหัสสร้างเกม (CREATE_CODE)" / สั้นกว่า 8 = server ไม่ start (log บอกชื่อตัวแปร ไม่พิมพ์ค่า) |
@@ -141,9 +143,20 @@ server สำรองไฟล์ DB เองระหว่างที่ค
 4. ตรวจ: Deploy Logs มี `database /data/isekai-restored-....sqlite (migrations applied: 0)` / เข้าเกมเดิมด้วย session เดิมได้ / หน้า "รายการเกม" เห็นเกมครบ
 5. ในเครื่อง (dev): `pnpm db:restore <backup> <ไฟล์ใหม่>` แล้วรัน server ด้วย `DB_PATH=<ไฟล์ใหม่>`
 
+### 6.4 Upload ขึ้น Google Drive (ISK-108)
+- หลัง backup ทุกครั้ง (ตามรอบ, start, shutdown, เกมจบ) server อัปไฟล์ที่ Drive ยังไม่มีชื่อนั้นขึ้นโฟลเดอร์ `GDRIVE_FOLDER_ID` (ไม่อัปซ้ำ) ถ้าอัปล้ม (500 / 403 / เน็ตหลุด) ไฟล์ในเครื่องยังอยู่ รอบ backup ถัดไปอัปไฟล์ที่ค้างให้ / log `[backup] drive: drive upload failed: HTTP 403` (ไม่มี credential) fetch ไป Drive มี timeout 120 วินาที / อัปแบบ resumable 2 ขั้น (ไฟล์ใหญ่กว่า 5 MB ได้)
+- Drive เก็บไฟล์ `isekai-*` ตาม `BACKUP_KEEP` ล่าสุด (เท่าในเครื่อง) ส่วน `gameend-*` เก็บถาวร
+- ไม่ตั้ง `GDRIVE_FOLDER_ID` = ข้าม log 1 บรรทัดตอน start: `[backup] Google Drive upload skipped (GDRIVE_FOLDER_ID not set)`
+- ตั้งค่า (ทำเอง): Google Cloud → OAuth client → ขอ refresh token ของบัญชีที่เป็นเจ้าของโฟลเดอร์
+  - scope ใช้ `https://www.googleapis.com/auth/drive.file` เท่านั้น (ไม่ใช้ scope `drive` เต็ม) scope นี้เห็นเฉพาะไฟล์/โฟลเดอร์ที่ app (OAuth client ตัวเดียวกัน) สร้างเอง
+  - ต้องสร้างโฟลเดอร์ Drive ด้วย OAuth client ตัวเดียวกันนี้ (เช่น ใช้ OAuth Playground ใส่ client id/secret ของเราเอง แล้วเรียก `POST https://www.googleapis.com/drive/v3/files` สร้างโฟลเดอร์ `mimeType=application/vnd.google-apps.folder` หรือวิธีเทียบเท่า) แล้วเอา id โฟลเดอร์ไปใส่ `GDRIVE_FOLDER_ID` ถ้าสร้างโฟลเดอร์มือในหน้าเว็บ Drive API จะตอบ 404 กับ `GDRIVE_FOLDER_ID` นั้น
+  - OAuth consent screen ต้อง **Publishing status = In production** ไม่งั้น refresh token หมดอายุใน 7 วัน
+  - ใส่ `GDRIVE_FOLDER_ID`, `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET`, `GDRIVE_REFRESH_TOKEN` ใน Railway Variables
+- localhost/dev ต้องใช้โฟลเดอร์ Drive แยก หรือไม่ตั้ง `GDRIVE_*` เลย (ไม่งั้นการ keep ของ dev ลบ backup ของ prod)
+- restore จาก Drive: ดาวน์โหลดไฟล์ `isekai-<เวลา>.sqlite` (หรือ `gameend-...`) จากโฟลเดอร์ใน Drive → ใส่ไว้ใน volume เช่น `/data/downloaded.sqlite` (`railway ssh` แล้ว upload หรือ `curl` ลิงก์ดาวน์โหลด) → ทำข้อ 6.2 ต่อโดยใช้ไฟล์นั้นเป็น `<backup>` (`restore-cli.ts` ตรวจ integrity และพิมพ์จำนวนแถว)
+
 ### 6.3 ยังไม่ได้ทำ
-- สำเนานอก Railway (offsite, Google Drive ตาม Q-022) — backup อยู่บน volume เดียวกับ DB volume หายคือหายทั้งคู่
-- Railway volume backup (ฟีเจอร์ของ Railway) เป็นชั้นเสริมได้ ยังไม่ได้เปิด
+- Railway volume backup ยังไม่เปิด ถ้าไม่ตั้ง Google Drive (ข้อ 6.4) backup อยู่บน volume เดียวกับ DB volume หายคือหายทั้งคู่
 - backup ตอนเกมจบ (ADR เขียนว่า "ตอน Session จบ") ตอนนี้มีแค่ตามรอบ + ตอน start (ถ้าไฟล์ล่าสุดเก่ากว่ารอบ) + ตอน shutdown
 
 ## แหล่งอ้างอิง (ตรวจ 2026-11-22)

@@ -2,6 +2,7 @@ import { createHash, createHmac } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hashSecretSync, isSecretHash } from './auth/pin.ts';
+import type { DriveConfig } from './backup/drive.ts';
 import type { BackupConfig } from './backup/schedule.ts';
 
 export interface ServerConfig {
@@ -128,7 +129,19 @@ function backupConfig(value: (name: string) => string | undefined, dbPath: strin
   if (!Number.isInteger(keep) || keep < 1) throw new Error(`BACKUP_KEEP must be a whole number, 1 or more, got "${keepText}"`);
   if (hours === 0) return undefined;
   const dir = value('BACKUP_DIR');
-  return { dir: dir ? resolve(dir) : resolve(dirname(dbPath), 'backups'), intervalMs: Math.round(hours * 3_600_000), keep };
+  return { dir: dir ? resolve(dir) : resolve(dirname(dbPath), 'backups'), intervalMs: Math.round(hours * 3_600_000), keep, ...driveConfig(value) };
+}
+
+/** ISK-108: GDRIVE_FOLDER_ID turns the Drive upload on; then the three OAuth variables are required. */
+function driveConfig(value: (name: string) => string | undefined): { drive?: DriveConfig } {
+  const folderId = value('GDRIVE_FOLDER_ID');
+  if (!folderId) return {};
+  const [clientId, clientSecret, refreshToken] = ['GDRIVE_CLIENT_ID', 'GDRIVE_CLIENT_SECRET', 'GDRIVE_REFRESH_TOKEN'].map((name) => {
+    const v = value(name);
+    if (!v) throw new Error(`${name} is required when GDRIVE_FOLDER_ID is set`);
+    return v;
+  });
+  return { drive: { folderId, clientId: clientId!, clientSecret: clientSecret!, refreshToken: refreshToken! } };
 }
 
 function isOrigin(candidate: string): boolean {
