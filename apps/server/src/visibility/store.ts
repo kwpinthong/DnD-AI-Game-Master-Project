@@ -1,8 +1,8 @@
 import { RELATIONSHIP_MAX, RELATIONSHIP_MIN, revealsNpcName, revealsPlayerName, type Degree, type NpcGrade } from '@isekai/rules';
-import { and, asc, eq, inArray, isNull, ne, or } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import type { DbOrTx } from '../db/client.ts';
-import { character, characterPresence, hiddenEvidence, knownName, member, npcBond, playerBond } from '../db/schema.ts';
+import { character, characterPresence, hiddenEvidence, knownName, knownPlace, member, npcBond, playerBond } from '../db/schema.ts';
 
 /**
  * The state the visibility layer reads (GEN-050): where each character is, whose real name each
@@ -26,26 +26,48 @@ export function placeUnplacedCharacters(db: DbOrTx, gameId: string, locationId: 
     .where(and(eq(member.gameId, gameId), isNull(member.kickedAt)))
     .all();
   for (const { memberId } of rows) {
-    db.insert(characterPresence)
+    const placed = db
+      .insert(characterPresence)
       .values({ memberId, gameId, ref: newRef(), locationId, spawnLocationId: locationId, updatedAt: now })
       .onConflictDoNothing()
       .run();
+    if (placed.changes > 0) rememberPlace(db, gameId, memberId, locationId, now);
   }
 }
 
 /** Places one character at `locationId` (its start scenario, GEN-065) unless it has a place already. */
 export function placeCharacter(db: DbOrTx, gameId: string, memberId: string, locationId: string, now: number): void {
-  db.insert(characterPresence).values({ memberId, gameId, ref: newRef(), locationId, updatedAt: now }).onConflictDoNothing().run();
+  const placed = db.insert(characterPresence).values({ memberId, gameId, ref: newRef(), locationId, updatedAt: now }).onConflictDoNothing().run();
+  if (placed.changes > 0) rememberPlace(db, gameId, memberId, locationId, now);
 }
 
 /** Moves a placed character. Returns false when the character has no place yet. */
 export function moveCharacter(db: DbOrTx, memberId: string, locationId: string, now: number): boolean {
-  const result = db
+  const moved = db
     .update(characterPresence)
     .set({ locationId, updatedAt: now })
     .where(eq(characterPresence.memberId, memberId))
-    .run();
-  return result.changes > 0;
+    .returning({ gameId: characterPresence.gameId })
+    .get();
+  if (moved !== undefined) rememberPlace(db, moved.gameId, memberId, locationId, now);
+  return moved !== undefined;
+}
+
+/** ISK-153: a place the character reached, kept once (the first time); the astral plane is not a place. */
+function rememberPlace(db: DbOrTx, gameId: string, memberId: string, locationId: string, now: number): void {
+  if (locationId === ASTRAL_PLANE) return;
+  db.insert(knownPlace).values({ gameId, memberId, locationId, firstAt: now }).onConflictDoNothing().run();
+}
+
+/** ISK-153: every place `memberId` has reached (spawn included), first visit first. Raw presence location ids. */
+export function knownPlacesOf(db: DbOrTx, memberId: string): string[] {
+  return db
+    .select({ locationId: knownPlace.locationId })
+    .from(knownPlace)
+    .where(eq(knownPlace.memberId, memberId))
+    .orderBy(asc(knownPlace.firstAt), asc(sql`rowid`))
+    .all()
+    .map((r) => r.locationId);
 }
 
 /**
