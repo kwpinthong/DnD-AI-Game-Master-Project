@@ -93,7 +93,7 @@ describe('C6/C7 the painted assets are wired through Vite, with no hard colour',
   const art = read('play/chat/art.css');
   it('texture, panel frame and primary button are CSS url()s of the assets folder (hashed by Vite)', () => {
     expect(art).toMatch(/texture-stars\.webp/);
-    expect(art).toMatch(/border-image:\s*url\([^)]*frame-panel\.webp['"]?\)\s*70\s+fill\s*\/\s*26px\s+stretch/);
+    expect(art).toMatch(/border-image:\s*url\([^)]*kit-panel\.webp['"]?\)\s*40\s+fill\s*\/\s*26px\s+stretch/);
     expect(art).toMatch(/btn-primary\.webp/);
     expect(art).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
     expect(art).not.toMatch(/assets\/place\//);
