@@ -31,6 +31,7 @@ export const textPairs: readonly Pair[] = [
   ['--accent', '--private-bg', 'ลิงก์ในคอลัมน์ส่วนตัว'],
   ['--accent', '--hit-bg', 'ปุ่ม [รับทราบ] ในการ์ดผลที่โดน'],
   ['--on-accent', '--accent', 'ปุ่มหลัก (ส่ง action)'],
+  ['--on-accent', '--danger', 'ปุ่มยืนยันปิดเกมสีแดงทึบ (ISK-166)'],
   ['--highlight', '--bg', 'ฉายา, ช่วงเวลาปัจจุบัน'],
   ['--highlight', '--panel', 'Rank S/SS, ช่วงเวลาปัจจุบัน'],
   ['--highlight', '--private-bg', 'ของ Rank สูงใน narration'],

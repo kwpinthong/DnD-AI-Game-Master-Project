@@ -1,6 +1,6 @@
 import type { ScreenId } from '@isekai/protocol/contract';
 import { defaultScenario } from '@isekai/protocol';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AdminDashboard, AdminLogin } from '../AdminDashboard.tsx';
 import { AdminGames } from '../AdminGames.tsx';
 import { GameClosedModal, type GameClosure } from '../GameClosed.tsx';
@@ -91,10 +91,38 @@ const END: ScreenView = {
 const MOCK_ADMIN_TOKEN = 'mock-admin';
 
 /** ISK-020 C6: a 401 goes to the admin code page, as AdminDashboard does. */
-function AdminGamesFrame({ baseUrl }: { baseUrl: string }) {
+function AdminGamesFrame({ baseUrl, scenario }: { baseUrl: string; scenario: string }) {
   const [signedOut, setSignedOut] = useState<string | null>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  // ISK-166: admin-games-closing / admin-games-members press the buttons a person would (gallery only), so a still
+  // screenshot shows the dialog with the name typed / a game's members. Waits for the list, at most 40 x 100 ms.
+  useEffect(() => {
+    if (scenario !== 'admin-games-closing' && scenario !== 'admin-games-members') return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      const root = frame.current;
+      if (!root || ++tries > 40) return window.clearInterval(timer);
+      if (scenario === 'admin-games-members') {
+        const names = root.querySelectorAll<HTMLButtonElement>('button[aria-expanded="false"]');
+        if (names.length < 3) return;
+        names[2]!.click(); // the game that is playing
+      } else {
+        const close = root.querySelector<HTMLButtonElement>('button[aria-label^="ปิดเกม "]');
+        if (!close) return;
+        close.click();
+        window.setTimeout(() => {
+          const input = document.querySelector<HTMLInputElement>('[role="alertdialog"] input');
+          if (!input) return;
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, input.placeholder);
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }, 50);
+      }
+      window.clearInterval(timer);
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [scenario]);
   return (
-    <div className="preview gallery-inline">
+    <div className="preview gallery-inline" ref={frame}>
       {signedOut === null ? (
         <AdminGames apiBaseUrl={baseUrl} token={MOCK_ADMIN_TOKEN} onForbidden={setSignedOut} />
       ) : (
@@ -241,7 +269,7 @@ export const SCREEN_VIEWS: Record<ScreenId, ScreenView> = {
     ),
   },
   // ISK-002: the close dialog stays inside the frame (`gallery-inline`).
-  'admin-games': { page: 'AdminGames', socket: false, render: ({ baseUrl }) => <AdminGamesFrame baseUrl={baseUrl} /> },
+  'admin-games': { page: 'AdminGames', socket: false, render: ({ baseUrl, scenario }) => <AdminGamesFrame baseUrl={baseUrl} scenario={scenario} /> },
   // ISK-011
   feedback: { page: 'FeedbackDialog', socket: false, render: ({ baseUrl, token }) => <FeedbackFrame apiBaseUrl={baseUrl} token={token} /> },
   'admin-feedback': {

@@ -140,6 +140,24 @@
   min-width: 44px;
 }
 
-.rtable td button + button {
-  margin-inline-start: var(--space-2);
+/* ISK-166: section headings of an admin panel are a step above the body text (detector: flat-type-hierarchy) */
+.admin-panel h3 {
+  font-size: 1.25rem;
+}
+
+/* ISK-166: ทบทวนสำนวน in two columns on a wide screen (signals + proposals | voice + rounds + NPC lines) */
+@media (min-width: 1024px) {
+  .style-review__cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-5);
+    align-items: start;
+  }
+}
+
+/* ISK-166: the row's buttons in one group, spaced the same in the table and in the card */
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }

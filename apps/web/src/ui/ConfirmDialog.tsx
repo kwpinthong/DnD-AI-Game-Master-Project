@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Button } from './Button.tsx';
+import { Panel } from './parts.tsx';
 import './confirm-dialog.css';
 
 /**
@@ -19,7 +20,13 @@ export function ConfirmDialog({
   className,
   confirmDisabled = false,
   busyLabel,
+  framed = false,
+  solidDanger = false,
 }: {
+  /** ISK-166 (A3): the gold kit-panel frame instead of the plain red border. */
+  framed?: boolean;
+  /** ISK-166 (A3): the confirm button is solid red. */
+  solidDanger?: boolean;
   title: string;
   confirmLabel: string;
   cancelLabel: string;
@@ -41,6 +48,33 @@ export function ConfirmDialog({
   useEffect(() => {
     (box.current?.querySelector<HTMLElement>('input, textarea') ?? cancel.current?.querySelector('button'))?.focus();
   }, []);
+  const body = (
+    <>
+      <h3 id={titleId} className="dialog__title">
+        {title}
+      </h3>
+      <p id={textId} className="dialog__text">
+        {children}
+      </p>
+      {extra}
+      {error && <p role="alert">{error}</p>}
+      <div className="dialog__actions" ref={cancel}>
+        <Button onClick={onCancel} disabled={busy}>
+          {cancelLabel}
+        </Button>
+        <Button
+          variant="danger"
+          {...(solidDanger ? { className: 'btn--danger-solid' } : {})}
+          onClick={onConfirm}
+          disabled={confirmDisabled}
+          loading={busy}
+          {...(busyLabel ? { loadingText: busyLabel } : {})}
+        >
+          {confirmLabel}
+        </Button>
+      </div>
+    </>
+  );
   return (
     <div className="dialog-backdrop">
       <div
@@ -48,28 +82,19 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={textId}
-        className={className ? `dialog ${className}` : 'dialog'}
+        className={['dialog', framed && 'dialog--closed', className].filter(Boolean).join(' ')}
         ref={box}
         onKeyDown={(e) => {
           if (e.key === 'Escape' && !busy) onCancel();
         }}
       >
-        <h3 id={titleId} className="dialog__title">
-          {title}
-        </h3>
-        <p id={textId} className="dialog__text">
-          {children}
-        </p>
-        {extra}
-        {error && <p role="alert">{error}</p>}
-        <div className="dialog__actions" ref={cancel}>
-          <Button onClick={onCancel} disabled={busy}>
-            {cancelLabel}
-          </Button>
-          <Button variant="danger" onClick={onConfirm} disabled={confirmDisabled} loading={busy} {...(busyLabel ? { loadingText: busyLabel } : {})}>
-            {confirmLabel}
-          </Button>
-        </div>
+        {framed ? (
+          <Panel title={title} variant="framed" className="dialog__panel">
+            {body}
+          </Panel>
+        ) : (
+          body
+        )}
       </div>
     </div>
   );

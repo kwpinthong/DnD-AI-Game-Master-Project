@@ -131,6 +131,14 @@ button[aria-pressed='true'] {
   border-color: var(--danger);
 }
 
+/* ISK-166 (A3): the solid red confirm of a close dialog; :disabled below still wins (same weight, later in file) */
+.btn--danger-solid {
+  background: var(--danger);
+  color: var(--on-accent);
+  border-color: var(--danger);
+  font-weight: 600;
+}
+
 /* Disabled / busy: muted text and border; the state is also in the DOM (disabled, aria-busy, text). */
 button:disabled,
 .btn:disabled {
