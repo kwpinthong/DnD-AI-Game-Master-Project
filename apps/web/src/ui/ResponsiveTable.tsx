@@ -64,7 +64,7 @@ export function ResponsiveTable({ label, columns, rows, empty }: { label: string
       <tbody>
         {rows.map((row, i) => (
           <tr key={i}>
-            {columns.map((c) => (c.rowHeader ? <th key={c.key} scope="row">{row[c.key]}</th> : <td key={c.key}>{row[c.key]}</td>))}
+            {columns.map((c) => (c.rowHeader ? <th key={c.key} scope="row">{row[c.key]}</th> : <td key={c.key} data-label={c.header}>{row[c.key]}</td>))}
           </tr>
         ))}
       </tbody>

@@ -399,8 +399,8 @@ describe('ISK020_C7_390 px', () => {
     await openTab();
     openGame('ทดสอบ');
     const p = await panel();
-    // the players table is an `.agames` table: cards below 768 px (ISK-002 C8), buttons 44 x 44
-    expect((await within(p).findByRole('table')).classList.contains('agames')).toBe(true);
+    // ISK-149: the players table is a ResponsiveTable (cards on a phone); buttons 44 x 44
+    expect((await within(p).findByRole('table')).classList.contains('rtable')).toBe(true);
     expect(css).toMatch(/\.amembers__head \.btn[^{]*\{[^}]*min-height:\s*44px[^}]*min-width:\s*44px/);
     expect(css).toMatch(/\.invite-code[^{]*\{[^}]*min-height:\s*44px[^}]*\}/);
     expect(css).toMatch(/\.invite-code[^{]*\{[^}]*(?:max-width|width):\s*100%/);

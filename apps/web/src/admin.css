@@ -120,3 +120,26 @@
 .rtable-card__title dd {
   font-weight: 600;
 }
+
+/* ISK-149: a game's status as a word badge; the buttons in a row stay 44 x 44 for a thumb. */
+.badge--status-playing {
+  color: var(--success);
+}
+
+.badge--status-closed {
+  color: var(--danger);
+}
+
+.badge--status-idle {
+  color: var(--muted);
+}
+
+.rtable button,
+.rtable-card button {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.rtable td button + button {
+  margin-inline-start: var(--space-2);
+}
