@@ -192,6 +192,22 @@
   cursor: pointer;
 }
 
+.gdata-table__badge {
+  display: inline-block;
+  margin: var(--space-1) 0;
+  padding: 0 var(--space-2);
+  border: var(--line-w) solid var(--ornament);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.gdata-table__source {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
 .gdata-table__actions {
   display: flex;
   flex-wrap: wrap;

@@ -244,7 +244,10 @@ const MEMORY_SET = {
   set: { name: 'Player_Memory', file: 'player-memory.json', records: 1, updatedAt: '2026-11-22T12:00:00.000Z', canUndo: false },
   value: { maxChars: 10_000, maxTopics: 6, promptTokens: 2_500 },
 };
-const CLOSED_LOG = F.GameLogResponse.find((l) => l.game.closedEarly)!;
+// ISK-150: one set's rows for the game-data gallery (the mock answers every set name with these rows; click the named set).
+const dataSet = (name: string, value: unknown[]) => ok({ set: { name, file: `${name.toLowerCase()}.json`, records: value.length, updatedAt: '2026-11-22T12:00:00.000Z', canUndo: false }, value });
+const ABILITY_BASE = { rank: 'F', alignment: 'Neutral', triggerType: 'Active', dailyLimit: 0, matchVerbTags: [], matchTargetTags: [], effects: [], note: '' };
+const CLOSED_LOG =F.GameLogResponse.find((l) => l.game.closedEarly)!;
 
 // --- ISK-016: joining a game that already started ---
 /** A newcomer of a started game on day 4: their character is saved, the loot kept, not spawned yet. */
@@ -841,6 +844,26 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: { 'GET /api/admin/game-data/:name': ok(F.GameDataSetResponse[1]) },
     room: room(BASE_ROOM),
   },
+  ...[
+    ['game-data-ability', 'ISK-150 ชุด Ability (A4)', 'กดชุด Ability: รูปตั้งต้น gen-v1 / ไอคอนที่เลือก / ไอคอนตามประเภท (แถวสกิลทดสอบ) กดแถวดูป้ายที่มาของรูป; 390 = วิ่งด้วย viewport 390 (การ์ด + ฟอร์มเต็มจอ)', 'Ability', [
+      { ...ABILITY_BASE, name: 'The First Light', category: 'แสง' },
+      { ...ABILITY_BASE, name: 'สกิลทดสอบ', category: 'ทดสอบ' },
+      { ...ABILITY_BASE, name: 'พรเล็ก', category: 'พร', icon: { kind: 'builtin', name: 'fx-blessing' } },
+    ]],
+    ['game-data-status', 'ISK-150 ชุด Status (A5)', 'กดชุด Status: รูปตั้งต้นตามชื่อ + ป้าย buff/debuff; กดแถวดูป้ายที่มาของรูป', 'Status', [
+      { name: 'พิษ', kind: 'debuff', description: 'เสียเลือดทุกเทิร์น', sources: ['ยาพิษ'] },
+      { name: 'พรคุ้มครอง', kind: 'buff', description: 'ลดดาเมจ', sources: [] },
+    ]],
+    ['game-data-npc', 'ISK-150 ชุด NPC (ชุดอื่น)', 'กดชุด NPC: ตาราง + ฟอร์มเดียวกัน (ไม่มีช่องรูป)', 'NPC', [{ name: 'โนอา', grade: 'F', alignments: ['Good'], aliases: [], publicAlias: '' }]],
+  ].map(([id, title, note, setName, rows]) => ({
+    id: id as string,
+    title: title as string,
+    note: note as string,
+    session: 'guest' as const,
+    screens: ['game-data'] as ScreenId[],
+    http: { 'GET /api/admin/game-data/:name': dataSet(setName as string, rows as unknown[]) },
+    room: room(BASE_ROOM),
+  })),
   {
     id: 'library-empty',
     title: 'library ว่าง',
