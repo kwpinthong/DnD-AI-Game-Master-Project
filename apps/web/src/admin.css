@@ -1,0 +1,206 @@
+/* ISK-148: admin shell (A2), login (A1), and the table-to-cards list (M3). Colours come from tokens.css only. */
+
+.admin {
+  min-height: 100vh;
+  background: var(--page);
+}
+
+/* ---------- Login: one framed panel in the middle of the screen ---------- */
+.admin--login {
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+}
+
+.admin-login {
+  width: min(100%, 440px);
+}
+
+.admin-login form {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+
+.admin-login h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--highlight);
+  text-align: center;
+}
+
+.admin-login__intro,
+.admin-login__lasts {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.admin-login input {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.admin-login .btn {
+  width: 100%;
+}
+
+/* ---------- Shell: top bar, tabs, page ---------- */
+.admin-shell {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-areas:
+    'bar bar'
+    'nav page';
+  min-height: 100vh;
+}
+
+.admin-shell__bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: var(--line-w) solid var(--line);
+}
+
+.admin-shell__brand {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--highlight);
+}
+
+.admin-shell__nav {
+  grid-area: nav;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-right: var(--line-w) solid var(--line);
+}
+
+.admin-shell__nav button {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  text-align: left;
+  font: inherit;
+  color: var(--muted);
+  background: none;
+  border: var(--line-w) solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.admin-shell__nav button:hover {
+  color: var(--text);
+}
+
+.admin-shell__nav button[aria-current='page'] {
+  color: var(--text);
+  background: var(--panel);
+  border-color: var(--line-strong);
+}
+
+.admin-shell__page {
+  grid-area: page;
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+}
+
+/* A phone: the tabs become a row that scrolls sideways under the bar. */
+@media (max-width: 800px) {
+  .admin-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'bar'
+      'nav'
+      'page';
+  }
+
+  .admin-shell__bar {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .admin-shell__nav {
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: var(--line-w) solid var(--line);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .admin-shell__nav button {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .admin-shell__page {
+    padding: var(--space-3);
+  }
+}
+
+/* ---------- ResponsiveTable ---------- */
+.rtable {
+  width: 100%;
+}
+
+.rtable-cards {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rtable-card {
+  padding: var(--space-3);
+  background: var(--panel);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.rtable-card dl {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.rtable-card dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.rtable-card dt {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.rtable-card dd {
+  margin: 0;
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.rtable-card__title {
+  font-weight: 600;
+  padding-bottom: var(--space-2);
+  border-bottom: var(--line-w) solid var(--line);
+}
+
+/* The day x phase grid keeps its table: it scrolls inside the page instead of widening it. */
+@media (max-width: 600px) {
+  .admin-shell__page table:not(.rtable) {
+    display: block;
+    overflow-x: auto;
+  }
+}
