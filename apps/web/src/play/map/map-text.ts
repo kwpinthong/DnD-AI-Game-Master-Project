@@ -22,6 +22,11 @@ export const mapText = {
   loading: 'กำลังโหลดแผนที่…',
   failed: 'โหลดแผนที่ไม่สำเร็จ',
   peopleHere: 'คนที่อยู่ที่นี่',
+  // ISK-157: the phone
+  mode: { map: 'ภาพแผนที่', list: 'รายการ' },
+  zoomIn: 'ซูมเข้า',
+  zoomOut: 'ซูมออก',
+  noZone: 'ไม่ระบุโซน',
   // ISK-158: the GM's map
   viewAs: 'ดูแบบผู้เล่น',
   gmView: 'มุม GM',

@@ -36,7 +36,7 @@ function useVisibleHeight(frame: RefObject<HTMLDivElement | null>) {
  * and the four info tabs as a bottom bar that opens a slide-up sheet. The sheet closes with [ปิด] and with the device
  * back button (`useInfoSheet`). It only places the slots, like `DesktopLayout`: the pieces in them are the same components.
  */
-export function MobileLayout({ hud, notices, feed, actions, panel, skills }: { hud: ReactNode; notices?: ReactNode; feed: ReactNode; actions: ReactNode; panel: (tab: InfoTab, close: () => void) => ReactNode; skills?: ((close: () => void) => ReactNode) | undefined }) {
+export function MobileLayout({ hud, notices, feed, actions, panel, skills, onMap }: { /** ISK-157: the 'แผนที่' tab; null / left out = none (an Astral Spirit) */ onMap?: (() => void) | null; hud: ReactNode; notices?: ReactNode; feed: ReactNode; actions: ReactNode; panel: (tab: InfoTab, close: () => void) => ReactNode; skills?: ((close: () => void) => ReactNode) | undefined }) {
   const sheet = useInfoSheet();
   const [skillsOpen, setSkillsOpen] = useState(false);
   const skillsBtn = useRef<HTMLButtonElement>(null);
@@ -63,6 +63,11 @@ export function MobileLayout({ hud, notices, feed, actions, panel, skills }: { h
               {id === 'place' ? t.scene : t[id]}
             </button>
           ))}
+          {onMap && (
+            <button type="button" className="v3m-nav__btn" aria-haspopup="dialog" onClick={onMap}>
+              {playText.tabs.map}
+            </button>
+          )}
         </nav>
       </footer>
       {sheet.tab && (

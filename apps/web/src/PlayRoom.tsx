@@ -346,6 +346,7 @@ export function PlayRoom({
                 hud={<CompactHudBar room={room} character={data.character} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} />}
                 notices={notices}
                 feed={feed}
+                onMap={info.onMap ?? null}
                 // ISK-143: [เดินทาง] / [คุย] open their box in the feed, under this sheet: the sheet steps aside first.
                 panel={(tab, close) => (
                   <InfoTabBody
