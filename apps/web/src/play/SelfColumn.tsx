@@ -1,7 +1,7 @@
 import { fallbackIcon, type CharacterView, type CompanionView, type InventoryEntry, type InventoryView, type StatusView } from '@isekai/protocol';
 import { useState, type ReactNode } from 'react';
 import { bondBar, injuryWord, staminaWord } from '../screen-models.ts';
-import { Button, GameIcon, Meter, Skeleton, StepBar, playText } from '../ui/index.ts';
+import { Banner, Button, GameIcon, Meter, Panel, Skeleton, StepBar, playText } from '../ui/index.ts';
 import { skillArt, statusArt } from '../ui/gen-art.ts';
 import type { PlayData } from './play-api.ts';
 
@@ -84,9 +84,9 @@ export function SelfStatus({ character, secret, drowsy, drowsyStatus = null }: {
 /** One panel of the column. The section stays the same element while its data loads, fails or reloads. */
 export function Part<T>({ label, value, children }: { label: string; value: T | null | undefined; children: (value: T) => ReactNode }) {
   return (
-    <section className="panel panel--ornament play-panel" aria-label={label}>
+    <Panel title={label} variant="framed" className="play-panel">
       {value === undefined ? <Skeleton lines={3} /> : value === null ? <p className="muted">{t.loadFailed}</p> : children(value)}
-    </section>
+    </Panel>
   );
 }
 
@@ -96,7 +96,7 @@ const MAX_COMPANIONS = 3;
 export function Companions({ companions, onRelease, problem }: { companions: CompanionView[]; onRelease: ((ref: string) => void) | null; problem: string | undefined }) {
   return (
     <>
-      <h3>{t.companions.count(companions.length)}</h3>
+      <Banner level={3}>{t.companions.count(companions.length)}</Banner>
       {problem && <p role="alert">{problem}</p>}
       {companions.length === 0 ? (
         <p className="muted">{t.companions.empty}</p>
@@ -152,7 +152,7 @@ function Skills({ inventory, onUse }: { inventory: InventoryView; onUse: ((name:
   const entries = [...inventory.skills, ...inventory.items];
   return (
     <>
-      <h3>{t.inventory.heading}</h3>
+      <Banner level={3}>{t.inventory.heading}</Banner>
       {entries.length === 0 ? (
         <p className="muted">{t.inventory.empty}</p>
       ) : (
