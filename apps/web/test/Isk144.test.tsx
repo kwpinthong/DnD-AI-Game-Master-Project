@@ -20,7 +20,7 @@ function ratingServer() {
       if (init?.method === 'PUT') {
         const body = JSON.parse(String(init.body)) as { score: number; comment?: string };
         puts.push(body);
-        rating = { ...rating, mine: { score: body.score, comment: body.comment ?? '' }, raters: 1 };
+        rating = { ...rating, mine: { score: body.score, comment: body.comment ?? '' }, raters: 1, average: body.score };
       }
       return Response.json({ rating });
     }),
@@ -66,8 +66,24 @@ describe('ISK-144', () => {
     expect(await r.findByRole('status', { name: 'คะแนนเกม' })).toHaveProperty('textContent', 'ยังไม่มีคะแนน');
     fireEvent.click(r.getByRole('radio', { name: '4' }));
     fireEvent.click(r.getByRole('button', { name: 'ส่งคะแนน' }));
-    expect((await r.findByRole('status', { name: 'คะแนนเกม' })).textContent).toBe('ส่งคะแนนแล้ว');
+    expect((await r.findByRole('status', { name: 'คะแนนเกม' })).textContent).toBe('คะแนนเกม 4.00 จาก 1 คน');
     expect(puts).toEqual([expect.objectContaining({ score: 4 })]);
+  });
+
+  it('ISK165_C5_rated_sees_average_label', async () => {
+    const stub = (rating: GameRatingView) => vi.stubGlobal('fetch', vi.fn(async () => Response.json({ rating })));
+    stub({ ...NOT_RATED, mine: { score: 4, comment: '' }, average: 4, raters: 1 });
+    page();
+    const r = within(screen.getByRole('region', { name: 'ให้คะแนนเกม' }));
+    expect((await r.findByRole('status', { name: 'คะแนนเกม' })).textContent).toBe('คะแนนเกม 4.00 จาก 1 คน');
+    expect(r.queryByRole('button', { name: 'ส่งคะแนน' })).toBeNull();
+    expect(r.getByRole('button', { name: 'แก้คะแนน' })).toBeTruthy();
+    cleanup();
+    stub({ ...NOT_RATED, mine: null, average: 4, raters: 1 });
+    page();
+    const again = within(screen.getByRole('region', { name: 'ให้คะแนนเกม' }));
+    expect((await again.findByRole('status', { name: 'คะแนนเกม' })).textContent).toBe('คะแนนเกม 4.00 จาก 1 คน');
+    expect(again.getByRole('button', { name: 'ส่งคะแนน' })).toBeTruthy();
   });
 
   it('ISK-144_C3_no_score_badge_is_not_a_button', async () => {

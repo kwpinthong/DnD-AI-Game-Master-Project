@@ -175,7 +175,7 @@ describe('Scenario editor (GEN-046, ISK-019 at creation)', () => {
     const added = events()[5]!;
     expect(within(added).getByText('วันต้องอยู่ระหว่าง 1 ถึง 12')).toBeTruthy();
     expect(within(added).getByText('ห้ามว่าง')).toBeTruthy();
-    expect(screen.getByText(/แก้ช่องที่บอกไว้/).textContent).toMatch(/แก้ช่องที่บอกไว้/);
+    expect(screen.getByText(/แก้ช่องที่บอกไว้/).closest('[role="alert"]')).toBeTruthy();
   });
 
   it('C6: in the lobby the GM reads the scenario only (no save, no reset, inputs off)', async () => {
