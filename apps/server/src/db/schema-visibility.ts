@@ -25,6 +25,25 @@ export const characterPresence = sqliteTable(
 );
 
 /**
+ * ISK-153: every place a character has reached (spawn included), for the map fog. `location_id` is the raw
+ * `character_presence.location_id` (scenario id or Thai Location name); never `~astral`.
+ */
+export const knownPlace = sqliteTable(
+  'known_place',
+  {
+    gameId: text('game_id')
+      .notNull()
+      .references(() => game.id, { onDelete: 'cascade' }),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => member.id, { onDelete: 'cascade' }),
+    locationId: text('location_id').notNull(),
+    firstAt: integer('first_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.memberId, t.locationId] })],
+);
+
+/**
  * Real names one character knows (GEN-050): per viewer, so B introducing itself to A tells A only.
  * `how`: `introduced` (the subject told them) or `discovered` (found out, สืบรู้).
  */
