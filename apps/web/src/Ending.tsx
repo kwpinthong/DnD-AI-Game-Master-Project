@@ -14,6 +14,7 @@ import {
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { learningStatus, ratingApi, type RatingResult } from './rating-api.ts';
 import { Button } from './ui/Button.tsx';
+import { Banner } from './ui/kit.tsx';
 import { ErrorState, Skeleton } from './ui/parts.tsx';
 import { VoteButtons } from './ui/VoteButtons.tsx';
 import { endText, gameClosedText } from './ui/strings.ts';
@@ -211,7 +212,9 @@ export function EndingReveal({
       ) : (
         <div className="end-scene" id={endingId}>
           <h3 className="end-scene__title">{endText.ending}</h3>
-          <p className="end-scene__path">{reveal.path === null ? 'ไม่มีบันทึกตอนจบ' : PATH_TEXT[reveal.path]}</p>
+          <div className="end-scene__path">
+            <Banner level={4}>{reveal.path === null ? 'ไม่มีบันทึกตอนจบ' : PATH_TEXT[reveal.path]}</Banner>
+          </div>
         </div>
       )}
       <div className="end-fates" id={fatesId}>
@@ -291,8 +294,8 @@ function RatingForm({ mine, onSubmit, onCancel }: { mine: GameRatingView['mine']
 /** GEN-079 C14: the game score is supporting info only (no pass / fail gate since Q-286 / Q-287). */
 function GameScore({ rating }: { rating: GameRatingView }) {
   return (
-    <p role="status" aria-label={endText.gameScore} className="rating__score">
-      {rating.average === null ? endText.noAverage : endText.average(rating.average, rating.raters)}
+    <p role="status" aria-label={endText.gameScore} className="rating__badge">
+      {rating.average !== null ? endText.average(rating.average, rating.raters) : rating.mine ? endText.submitted : endText.noAverage}
     </p>
   );
 }

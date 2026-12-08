@@ -96,6 +96,7 @@ export const endText = {
   gameScore: 'คะแนนเกม',
   average: (average: number, raters: number) => `คะแนนเกม ${average.toFixed(2)} จาก ${raters} คน`,
   noAverage: 'ยังไม่มีคะแนน',
+  submitted: 'ส่งคะแนนแล้ว',
   likes: (count: number) => `👍/👎 การตัดสิน: กดที่รายการในส่วนความลับด้านบน (คุณกดไป ${count})`,
   fullLog: 'ดู log เต็ม',
 } as const;

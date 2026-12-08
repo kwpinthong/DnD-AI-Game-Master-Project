@@ -46,9 +46,11 @@
 /* ---------- the ending: one line of Trirong between two thin gold rules ---------- */
 .end-scene {
   display: grid;
-  gap: var(--space-2);
-  padding: var(--space-5) var(--space-4);
+  gap: var(--space-3);
+  padding: var(--space-7) var(--space-4);
   border-block: var(--line-w) solid var(--ornament);
+  /* P4: the peak of the page sits on the star texture, dimmed so the title keeps its contrast */
+  background: linear-gradient(color-mix(in srgb, var(--bg) 55%, transparent), color-mix(in srgb, var(--bg) 55%, transparent)), url('./assets/textures/texture-stars.webp') center / cover;
   text-align: center;
   scroll-margin-top: var(--space-7);
 }
@@ -71,6 +73,7 @@
 }
 
 .end-scene__title {
+  margin: 0;
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 500;
@@ -78,13 +81,46 @@
 
 .end-scene__path {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: 600;
-  line-height: 1.35;
   color: var(--highlight);
   text-wrap: balance;
   overflow-wrap: anywhere;
+}
+
+/* the Banner grows with a long ending name instead of clipping it */
+.end-scene__path .banner {
+  height: auto;
+  min-height: 64px;
+}
+
+.end-scene__path .banner__title {
+  font-size: var(--text-xl);
+  color: var(--highlight);
+}
+
+/* ISK-144: the "no score yet" / "sent" tag is a plain tag: no button border, no hover, not focusable */
+.rating__badge {
+  justify-self: start;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--muted) 18%, transparent);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: default;
+}
+
+/* stars: the 1-10 radios read as stars; the number stays the accessible name */
+.rating__score:has(input:checked)::before,
+.rating__score::before {
+  content: '★';
+  margin-right: 2px;
+  color: var(--ornament);
+  font-size: var(--text-sm);
+}
+
+.rating__score:has(input:checked)::before {
+  color: var(--on-accent);
 }
 
 /* ---------- fates + secrets, one card per player ---------- */
@@ -422,12 +458,16 @@
 }
 
 /* ---------- full log ---------- */
+/* the full log is a secondary button: quiet outline, still 44px */
 .end-log summary {
   cursor: pointer;
-  color: var(--accent);
+  color: var(--text);
   min-height: 44px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  padding: 0 var(--space-4);
+  border: var(--line-w) solid var(--muted);
+  border-radius: var(--radius-sm);
 }
 
 .end-log ul,
@@ -534,7 +574,7 @@
     padding: var(--space-4) 0;
   }
 
-  .end-scene__path {
+  .end-scene__path .banner__title {
     font-size: var(--text-lg);
   }
 
