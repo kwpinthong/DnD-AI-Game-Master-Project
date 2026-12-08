@@ -891,6 +891,38 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: { 'GET /api/admin/learning': { fail: 'network' } },
     room: room(BASE_ROOM),
   },
+  {
+    id: 'library-delete-error',
+    title: 'library ลบไม่สำเร็จ',
+    note: 'กดลบแล้วยืนยัน: server ตอบ 404 กล่องยังเปิดพร้อมข้อความ แถวยังอยู่',
+    session: 'guest',
+    screens: ['learning-library'],
+    http: { 'GET /api/admin/learning': ok(F.LearningLibraryResponse[0]), 'DELETE /api/admin/learning/:id': { status: 404, body: { code: 'response_not_found', message: 'ลบไม่สำเร็จ ไม่พบความรู้นี้' } } },
+    room: room(BASE_ROOM),
+  },
+  { id: 'npc-library', title: 'คลังบทพูด NPC', note: 'ตัวอย่างต่อ NPC + บทที่ได้ 👍', session: 'guest', screens: ['learning-library'], http: { 'GET /api/admin/npc-library': ok(F.NpcLibraryResponse[0]) }, room: room(BASE_ROOM) },
+  // ISK-151: ทบทวนสำนวน (StyleReview) on the vote-review screen
+  { id: 'style-review', title: 'ทบทวนสำนวน', note: 'ข้อเสนอเป็นการ์ดพับ กดหัวเพื่อกาง', session: 'guest', screens: ['vote-review'], http: { 'GET /api/admin/style-review': ok(F.StyleReviewResponse[0]) }, room: room(BASE_ROOM) },
+  { id: 'style-review-running', title: 'ทบทวนสำนวน กำลังรัน', note: 'รอ AI ตอบ ปุ่มรันกดไม่ได้', session: 'guest', screens: ['vote-review'], http: { 'GET /api/admin/style-review': ok(F.StyleReviewResponse[1]) }, room: room(BASE_ROOM) },
+  {
+    id: 'style-review-empty',
+    title: 'ทบทวนสำนวน ว่าง',
+    note: 'ยังไม่มีข้อเสนอ ไม่มีรอบ',
+    session: 'guest',
+    screens: ['vote-review'],
+    http: { 'GET /api/admin/style-review': ok({ ...F.StyleReviewResponse[1], running: false }) },
+    room: room(BASE_ROOM),
+  },
+  { id: 'style-review-error', title: 'ทบทวนสำนวน โหลดไม่ได้', note: 'ติดต่อ server ไม่ได้ มีปุ่มลองใหม่', session: 'guest', screens: ['vote-review'], http: { 'GET /api/admin/style-review': { fail: 'network' } }, room: room(BASE_ROOM) },
+  {
+    id: 'style-review-bad-json',
+    title: 'ทบทวนสำนวน JSON ผิด',
+    note: 'กางข้อเสนอแรก แก้ JSON ให้ผิดแล้วกดอนุมัติ: ขึ้น ErrorState',
+    session: 'guest',
+    screens: ['vote-review'],
+    http: { 'GET /api/admin/style-review': ok(F.StyleReviewResponse[0]) },
+    room: room(BASE_ROOM),
+  },
   // ISK-002 C1-C3: the admin เกม tab
   {
     id: 'admin-games',

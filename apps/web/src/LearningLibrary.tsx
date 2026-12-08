@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { deleteLearningEntry, deleteLearningGame, fetchLearningLibrary, type AdminResult } from './admin-api.ts';
 import { Button } from './ui/Button.tsx';
 import { ConfirmDialog } from './ui/ConfirmDialog.tsx';
-import { EmptyState, ErrorState, Skeleton } from './ui/parts.tsx';
+import { EmptyState, ErrorState, Panel, Skeleton } from './ui/parts.tsx';
 import { libraryText as t } from './ui/strings.ts';
 import './library.css';
 
@@ -110,7 +110,7 @@ export function LearningLibrary({ apiBaseUrl, token, onForbidden }: { apiBaseUrl
   const total = TYPES.reduce((sum, k) => sum + counts[k], 0);
 
   return (
-    <div className="lib">
+    <Panel title={t.panel} variant="framed" className="admin-panel lib">
       <p className="lib__owner">{t.ownerOnly}</p>
       <div className="lib__filters">
         <div className="lib__types" role="group" aria-label={t.types}>
@@ -176,6 +176,6 @@ export function LearningLibrary({ apiBaseUrl, token, onForbidden }: { apiBaseUrl
           {t.confirmText}
         </ConfirmDialog>
       )}
-    </div>
+    </Panel>
   );
 }

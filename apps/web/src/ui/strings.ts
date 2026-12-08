@@ -103,6 +103,7 @@ export const endText = {
 
 // Learning library (GEN-091, Screens and Flows v2 §7; server owner only, Q-168).
 export const libraryText = {
+  panel: 'คลังความรู้ของ AI GM',
   title: 'Learning library',
   ownerOnly: 'เฉพาะเจ้าของ server ดูและลบได้ ความรู้ในนี้คือสิ่งที่ AI GM จำข้ามเกม',
   types: 'ชนิดความรู้',
@@ -229,6 +230,7 @@ export const gameClosedText = {
 
 // ISK-011: the player's report box (every in-game page) and the owner's ฟีดแบ็ก tab.
 export const feedbackText = {
+  panel: 'ฟีดแบ็กจากผู้เล่น',
   open: 'รายงาน / ข้อเสนอ',
   type: { bug: 'บั๊ก', idea: 'ข้อเสนอ', other: 'อื่นๆ' },
   typeLegend: 'ประเภท',
@@ -260,6 +262,7 @@ export const feedbackText = {
 
 // GEN-151: the NPC example library (on the Learning library page, Q-322).
 export const npcLibraryText = {
+  panel: 'คลังบทพูด NPC',
   title: 'คลังตัวอย่าง NPC',
   intro: 'บทที่ได้ 👍 หรือฉบับแก้ของคุณ AI ใช้ตัวอย่างล่าสุด 3 บทต่อ NPC เป็นแนวน้ำเสียงในบทพูด',
   npcRegion: (name: string, n: number) => `${name} (${n} ตัวอย่าง)`,
@@ -290,6 +293,7 @@ export const npcLibraryText = {
 
 // GEN-168: the server owner's 👎 review + "แก้เป็น".
 export const reviewText = {
+  title: 'ข้อความที่ถูก 👎',
   reason: 'เหตุผล',
   npc: 'NPC',
   any: 'ทั้งหมด',

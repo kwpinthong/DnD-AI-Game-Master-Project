@@ -1,6 +1,9 @@
 import { VOTE_REASON_LABEL, VoteReason, type StyleProposal, type StyleReviewResponse, type StyleSignalCounts } from '@isekai/protocol';
 import { useEffect, useRef, useState } from 'react';
 import { addNpcExample, decideStyleProposal, fetchStyleReview, restoreVoiceVersion, runStyleReview, type AdminResult } from './admin-api.ts';
+import { EmptyState, ErrorState, Panel, Skeleton } from './ui/parts.tsx';
+import { ResponsiveTable } from './ui/ResponsiveTable.tsx';
+import './library.css';
 
 /**
  * GEN-178: the style review tab. The 👎 + style flags waiting for the next round, the rounds (what the AI found), each
@@ -44,11 +47,11 @@ export function StyleReview({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: st
     return () => clearTimeout(timer);
   }, [apiBaseUrl, token, running, data]);
 
-  if (!data) return error ? <p role="alert">{error}</p> : <p>กำลังโหลด…</p>;
+  if (!data) return error ? <ErrorState message={error} onRetry={() => void fetchStyleReview(apiBaseUrl, token).then(take)} /> : <Skeleton lines={4} label="กำลังโหลด…" />;
 
   return (
-    <section aria-label="ทบทวนสำนวน" className="gdata">
-      {error && <p role="alert">{error}</p>}
+    <Panel title="ทบทวนสำนวน" variant="framed" className="admin-panel gdata">
+      {error && <ErrorState message={error} />}
       <p role="status">
         {running
           ? 'กำลังทบทวน รอ AI ตอบ…'
@@ -65,9 +68,9 @@ export function StyleReview({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: st
 
       <h3>ข้อเสนอ</h3>
       {data.proposals.length === 0 ? (
-        <p>ยังไม่มีข้อเสนอ</p>
+        <EmptyState title="ยังไม่มีข้อเสนอ" />
       ) : (
-        <ul>
+        <ul className="style-proposals">
           {data.proposals.map((p) => (
             <Proposal key={p.id} proposal={p} onDecide={(decision, content) => void decideStyleProposal(apiBaseUrl, token, p.id, decision, content ? { content } : {}).then(take)} onBadJson={setError} />
           ))}
@@ -141,7 +144,7 @@ export function StyleReview({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: st
           ))}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -154,24 +157,16 @@ function Counts({ label, counts }: { label: string; counts: StyleSignalCounts })
     ...Object.entries(counts.npcs).map(([k, n]): [string, string, number] => ['NPC', k === '' ? 'บรรยาย' : k, n]),
   ];
   return (
-    <table aria-label={label}>
-      <thead>
-        <tr>
-          <th>แยกตาม</th>
-          <th>รายการ</th>
-          <th>จำนวน</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map(([group, key, n]) => (
-          <tr key={`${group}:${key}`}>
-            <th scope="row">{group}</th>
-            <td>{key}</td>
-            <td>{n}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <ResponsiveTable
+      label={label}
+      empty="ยังไม่มีสัญญาณ"
+      columns={[
+        { key: 'group', header: 'แยกตาม', rowHeader: true },
+        { key: 'key', header: 'รายการ' },
+        { key: 'n', header: 'จำนวน' },
+      ]}
+      rows={rows.map(([group, key, n]) => ({ group, key, n }))}
+    />
   );
 }
 
@@ -186,6 +181,7 @@ function Proposal({
 }) {
   const original = JSON.stringify(p.content, null, 2);
   const [text, setText] = useState(original);
+  const [open, setOpen] = useState(false);
 
   function approve() {
     if (text === original) return onDecide('approve');
@@ -199,15 +195,19 @@ function Proposal({
   }
 
   return (
-    <li>
-      <p>
+    <li className="style-proposal">
+      <button type="button" className="style-proposal__head" aria-expanded={open} onClick={() => setOpen(!open)}>
         <strong>{KIND_LABEL[p.kind]}</strong>
-        {p.npcId && ` · ${p.npcId}`} · {STATUS_LABEL[p.status]}
-        {p.voiceVersion !== null && ` (เวอร์ชัน ${p.voiceVersion})`}
-      </p>
-      <p>{p.reason}</p>
-      {p.evidence.length > 0 && <p>หลักฐาน: ข้อความ #{p.evidence.join(', #')}</p>}
-      {p.status === 'proposed' ? (
+        <span>
+          {p.npcId && `${p.npcId} · `}
+          {STATUS_LABEL[p.status]}
+          {p.voiceVersion !== null && ` (เวอร์ชัน ${p.voiceVersion})`}
+        </span>
+        <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+      </button>
+      {open && <p>{p.reason}</p>}
+      {open && p.evidence.length > 0 && <p>หลักฐาน: ข้อความ #{p.evidence.join(', #')}</p>}
+      {!open ? null : p.status === 'proposed' ? (
         <>
           <label className="gdata__editor">
             เนื้อหากฎ (JSON)

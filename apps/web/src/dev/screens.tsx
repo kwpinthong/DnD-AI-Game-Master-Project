@@ -18,6 +18,10 @@ import { OriginCard } from '../OriginCard.tsx';
 import { PlayRoom } from '../PlayRoom.tsx';
 import { ScenarioEditor, ScenarioViewer } from '../ScenarioEditor.tsx';
 import { VoteReview } from '../VoteReview.tsx';
+import { StyleEval } from '../StyleEval.tsx';
+import { StylePanel } from '../StylePanel.tsx';
+import { StyleReview } from '../StyleReview.tsx';
+import { NpcLibrary } from '../NpcLibrary.tsx';
 import { FeedbackAdmin } from '../FeedbackAdmin.tsx';
 import { scenarioById } from '../mock/scenarios.ts';
 import { FeedbackFrame, GmConsoleFrame, SharedStatesFrame } from './previews.tsx';
@@ -178,9 +182,13 @@ export const SCREEN_VIEWS: Record<ScreenId, ScreenView> = {
   'learning-library': {
     page: 'LearningLibrary',
     socket: false,
-    render: ({ baseUrl }) => (
+    render: ({ baseUrl, scenario }) => (
       <div className="preview">
-        <LearningLibrary apiBaseUrl={baseUrl} token={MOCK_ADMIN_TOKEN} onForbidden={noop} />
+        {scenario.startsWith('npc-library') ? (
+          <NpcLibrary apiBaseUrl={baseUrl} token={MOCK_ADMIN_TOKEN} onForbidden={noop} />
+        ) : (
+          <LearningLibrary apiBaseUrl={baseUrl} token={MOCK_ADMIN_TOKEN} onForbidden={noop} />
+        )}
       </div>
     ),
   },
@@ -217,9 +225,18 @@ export const SCREEN_VIEWS: Record<ScreenId, ScreenView> = {
   'vote-review': {
     page: 'VoteReview',
     socket: false,
-    render: ({ baseUrl }) => (
+    // ISK-151: style-review* shows the ทบทวนสำนวน page, the rest the 👎 page (VoteReview + StylePanel + StyleEval).
+    render: ({ baseUrl, scenario }) => (
       <div className="preview">
-        <VoteReview apiBaseUrl={baseUrl} token={MOCK_ADMIN_TOKEN} onForbidden={noop} />
+        {scenario.startsWith('style-review') ? (
+          <StyleReview apiBaseUrl={baseUrl} token={MOCK_ADMIN_TOKEN} onForbidden={noop} />
+        ) : (
+          <>
+            <VoteReview apiBaseUrl={baseUrl} token={MOCK_ADMIN_TOKEN} onForbidden={noop} />
+            <StylePanel apiBaseUrl={baseUrl} token={MOCK_ADMIN_TOKEN} onForbidden={noop} />
+            <StyleEval apiBaseUrl={baseUrl} token={MOCK_ADMIN_TOKEN} onForbidden={noop} />
+          </>
+        )}
       </div>
     ),
   },

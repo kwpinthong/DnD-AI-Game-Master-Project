@@ -262,6 +262,59 @@
   }
 }
 
+/* ISK-151 (A6): every admin page body sits in one framed panel; the frame is thinner on a phone. */
+.admin-panel {
+  min-width: 0;
+  margin-block: var(--space-3);
+}
+
+.admin-panel.panel.framed {
+  border-width: 18px;
+  border-image-width: 18px;
+  padding: var(--space-1) var(--space-2);
+}
+
+@media (min-width: 601px) {
+  .admin-panel.panel.framed {
+    border-width: 34px;
+    border-image-width: 34px;
+    padding: var(--space-2) var(--space-3);
+  }
+}
+
+/* StyleReview: each proposal is a fold; closed = the head only. */
+.style-proposals {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.style-proposal {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2);
+  border: var(--line-w) solid var(--ornament);
+  border-radius: var(--radius-sm);
+}
+
+.style-proposal__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+  text-align: start;
+}
+
+.style-proposal__head span:last-child {
+  margin-inline-start: auto;
+}
+
 .lib {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

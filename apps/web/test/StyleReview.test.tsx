@@ -33,6 +33,7 @@ describe('GEN-178 style review (admin)', () => {
     stub();
     open();
     const proposal = STATE.proposals.find((p) => p.status === 'proposed')!;
+    fireEvent.click((await screen.findAllByRole('button', { expanded: false }))[0]!);
     expect(await screen.findByText(proposal.reason)).toBeTruthy();
     expect(screen.getByRole('table', { name: /สัญญาณที่รอ/ })).toBeTruthy();
     expect(screen.getByText(STATE.rounds[0]!.patterns[0]!.summary)).toBeTruthy();
@@ -42,6 +43,7 @@ describe('GEN-178 style review (admin)', () => {
     const calls = stub();
     open();
     const proposal = STATE.proposals.find((p) => p.status === 'proposed')!;
+    fireEvent.click((await screen.findAllByRole('button', { expanded: false }))[0]!);
     await screen.findByText(proposal.reason);
     fireEvent.click(screen.getByRole('button', { name: 'รันรอบทบทวนตอนนี้' }));
     await waitFor(() => expect(calls.some((c) => c.path === '/api/admin/style-review/run')).toBe(true));
