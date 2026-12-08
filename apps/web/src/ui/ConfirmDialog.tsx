@@ -15,10 +15,19 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   children,
+  extra,
+  className,
+  confirmDisabled = false,
+  busyLabel,
 }: {
   title: string;
   confirmLabel: string;
   cancelLabel: string;
+  /** Fields between the text and the buttons (ISK-149: type the name + a reason); focus starts on the first one. */
+  extra?: ReactNode;
+  className?: string;
+  confirmDisabled?: boolean;
+  busyLabel?: string;
   busy?: boolean;
   error?: string | null;
   onConfirm: () => void;
@@ -28,8 +37,9 @@ export function ConfirmDialog({
   const titleId = useId();
   const textId = useId();
   const cancel = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    cancel.current?.querySelector('button')?.focus();
+    (box.current?.querySelector<HTMLElement>('input, textarea') ?? cancel.current?.querySelector('button'))?.focus();
   }, []);
   return (
     <div className="dialog-backdrop">
@@ -38,7 +48,8 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={textId}
-        className="dialog"
+        className={className ? `dialog ${className}` : 'dialog'}
+        ref={box}
         onKeyDown={(e) => {
           if (e.key === 'Escape' && !busy) onCancel();
         }}
@@ -49,12 +60,13 @@ export function ConfirmDialog({
         <p id={textId} className="dialog__text">
           {children}
         </p>
+        {extra}
         {error && <p role="alert">{error}</p>}
         <div className="dialog__actions" ref={cancel}>
           <Button onClick={onCancel} disabled={busy}>
             {cancelLabel}
           </Button>
-          <Button variant="danger" onClick={onConfirm} loading={busy}>
+          <Button variant="danger" onClick={onConfirm} disabled={confirmDisabled} loading={busy} {...(busyLabel ? { loadingText: busyLabel } : {})}>
             {confirmLabel}
           </Button>
         </div>

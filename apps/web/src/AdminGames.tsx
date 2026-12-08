@@ -3,11 +3,14 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { closeAdminGame, fetchAdminGames } from './admin-api.ts';
 import { AdminMembers } from './AdminMembers.tsx';
 import { Button } from './ui/Button.tsx';
+import { ConfirmDialog } from './ui/ConfirmDialog.tsx';
 import { EmptyState, ErrorState, Skeleton } from './ui/parts.tsx';
+import { ResponsiveTable } from './ui/ResponsiveTable.tsx';
 import { PlayerMemoryPanel } from './PlayerMemoryPanel.tsx';
 import { adminGamesText as t, playerMemoryText as m } from './ui/strings.ts';
 import './ui/confirm-dialog.css';
 import './library.css';
+import './admin.css';
 
 /** Compared like the server does (ISK-001): trim + NFC. */
 const sameName = (a: string, b: string) => a.trim().normalize('NFC') === b.trim().normalize('NFC');
@@ -18,6 +21,22 @@ function statusText(g: AdminGameRow): string {
   if (g.phase !== 'ended') return t.phase[g.phase];
   return g.endedReason === 'closed' ? t.phase.closed : t.phase.ended;
 }
+
+/** A word badge (never colour alone): playing = accent, closed by the owner = danger, the rest muted. */
+function StatusBadge({ game }: { game: AdminGameRow }) {
+  const tone = game.phase === 'playing' ? 'playing' : game.phase === 'ended' && game.endedReason === 'closed' ? 'closed' : 'idle';
+  return <span className={`badge badge--status-${tone}`}>{statusText(game)}</span>;
+}
+
+const COLUMNS = [
+  { key: 'name', header: t.head.name, rowHeader: true },
+  { key: 'status', header: t.head.status },
+  { key: 'day', header: t.head.day },
+  { key: 'players', header: t.head.players },
+  { key: 'last', header: t.head.last },
+  { key: 'ai', header: t.head.ai },
+  { key: 'actions', header: t.head.actions },
+] as const;
 
 /**
  * ISK-002: the admin page's เกม tab. Every game in the server's order (ISK-001's GET /api/admin/games) and the
@@ -53,48 +72,36 @@ export function AdminGames({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: str
 
   return (
     <>
-      <table aria-label={t.title} className="agames">
-        <thead>
-          <tr>
-            <th>{t.head.name}</th>
-            <th>{t.head.status}</th>
-            <th>{t.head.day}</th>
-            <th>{t.head.players}</th>
-            <th>{t.head.last}</th>
-            <th>{t.head.ai}</th>
-            <th>
-              <span className="sr-only">{t.close}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {games.map((g) => (
-            <tr key={g.id}>
-              <th scope="row">
-                {/* ISK-020: the game's players open under the list; pressed again they close. */}
-                <Button aria-expanded={shown === g.id} onClick={() => setShown((id) => (id === g.id ? null : g.id))}>
-                  {g.name}
+      <ResponsiveTable
+        label={t.title}
+        columns={COLUMNS}
+        empty={t.empty}
+        rows={games.map((g) => ({
+          // ISK-020: the game's players open under the list; pressed again they close.
+          name: (
+            <Button aria-expanded={shown === g.id} onClick={() => setShown((id) => (id === g.id ? null : g.id))}>
+              {g.name}
+            </Button>
+          ),
+          status: <StatusBadge game={g} />,
+          day: g.day === null ? '-' : t.day(g.day),
+          players: g.playerCount,
+          last: g.lastActionAt === null ? '-' : new Date(g.lastActionAt).toLocaleString('th-TH', { hour12: false }),
+          ai: `$${g.aiUsd.toFixed(2)}`,
+          actions: (
+            <>
+              <Button aria-label={m.open(g.name)} aria-pressed={viewing?.id === g.id} onClick={() => setViewing(g)}>
+                {m.openShort}
+              </Button>
+              {g.phase !== 'ended' && (
+                <Button variant="danger" aria-label={t.closeLabel(g.name)} onClick={() => setClosing(g)}>
+                  {t.close}
                 </Button>
-              </th>
-              <td data-label={t.head.status}>{statusText(g)}</td>
-              <td data-label={t.head.day}>{g.day === null ? '-' : t.day(g.day)}</td>
-              <td data-label={t.head.players}>{g.playerCount}</td>
-              <td data-label={t.head.last}>{g.lastActionAt === null ? '-' : new Date(g.lastActionAt).toLocaleString('th-TH', { hour12: false })}</td>
-              <td data-label={t.head.ai}>${g.aiUsd.toFixed(2)}</td>
-              <td>
-                <Button aria-label={m.open(g.name)} aria-pressed={viewing?.id === g.id} onClick={() => setViewing(g)}>
-                  {m.openShort}
-                </Button>
-                {g.phase !== 'ended' && (
-                  <Button variant="danger" aria-label={t.closeLabel(g.name)} onClick={() => setClosing(g)}>
-                    {t.close}
-                  </Button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+              )}
+            </>
+          ),
+        }))}
+      />
       {shownGame && <AdminMembers key={shownGame.id} apiBaseUrl={apiBaseUrl} token={token} game={shownGame} onForbidden={onForbidden} />}
       {viewing && (
         <>
@@ -143,8 +150,6 @@ function CloseGameDialog({
   const [error, setError] = useState<string | null>(null);
   // A second press before React re-renders the disabled button must not send again.
   const sending = useRef(false);
-  const first = useRef<HTMLInputElement>(null);
-  useEffect(() => first.current?.focus(), []);
 
   async function confirm() {
     if (sending.current) return;
@@ -160,50 +165,40 @@ function CloseGameDialog({
   }
 
   return (
-    <div className="dialog-backdrop">
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby={`${id}title`}
-        aria-describedby={`${id}text`}
-        className="dialog close-dialog"
-        onKeyDown={(e) => {
-          if (e.key === 'Escape' && !busy) onCancel();
-        }}
-      >
-        <h3 id={`${id}title`} className="dialog__title">
-          {t.confirmTitle(game.name)}
-        </h3>
-        <p id={`${id}text`} className="dialog__text">
-          {game.phase === 'playing' ? t.withSummary : t.noSummary} {t.undo}
-        </p>
-        <label className="close-dialog__field">
-          {t.typeName}
-          <input ref={first} value={typed} placeholder={game.name} autoComplete="off" onChange={(e) => setTyped(e.target.value)} />
-        </label>
-        <div className="close-dialog__field">
-          <label htmlFor={`${id}reason`}>{t.reason}</label>
-          <textarea
-            id={`${id}reason`}
-            value={reason}
-            rows={3}
-            aria-describedby={`${id}count`}
-            onChange={(e) => setReason(codePoints(e.target.value).slice(0, CLOSE_REASON_MAX).join(''))}
-          />
-          <small id={`${id}count`} className="close-dialog__count">
-            {codePoints(reason).length}/{CLOSE_REASON_MAX}
-          </small>
-        </div>
-        {error && <p role="alert">{error}</p>}
-        <div className="dialog__actions">
-          <Button onClick={onCancel} disabled={busy}>
-            {t.cancel}
-          </Button>
-          <Button variant="danger" onClick={() => void confirm()} disabled={!sameName(typed, game.name)} loading={busy} loadingText={t.sending}>
-            {t.confirm}
-          </Button>
-        </div>
-      </div>
-    </div>
+    <ConfirmDialog
+      className="close-dialog"
+      title={t.confirmTitle(game.name)}
+      confirmLabel={t.confirm}
+      busyLabel={t.sending}
+      cancelLabel={t.cancel}
+      busy={busy}
+      error={error}
+      confirmDisabled={!sameName(typed, game.name)}
+      onConfirm={() => void confirm()}
+      onCancel={onCancel}
+      extra={
+        <>
+          <label className="close-dialog__field">
+            {t.typeName}
+            <input value={typed} placeholder={game.name} autoComplete="off" onChange={(e) => setTyped(e.target.value)} />
+          </label>
+          <div className="close-dialog__field">
+            <label htmlFor={`${id}reason`}>{t.reason}</label>
+            <textarea
+              id={`${id}reason`}
+              value={reason}
+              rows={3}
+              aria-describedby={`${id}count`}
+              onChange={(e) => setReason(codePoints(e.target.value).slice(0, CLOSE_REASON_MAX).join(''))}
+            />
+            <small id={`${id}count`} className="close-dialog__count">
+              {codePoints(reason).length}/{CLOSE_REASON_MAX}
+            </small>
+          </div>
+        </>
+      }
+    >
+      {game.phase === 'playing' ? t.withSummary : t.noSummary} {t.undo}
+    </ConfirmDialog>
   );
 }

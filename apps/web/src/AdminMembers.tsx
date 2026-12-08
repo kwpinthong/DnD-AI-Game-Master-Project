@@ -3,8 +3,19 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { fetchAdminMembers, kickAdminMember, renewAdminInviteCode, type AdminResult } from './admin-api.ts';
 import { Button } from './ui/Button.tsx';
 import { ConfirmDialog } from './ui/ConfirmDialog.tsx';
-import { EmptyState, ErrorState, Skeleton } from './ui/parts.tsx';
+import { ErrorState, Skeleton } from './ui/parts.tsx';
+import { ResponsiveTable } from './ui/ResponsiveTable.tsx';
 import { adminMembersText as t } from './ui/strings.ts';
+import './admin.css';
+
+const COLUMNS = [
+  { key: 'name', header: t.head.name, rowHeader: true },
+  { key: 'role', header: t.head.role },
+  { key: 'character', header: t.head.character },
+  { key: 'ready', header: t.head.ready },
+  { key: 'status', header: t.head.status },
+  { key: 'actions', header: t.head.actions },
+] as const;
 
 interface Props {
   apiBaseUrl: string;
@@ -58,41 +69,25 @@ export function AdminMembers({ apiBaseUrl, token, game, onForbidden }: Props) {
         <Skeleton lines={3} label={t.loading} />
       ) : !Array.isArray(members) ? (
         <ErrorState message={members.error} onRetry={() => setAttempt((n) => n + 1)} />
-      ) : members.length === 0 ? (
-        <EmptyState title={t.empty} />
       ) : (
-        <table aria-labelledby={titleId} className="agames">
-          <thead>
-            <tr>
-              <th>{t.head.name}</th>
-              <th>{t.head.role}</th>
-              <th>{t.head.character}</th>
-              <th>{t.head.ready}</th>
-              <th>{t.head.status}</th>
-              <th>
-                <span className="sr-only">{t.kick}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {members.map((m) => (
-              <tr key={m.id}>
-                <th scope="row">{m.name}</th>
-                <td data-label={t.head.role}>{t.role[m.role]}</td>
-                <td data-label={t.head.character}>{m.hasCharacter ? t.character.yes : t.character.no}</td>
-                <td data-label={t.head.ready}>{m.ready ? t.ready.yes : t.ready.no}</td>
-                <td data-label={t.head.status}>{m.kickedAt === null ? t.status.in : t.status.kicked}</td>
-                <td>
-                  {open && m.kickedAt === null && (
-                    <Button variant="danger" aria-label={t.kickLabel(m.name)} onClick={() => setKicking(m)}>
-                      {t.kick}
-                    </Button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ResponsiveTable
+          label={t.title(game.name)}
+          columns={COLUMNS}
+          empty={t.empty}
+          rows={members.map((m) => ({
+            name: m.name,
+            role: t.role[m.role],
+            character: m.hasCharacter ? t.character.yes : t.character.no,
+            ready: m.ready ? t.ready.yes : t.ready.no,
+            status: m.kickedAt === null ? t.status.in : t.status.kicked,
+            actions:
+              open && m.kickedAt === null ? (
+                <Button variant="danger" aria-label={t.kickLabel(m.name)} onClick={() => setKicking(m)}>
+                  {t.kick}
+                </Button>
+              ) : null,
+          }))}
+        />
       )}
       {kicking && (
         <KickDialog
