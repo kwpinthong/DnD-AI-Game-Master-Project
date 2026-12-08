@@ -1,4 +1,4 @@
-import type { RoomState } from '@isekai/protocol';
+import type { RoomEntry, RoomState } from '@isekai/protocol';
 import { useEffect, useState } from 'react';
 import { GmConsole } from '../GmConsole.tsx';
 import { connectRoom } from '../room-api.ts';
@@ -43,8 +43,9 @@ export function FeedbackFrame({ apiBaseUrl, token }: { apiBaseUrl: string; token
  */
 export function GmConsoleFrame({ apiBaseUrl, token }: { apiBaseUrl: string; token: string }) {
   const [room, setRoom] = useState<RoomState | null>(null);
+  const [entries, setEntries] = useState<RoomEntry[]>([]);
   useEffect(() => {
-    const c = connectRoom(apiBaseUrl, token, { status: () => {}, room: setRoom, entry: () => {}, actionReply: () => {}, whisperReply: () => {}, fatal: () => {} });
+    const c = connectRoom(apiBaseUrl, token, { status: () => {}, room: setRoom, entry: (e) => setEntries((all) => [...all, e]), actionReply: () => {}, whisperReply: () => {}, fatal: () => {} });
     return () => c.close();
   }, [apiBaseUrl, token]);
   return (
@@ -53,6 +54,7 @@ export function GmConsoleFrame({ apiBaseUrl, token }: { apiBaseUrl: string; toke
       token={token}
       refreshKey={room ? `${room.day}-${room.phase}-${room.turn}-${room.status}-${room.gmStatus?.code ?? ''}` : 'mock'}
       gmStatus={room?.gmStatus ?? null}
+      entries={entries}
     />
   );
 }

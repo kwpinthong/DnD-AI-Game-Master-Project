@@ -364,8 +364,7 @@ export function PlayRoom({
                 {room.gmStatus.canRetry && <Button onClick={() => conn.current?.sendRetry()}>{t.retry}</Button>}
               </div>
             )}
-            <GmConsole apiBaseUrl={apiBaseUrl} token={token} refreshKey={`${room.day}-${room.phase}-${room.turn}-${room.status}-${room.gmStatus?.code ?? ''}`} gmStatus={room.gmStatus} />
-            <ChatFeed entries={entries.filter((e) => e.kind === 'feed' || e.kind === 'time' || e.kind === 'news')} day={room.day} placeId={null} astral={false} />
+            <GmConsole apiBaseUrl={apiBaseUrl} token={token} refreshKey={`${room.day}-${room.phase}-${room.turn}-${room.status}-${room.gmStatus?.code ?? ''}`} gmStatus={room.gmStatus} entries={entries} />
             <PrivateColumn
               entries={entries}
               you={you}
