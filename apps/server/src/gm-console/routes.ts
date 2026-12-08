@@ -67,7 +67,7 @@ export function registerGmConsoleRoutes(app: FastifyInstance, db: Db, now: Clock
   app.post(`${GM_CONSOLE_PATH}/events`, async (request, reply) => {
     const gm = gmOf(request, reply);
     if (!gm) return reply;
-    const result = insertEvent(db, gm, request.body, now());
+    const result = insertEvent(db, room, gm, request.body, now());
     if (result.ok) log(`[gm-console] game=${gm.gameId} event inserted id=${result.value.id}`);
     return answer(reply, result, (event): GmInsertEventResponse => ({ event }));
   });

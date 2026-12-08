@@ -1,4 +1,4 @@
-import { turnNumber, type Turn } from '@isekai/rules';
+import { turnNumber, type Turn, type TurnPoint } from '@isekai/rules';
 import {
   EventOutcomeText,
   SCENARIO_DAYS,
@@ -13,6 +13,8 @@ import {
 import { and, eq } from 'drizzle-orm';
 import type { Db, DbOrTx } from '../db/client.ts';
 import { gameEventState, gameTimeline } from '../db/schema.ts';
+import { activeMembers } from '../game/service.ts';
+import { insertEntry, type RoomEntryRow } from '../room/store.ts';
 import { getGameScenario } from '../scenario/store.ts';
 import { settleStrategies } from '../strategy/store.ts';
 import { locationSnapshot } from '../visibility/store.ts';
@@ -231,6 +233,35 @@ export function activateCurrentEvent(db: DbOrTx, gameId: string, eventId: string
     .onConflictDoUpdate({ target: [gameEventState.gameId, gameEventState.eventId], set: values })
     .run();
   return true;
+}
+
+/**
+ * ISK-165 (Q-771): one feed line per GM-inserted event (`gm-…`) that starts at `at`, for who was there when it began
+ * (everyone for a town-wide event) plus the Human GM. Scenario events get no line. Use inside the caller's transaction,
+ * then publish the rows.
+ */
+export function gmEventLines(
+  tx: DbOrTx,
+  gameId: string,
+  eventIds: readonly string[],
+  at: TurnPoint,
+  now: number,
+): { row: RoomEntryRow; recipients: Set<string> }[] {
+  const timeline = getGameScenario(tx, gameId)?.timeline ?? [];
+  const witnesses = eventWitnesses(tx, gameId);
+  const members = activeMembers(tx, gameId);
+  const gmIds = members.filter((m) => m.role === 'gm').map((m) => m.id);
+  const lines: { row: RoomEntryRow; recipients: Set<string> }[] = [];
+  for (const id of eventIds.filter((i) => i.startsWith('gm-'))) {
+    const event = timeline.find((e) => e.id === id);
+    if (!event) continue;
+    const who = witnesses.get(id) ?? members.map((m) => m.id);
+    const recipients = new Set([...who, ...gmIds]);
+    const text = event.description ? `${event.title} — ${event.description}` : event.title;
+    const locationId = event.locationIds?.[0] ?? null;
+    lines.push({ row: insertEntry(tx, gameId, { kind: 'feed', at, locationId, text }, [...recipients], now), recipients });
+  }
+  return lines;
 }
 
 /** Where the game is on the timeline; null before day 1 EOSORIA. `ended` after day 12 NOCTHERION. */

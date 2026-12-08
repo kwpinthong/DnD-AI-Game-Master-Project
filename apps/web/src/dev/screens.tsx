@@ -1,5 +1,6 @@
 import type { ScreenId } from '@isekai/protocol/contract';
-import { useState, type ReactNode } from 'react';
+import { defaultScenario } from '@isekai/protocol';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AdminDashboard, AdminLogin } from '../AdminDashboard.tsx';
 import { AdminGames } from '../AdminGames.tsx';
 import { GameClosedModal, type GameClosure } from '../GameClosed.tsx';
@@ -15,7 +16,7 @@ import { MyGames } from '../MyGames.tsx';
 import { MyStyle } from '../MyStyle.tsx';
 import { OriginCard } from '../OriginCard.tsx';
 import { PlayRoom } from '../PlayRoom.tsx';
-import { ScenarioViewer } from '../ScenarioEditor.tsx';
+import { ScenarioEditor, ScenarioViewer } from '../ScenarioEditor.tsx';
 import { VoteReview } from '../VoteReview.tsx';
 import { FeedbackAdmin } from '../FeedbackAdmin.tsx';
 import { scenarioById } from '../mock/scenarios.ts';
@@ -41,6 +42,22 @@ export interface ScreenView {
 }
 
 const noop = () => {};
+
+/** ISK-146: an editable scenario editor; the invalid / saving / saved states are reached the way a GM would. */
+function EditableScenario({ state }: { state: string }) {
+  const [value, setValue] = useState(() => {
+    const s = defaultScenario();
+    if (state === 'scenario-edit-invalid') s.timeline[0]!.phase = 'BOGUS' as never;
+    return s;
+  });
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (ready || !/saving|saved/.test(state)) return;
+    setReady(true);
+    document.querySelector<HTMLButtonElement>('.scen__bar button')?.click();
+  });
+  return <ScenarioEditor value={value} onChange={setValue} onSave={() => (state.endsWith('saving') ? new Promise<void>(() => {}) : Promise.resolve())} />;
+}
 
 /** ISK-002: in the app the lobby shows the close; here the frame does, kept inside it (`gallery-inline`). */
 function PlayFrame({ baseUrl, token }: FrameContext) {
@@ -106,7 +123,8 @@ export const SCREEN_VIEWS: Record<ScreenId, ScreenView> = {
     // ISK-019: the editor itself is a step of the create form (`create-filled`); after creation the GM reads it.
     page: 'ScenarioViewer',
     socket: false,
-    render: ({ baseUrl, token }) => <ScenarioViewer apiBaseUrl={baseUrl} token={token} onClose={noop} onSessionLost={noop} />,
+    render: ({ baseUrl, token, scenario }) =>
+      scenario.startsWith('scenario-edit') ? <EditableScenario state={scenario} /> : <ScenarioViewer apiBaseUrl={baseUrl} token={token} onClose={noop} onSessionLost={noop} />,
   },
   lobby: {
     page: 'Lobby',
