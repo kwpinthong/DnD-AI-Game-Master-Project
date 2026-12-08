@@ -962,6 +962,13 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: { 'GET /api/admin/games': ok(ADMIN_GAMES), 'GET /api/admin/games/:id/memory': reply as MockReply },
     room: room(BASE_ROOM),
   })),
+  // ISK-148 (mockup A1/A2): the admin code page and the AI usage page (a table on a desktop, cards on a phone)
+  { id: 'admin-login', title: 'หน้าเข้าสู่ระบบผู้ดูแล', note: 'ฟอร์มกลางจอใน Panel: ช่อง admin code + ปุ่มเข้า', session: 'guest', screens: ['ai-usage'], http: {}, room: room(BASE_ROOM) },
+  { id: 'admin-login-error', title: 'เข้าสู่ระบบผู้ดูแล: session หมดอายุ', note: 'กลับมาหน้ารหัสพร้อมข้อความ forbidden', session: 'guest', screens: ['ai-usage'], http: {}, room: room(BASE_ROOM) },
+  { id: 'admin-usage', title: 'การใช้ AI', note: 'แถบ 7 แท็บ + ตารางรายเกม (กดชื่อเกมดูรายละเอียด + ตาราง AI ตอบที่ถูกตีกลับ)', session: 'guest', screens: ['ai-usage'], http: { 'GET /api/admin/ai-usage': ok(F.AiUsageOverviewResponse[0]), 'GET /api/admin/ai-usage/:id': ok(F.AiUsageGameResponse[0]) }, room: room(BASE_ROOM) },
+  { id: 'admin-usage-mobile', title: 'การใช้ AI บนมือถือ', note: 'เปิดที่ 390px: ตารางเป็นรายการการ์ด', session: 'guest', screens: ['ai-usage'], http: { 'GET /api/admin/ai-usage': ok(F.AiUsageOverviewResponse[0]), 'GET /api/admin/ai-usage/:id': ok(F.AiUsageGameResponse[0]) }, room: room(BASE_ROOM) },
+  { id: 'admin-usage-empty', title: 'การใช้ AI: ยังไม่มีการเรียก', note: 'server ยังไม่เคยเรียก AI', session: 'guest', screens: ['ai-usage'], http: { 'GET /api/admin/ai-usage': ok({ ...F.AiUsageOverviewResponse[0], games: [], byPurpose: [], failures: [], totals: { calls: 0, okCalls: 0, failedCalls: 0, inputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 0, costUsdMicros: 0, unpricedCalls: 0 } }) }, room: room(BASE_ROOM) },
+  { id: 'admin-usage-error', title: 'การใช้ AI: โหลดไม่ได้', note: 'ติดต่อ server ไม่ได้ มีปุ่มลองใหม่', session: 'guest', screens: ['ai-usage'], http: { 'GET /api/admin/ai-usage': { fail: 'network' } }, room: room(BASE_ROOM) },
   {
     id: 'admin-memory-401',
     title: 'ความจำผู้เล่น: session หมดอายุ',

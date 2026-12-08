@@ -138,6 +138,14 @@ export const libraryText = {
   tabs: { entries: 'ความรู้ที่เก็บไว้', npc: 'คลังบทพูดต่อ NPC' },
 } as const;
 
+// ISK-148: the admin shell + login.
+export const adminShellText = {
+  brand: 'Isekai · ผู้ดูแล',
+  nav: 'ผู้ดูแล',
+  logout: 'ออกจากระบบ',
+  login: { title: 'ผู้ดูแลระบบ', intro: 'หน้านี้สำหรับเจ้าของ server เท่านั้น', code: 'admin code', submit: 'เข้า dashboard', lasts: 'อยู่ในระบบได้ 12 ชั่วโมง' },
+} as const;
+
 // ISK-002: the admin page's เกม tab (every game + the early close).
 export const adminGamesText = {
   title: 'รายการเกม',

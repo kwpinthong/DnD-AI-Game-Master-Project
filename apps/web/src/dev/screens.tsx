@@ -184,7 +184,19 @@ export const SCREEN_VIEWS: Record<ScreenId, ScreenView> = {
       </div>
     ),
   },
-  'ai-usage': { page: 'AdminDashboard', socket: false, render: ({ baseUrl }) => <AdminDashboard apiBaseUrl={baseUrl} /> },
+  // ISK-148: admin-login* show the code page, admin-usage* the signed-in page (the gallery has no session of its own).
+  'ai-usage': {
+    page: 'AdminDashboard',
+    socket: false,
+    render: ({ baseUrl, scenario }) =>
+      scenario.startsWith('admin-login') ? (
+        <div className="preview gallery-inline">
+          <AdminLogin apiBaseUrl={baseUrl} onSignedIn={noop} {...(scenario === 'admin-login-error' ? { notice: 'หน้านี้สำหรับเจ้าของ server เท่านั้น' } : {})} />
+        </div>
+      ) : (
+        <AdminDashboard apiBaseUrl={baseUrl} signedInAs={scenario.startsWith('admin-usage') ? MOCK_ADMIN_TOKEN : ''} />
+      ),
+  },
   'my-style': { page: 'MyStyle', socket: false, render: ({ baseUrl }) => (
       <>
         <MyStyle apiBaseUrl={baseUrl} />

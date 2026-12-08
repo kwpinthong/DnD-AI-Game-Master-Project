@@ -11,7 +11,11 @@ import { VoteReview } from './VoteReview.tsx';
 import { StylePanel } from './StylePanel.tsx';
 import { StyleReview } from './StyleReview.tsx';
 import { StyleEval } from './StyleEval.tsx';
-import { libraryText, npcLibraryText } from './ui/strings.ts';
+import { AdminShell, type AdminPage } from './AdminShell.tsx';
+import { Button } from './ui/Button.tsx';
+import { EmptyState, ErrorState, Panel } from './ui/parts.tsx';
+import { ResponsiveTable } from './ui/ResponsiveTable.tsx';
+import { adminShellText, libraryText, npcLibraryText } from './ui/strings.ts';
 
 /**
  * The server owner's AI usage dashboard at <web>/admin (GEN-061, Q-058). Numbers and purposes only:
@@ -99,13 +103,14 @@ type View =
   | { state: 'login'; message?: string }
   | { state: 'dashboard'; token: string };
 
-export function AdminDashboard({ apiBaseUrl }: { apiBaseUrl: string }) {
+/** `signedInAs` = a token already in hand (the dev gallery); otherwise the stored session decides. */
+export function AdminDashboard({ apiBaseUrl, signedInAs }: { apiBaseUrl: string; signedInAs?: string }) {
   const [view, setView] = useState<View>(() => {
-    const token = loadAdminToken();
+    const token = signedInAs ?? loadAdminToken();
     return token ? { state: 'dashboard', token } : { state: 'login' };
   });
 
-  const [page, setPage] = useState<'usage' | 'games' | 'library' | 'data' | 'votes' | 'style' | 'feedback'>('usage');
+  const [page, setPage] = useState<AdminPage>('usage');
   const [libraryTab, setLibraryTab] = useState<'entries' | 'npc'>('entries');
 
   function signedIn(session: { token: string; expiresAt: string }) {
@@ -118,31 +123,26 @@ export function AdminDashboard({ apiBaseUrl }: { apiBaseUrl: string }) {
     setView({ state: 'login', ...(message ? { message } : {}) });
   }
 
-  return (
-    <main className="admin">
-      <h1>Isekai Chronicles: ผู้ดูแล</h1>
-      {view.state === 'login' ? (
+  if (view.state === 'login') {
+    return (
+      <main className="admin">
         <AdminLogin apiBaseUrl={apiBaseUrl} onSignedIn={signedIn} {...(view.message ? { notice: view.message } : {})} />
-      ) : (
-        <>
-          {/* GEN-091: both pages sit behind the same admin code (Q-168). */}
-          <nav className="admin__nav" aria-label="ผู้ดูแล">
-            {(['usage', 'games', 'library', 'data', 'votes', 'style', 'feedback'] as const).map((p) => (
-              <button key={p} type="button" aria-pressed={page === p} onClick={() => setPage(p)}>
-                {libraryText.adminNav[p]}
-              </button>
-            ))}
-          </nav>
+      </main>
+    );
+  }
+  return (
+    <AdminShell
+      page={page}
+      onPage={setPage}
+      onLogout={() => {
+        void postAdminLogout(apiBaseUrl, view.token);
+        signedOut();
+      }}
+    >
+      {/* GEN-091: every page sits behind the same admin code (Q-168). */}
+      <>
           {page === 'usage' ? (
-            <Dashboard
-              apiBaseUrl={apiBaseUrl}
-              token={view.token}
-              onForbidden={signedOut}
-              onLogout={() => {
-                void postAdminLogout(apiBaseUrl, view.token);
-                signedOut();
-              }}
-            />
+            <Dashboard apiBaseUrl={apiBaseUrl} token={view.token} onForbidden={signedOut} />
           ) : page === 'games' ? (
             <section aria-label={libraryText.adminNav.games}>
               <h2>{libraryText.adminNav.games}</h2>
@@ -192,9 +192,8 @@ export function AdminDashboard({ apiBaseUrl }: { apiBaseUrl: string }) {
               <GameDataEditor apiBaseUrl={apiBaseUrl} token={view.token} onForbidden={signedOut} />
             </section>
           )}
-        </>
-      )}
-    </main>
+      </>
+    </AdminShell>
   );
 }
 
@@ -208,22 +207,30 @@ export function AdminLogin({ apiBaseUrl, onSignedIn, notice }: { apiBaseUrl: str
     setBusy(true);
     const result = await postAdminSession(apiBaseUrl, code);
     setBusy(false);
+    setCode(''); // the code never stays in the page after it was sent
     if (result.kind === 'ok') onSignedIn(result.data);
     else setError(result.message);
   }
 
+  const t = adminShellText.login;
   return (
-    <form onSubmit={submit}>
-      <p>หน้านี้สำหรับเจ้าของ server เท่านั้น</p>
-      <label>
-        admin code
-        <input type="password" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
-      </label>
-      <button type="submit" disabled={busy}>
-        เข้า dashboard
-      </button>
-      {error && <p role="alert">{error}</p>}
-    </form>
+    <div className="admin-login">
+      <Panel title={t.title} variant="framed" className="admin-login__panel">
+        <form onSubmit={submit} className="admin-login__form">
+          <h1 className="admin-login__title">{t.title}</h1>
+          <p>{t.intro}</p>
+          <label>
+            {t.code}
+            <input type="password" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} aria-invalid={error ? true : undefined} />
+          </label>
+          {error && <p role="alert" className="admin-login__error">{error}</p>}
+          <Button type="submit" variant="primary" disabled={busy}>
+            {t.submit}
+          </Button>
+          <p className="admin-login__hint">{t.lasts}</p>
+        </form>
+      </Panel>
+    </div>
   );
 }
 
@@ -231,13 +238,12 @@ function Dashboard({
   apiBaseUrl,
   token,
   onForbidden,
-  onLogout,
 }: {
   apiBaseUrl: string;
   token: string;
   onForbidden: (message: string) => void;
-  onLogout: () => void;
 }) {
+  const [attempt, setAttempt] = useState(0);
   const [overview, setOverview] = useState<AiUsageOverviewResponse>();
   const [selected, setSelected] = useState<string>();
   const [detail, setDetail] = useState<AiUsageGameResponse>();
@@ -273,57 +279,50 @@ function Dashboard({
       clearTimeout(timer);
     };
     // `selected` restarts the loop so a newly opened game loads at once.
-  }, [apiBaseUrl, token, selected]);
+  }, [apiBaseUrl, token, selected, attempt]);
 
   return (
     <>
-      <button type="button" onClick={onLogout}>
-        ออกจาก dashboard
-      </button>
       <h2>การใช้ AI ทุกเกม</h2>
-      {error && <p role="status">{error}</p>}
+      {error && overview !== undefined && <p role="status">{error}</p>}
       {overview === undefined ? (
-        <p>กำลังโหลด…</p>
+        error ? <ErrorState message={error} onRetry={() => { setError(undefined); setAttempt((a) => a + 1); }} /> : <p>กำลังโหลด…</p>
       ) : (
         <>
           <section aria-label="ยอดรวมทุกเกม">
-            {overview.totals.calls === 0 ? <p>ยังไม่มีการเรียก AI</p> : <TotalsTable label="ยอดรวมทุกเกม (ตาราง)" totals={overview.totals} />}
+            {overview.totals.calls === 0 ? <EmptyState title="ยังไม่มีการเรียก AI" /> : <TotalsTable label="ยอดรวมทุกเกม (ตาราง)" totals={overview.totals} />}
             <p>อัปเดตล่าสุด {new Date(overview.generatedAt).toLocaleTimeString('th-TH', { hour12: false })} (อัปเดตเองทุก {USAGE_POLL_MS / 1000} วินาที)</p>
           </section>
-          <table aria-label="รายเกม">
-            <thead>
-              <tr>
-                <th>เกม</th>
-                <th>call</th>
-                <th>input</th>
-                <th>output</th>
-                <th>ค่าใช้จ่ายประมาณ</th>
-                <th>เพดานเดือนนี้</th>
-              </tr>
-            </thead>
-            <tbody>
-              {overview.games.map(({ game, totals, ceiling }) => (
-                <tr key={game.id}>
-                  <td>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDetail(undefined);
-                        setSelected(game.id);
-                      }}
-                    >
-                      {game.name ?? `เกมที่ลบแล้ว (${game.id})`}
-                    </button>
-                  </td>
-                  <td>{n(totals.calls)}</td>
-                  <td>{n(totals.inputTokens)}</td>
-                  <td>{n(totals.outputTokens)}</td>
-                  <td>{totals.calls === 0 ? '–' : costText(totals)}</td>
-                  <td>{ceilingText(ceiling)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ResponsiveTable
+            label="รายเกม"
+            empty="ยังไม่มีเกม"
+            columns={[
+              { key: 'game', header: 'เกม' },
+              { key: 'calls', header: 'call' },
+              { key: 'in', header: 'input' },
+              { key: 'out', header: 'output' },
+              { key: 'cost', header: 'ค่าใช้จ่ายประมาณ' },
+              { key: 'ceiling', header: 'เพดานเดือนนี้' },
+            ]}
+            rows={overview.games.map(({ game, totals, ceiling }) => ({
+              game: (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDetail(undefined);
+                    setSelected(game.id);
+                  }}
+                >
+                  {game.name ?? `เกมที่ลบแล้ว (${game.id})`}
+                </button>
+              ),
+              calls: n(totals.calls),
+              in: n(totals.inputTokens),
+              out: n(totals.outputTokens),
+              cost: totals.calls === 0 ? '–' : costText(totals),
+              ceiling: ceilingText(ceiling),
+            }))}
+          />
         </>
       )}
       {selected && detail && <GameUsage usage={detail} onClose={() => setSelected(undefined)} />}
@@ -506,32 +505,28 @@ function Failures({ failures }: { failures: UsageFailure[] }) {
 function Refusals({ refusals }: { refusals: GmRefusal[] }) {
   return (
     <>
-      <table aria-label="คำตอบ AI ที่ถูกตีกลับ">
-        <thead>
-          <tr>
-            <th>purpose</th>
-            <th>รอบ</th>
-            <th>code</th>
-            <th>path</th>
-            <th>AI ตอบ</th>
-            <th>ที่คาด (ข้อความ server)</th>
-          </tr>
-        </thead>
-        <tbody>
-          {refusals.flatMap((r, i) =>
-            r.errors.map((e, j) => (
-              <tr key={`${i}-${j}`}>
-                <th scope="row">{PURPOSE_LABEL[r.purpose] ?? r.purpose}</th>
-                <td>{r.stage === 'first' ? 'ครั้งแรก' : 'หลัง repair'}</td>
-                <td>{e.code}</td>
-                <td>{e.path}</td>
-                <td>{e.got}</td>
-                <td>{e.message}</td>
-              </tr>
-            )),
-          )}
-        </tbody>
-      </table>
+      <ResponsiveTable
+        label="คำตอบ AI ที่ถูกตีกลับ"
+        empty="ไม่มีคำตอบที่ถูกตีกลับ"
+        columns={[
+          { key: 'purpose', header: 'purpose', rowHeader: true },
+          { key: 'stage', header: 'รอบ' },
+          { key: 'code', header: 'code' },
+          { key: 'path', header: 'path' },
+          { key: 'got', header: 'AI ตอบ' },
+          { key: 'message', header: 'ที่คาด (ข้อความ server)' },
+        ]}
+        rows={refusals.flatMap((r) =>
+          r.errors.map((e) => ({
+            purpose: PURPOSE_LABEL[r.purpose] ?? r.purpose,
+            stage: r.stage === 'first' ? 'ครั้งแรก' : 'หลัง repair',
+            code: e.code,
+            path: e.path,
+            got: e.got,
+            message: e.message,
+          })),
+        )}
+      />
       {refusals.map((r, i) => (
         <details key={i}>
           <summary>
