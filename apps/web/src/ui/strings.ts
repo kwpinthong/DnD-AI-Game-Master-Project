@@ -8,6 +8,7 @@ export const uiText = {
   },
   hit: { title: 'เกิดกับคุณ', unknownActor: 'ไม่รู้ว่าใครทำ', acknowledge: 'รับทราบ' },
   toast: { info: '', success: 'สำเร็จ:', danger: 'ผิดพลาด:', close: 'ปิด' },
+  sheet: { close: 'ปิด' },
   error: { title: 'เกิดข้อผิดพลาด', retry: 'ลองใหม่' },
   stepper: {
     count: (step: number, of: number) => `ขั้นที่ ${step} / ${of}`,
@@ -406,6 +407,8 @@ export const playText = {
     empty: 'ยังไม่มีความสามารถหรือของติดตัว',
     discoveries: (n: number) => `เบาะแสที่ค้นพบ ${n}`,
   },
+  // ISK-143: the phone's skill sheet (P2 / M2) and the status detail sheet.
+  skillSheet: { open: 'สกิล', title: 'สกิลของเจ้า', empty: 'ยังไม่มีสกิล', hint: 'แตะสกิลเพื่อดูรายละเอียด', passive: 'ติดตัว', statusKind: { buff: 'บัฟ', debuff: 'ดีบัฟ' } as Record<string, string> },
 
   place: {
     label: 'สถานที่',

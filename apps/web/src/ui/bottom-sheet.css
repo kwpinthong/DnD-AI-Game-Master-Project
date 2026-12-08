@@ -1,0 +1,76 @@
+/* ISK-143: BottomSheet (mockups M2 / P2): a slide-up panel over a dimmed backdrop; every button is at least 44 px. */
+.bsheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.bsheet__backdrop {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+
+.bsheet__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: 80%;
+  background: var(--panel);
+  border-top: 2px solid var(--highlight);
+  border-radius: 16px 16px 0 0;
+  padding: var(--space-2) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -8px 24px color-mix(in srgb, var(--bg) 80%, transparent);
+  animation: bsheet-slide 0.22s ease-out;
+  outline: none;
+}
+
+@keyframes bsheet-slide {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bsheet__panel {
+    animation: none;
+  }
+}
+
+.bsheet__grab {
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.bsheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.bsheet__title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.bsheet .bsheet__close {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-4);
+}
+
+.bsheet__body {
+  overflow-y: auto;
+  min-height: 0;
+}

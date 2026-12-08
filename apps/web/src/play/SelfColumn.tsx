@@ -1,8 +1,9 @@
 import { fallbackIcon, type CharacterView, type CompanionView, type InventoryEntry, type InventoryView, type StatusView } from '@isekai/protocol';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { bondBar, injuryWord, staminaWord } from '../screen-models.ts';
-import { Banner, Button, GameIcon, Meter, Panel, Skeleton, StepBar, playText } from '../ui/index.ts';
+import { Banner, BottomSheet, Button, EmptyState, GameIcon, Meter, Panel, Skeleton, StepBar, playText } from '../ui/index.ts';
 import { skillArt, statusArt } from '../ui/gen-art.ts';
+import { useCompact } from './chat/useCompact.ts';
 import type { PlayData } from './play-api.ts';
 
 const t = playText;
@@ -32,13 +33,24 @@ function Gauge({ label, gauge, word }: { label: string; gauge: { current: number
 /** ISK-124: a status chip, icon + words; the colour follows the kind, the dashed edge marks a debuff. Tap / focus shows why (never a number). */
 export function StatusChip({ status }: { status: StatusView }) {
   const [open, setOpen] = useState(false);
+  const compact = useCompact();
+  const btn = useRef<HTMLButtonElement>(null);
+  const icon = (size: number) => <GameIcon icon={status.icon} label={status.label} size={size} fallback={fallbackIcon({ status: status.kind })} art={statusArt(status.label) ?? undefined} />;
   return (
     <li className={`chip chip--${status.kind}`} title={status.description || undefined}>
-      <button type="button" className="chip__btn" aria-label={status.label} aria-expanded={open} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onClick={() => setOpen(true)}>
-        <GameIcon icon={status.icon} label={status.label} size={16} fallback={fallbackIcon({ status: status.kind })} art={statusArt(status.label) ?? undefined} />
+      {/* ISK-143: on a phone the tap opens the detail sheet (M2); focus must not open it, the sheet takes focus itself. */}
+      <button ref={btn} type="button" className="chip__btn" aria-label={status.label} aria-expanded={open} onFocus={compact ? undefined : () => setOpen(true)} onBlur={compact ? undefined : () => setOpen(false)} onClick={() => setOpen(true)}>
+        {icon(16)}
         {status.label}
       </button>
-      {open && status.description && <span className="chip__desc">{status.description}</span>}
+      {open && !compact && status.description && <span className="chip__desc">{status.description}</span>}
+      <BottomSheet open={open && compact} onClose={() => setOpen(false)} label={status.label} returnTo={btn}>
+        <div className="status-sheet">
+          {icon(64)}
+          <span className={`chip chip--${status.kind}`}>{t.skillSheet.statusKind[status.kind] ?? status.kind}</span>
+          {status.description && <p>{status.description}</p>}
+        </div>
+      </BottomSheet>
     </li>
   );
 }
@@ -144,6 +156,40 @@ export function Entry({ entry, onUse }: { entry: InventoryEntry; onUse: ((name: 
         </Button>
       )}
     </li>
+  );
+}
+
+/** ISK-143 (P2): the skill sheet's body: a grid of icons with the name under each; a tap shows the text, [ใช้] puts the name in the action box. */
+export function SkillSheetBody({ skills, onUse, close }: { skills: readonly InventoryEntry[]; onUse: ((name: string) => void) | null; close: () => void }) {
+  const [pick, setPick] = useState<string | null>(null);
+  if (skills.length === 0) return <EmptyState title={t.skillSheet.empty} />;
+  const chosen = skills.find((s) => s.id === pick);
+  return (
+    <>
+      <ul className="skill-grid">
+        {skills.map((s) => (
+          <li key={s.id}>
+            <button type="button" className="skill-grid__btn" aria-label={s.name} aria-pressed={pick === s.id} onClick={() => setPick(s.id)}>
+              <GameIcon icon={s.icon} label={s.name} size={48} fallback={fallbackIcon(s)} art={skillArt(s.name) ?? undefined} />
+              <span className="skill-grid__name">{s.name}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {chosen ? (
+        <div className="skill-grid__detail">
+          <p className="skill-grid__meta">{[chosen.rank ? t.inventory.rank(chosen.rank) : null, chosen.triggerType, chosen.usesLeftToday != null ? t.inventory.usesLeft(chosen.usesLeftToday) : null].filter(Boolean).join(' · ')}</p>
+          <p>{chosen.description}</p>
+          {onUse && isActive(chosen) && (
+            <Button variant="primary" className="skill-grid__use" aria-label={t.inventory.useName(chosen.name)} onClick={() => { onUse(chosen.name); close(); }}>
+              {t.inventory.use}
+            </Button>
+          )}
+        </div>
+      ) : (
+        <p className="muted">{t.skillSheet.hint}</p>
+      )}
+    </>
   );
 }
 
