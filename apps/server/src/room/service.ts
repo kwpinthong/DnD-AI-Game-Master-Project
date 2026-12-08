@@ -50,7 +50,7 @@ import {
   presencesInGame,
 } from '../visibility/store.ts';
 import { witnessesOf } from '../visibility/views.ts';
-import { advanceTimeline } from '../timeline/store.ts';
+import { advanceTimeline, gmEventLines } from '../timeline/store.ts';
 import type { GameAssets } from '../assets/load.ts';
 import { drowsyStatusOf } from '../statuses/curses.ts';
 import { completeTravel, travel, travellingTo, withHazard } from '../travel/service.ts';
@@ -564,7 +564,11 @@ export function createRoomService(
             outcome.ended = next.status === 'finale' ? 'finale' : 'game_over';
             // GEN-059: the ending is decided with the end itself (positions and items as this turn left them).
             settleEnding(tx, assets, gameId, next, t);
-          } else advanceTimeline(tx, gameId, { day: next.day, phase: next.phase, turn: next.turn }, t);
+          } else {
+            const moved = advanceTimeline(tx, gameId, { day: next.day, phase: next.phase, turn: next.turn }, t);
+            // Q-771: a GM-inserted event that starts now gets one feed line.
+            if (moved.ok) rows.push(...gmEventLines(tx, gameId, moved.activated, { day: next.day, phase: next.phase, turn: next.turn }, t));
+          }
           // GEN-145: a new period began: the server's announcement for the whole room, under the new period's first turn.
           const opened = !isEnded(next) && (next.day !== current.day || next.phase !== current.phase) ? { day: next.day, phase: next.phase, turn: next.turn } : null;
           if (opened) {

@@ -204,7 +204,7 @@ export function InfoTabBody({ tab, ...props }: InfoData & { tab: InfoTab }) {
 export function InfoPanel(props: InfoData & { initial?: InfoTab }) {
   const [tab, setTab] = useState<InfoTab>(props.initial ?? 'place');
   return (
-    <aside className="info-panel" aria-label={t.label}>
+    <aside className="info-panel panel framed"aria-label={t.label}>
       <InfoTabs tab={tab} onPick={setTab}>
         <InfoTabBody tab={tab} {...props} />
       </InfoTabs>

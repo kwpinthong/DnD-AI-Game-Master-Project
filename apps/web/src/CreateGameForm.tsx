@@ -152,7 +152,7 @@ export function CreateGameForm({
 
   if (scenarioOpen) {
     return (
-      <div className="pregame">
+      <>
         <ScenarioEditor
           value={scenario ?? defaultScenario()}
           onChange={editScenario}
@@ -164,7 +164,7 @@ export function CreateGameForm({
             </>
           }
         />
-      </div>
+      </>
     );
   }
 

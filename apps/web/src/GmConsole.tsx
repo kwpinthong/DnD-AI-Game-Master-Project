@@ -13,15 +13,18 @@ import {
   type GmStats,
   type GmVotesResponse,
   type Phase,
+  type RoomEntry,
   type RoomGmStatus,
   type RoomPhaseStatus,
 } from '@isekai/protocol';
-import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { gmConsoleApi } from './gm-console-api.ts';
+import { ChatFeed } from './play/chat/ChatFeed.tsx';
 import { Button } from './ui/Button.tsx';
 import { GameIcon } from './ui/GameIcon.tsx';
 import { statusArt } from './ui/gen-art.ts';
-import { ErrorState, Skeleton, VisibilityBadge } from './ui/parts.tsx';
+import { Banner } from './ui/kit.tsx';
+import { ErrorState, Panel as FramedPanel, Skeleton, VisibilityBadge } from './ui/parts.tsx';
 import { gmText, playText } from './ui/strings.ts';
 import './gm-console.css';
 import './pregame.css';
@@ -38,12 +41,40 @@ const CurseIcon = ({ curse }: { curse: GmCurseView }) => <GameIcon icon={curse.i
 
 function Panel({ label, title = label, className, children }: { label: string; title?: string; className?: string; children: ReactNode }) {
   return (
-    <section aria-label={label} className={['gm-panel', className].filter(Boolean).join(' ')}>
+    <FramedPanel title={label} variant="framed" className={['gm-panel', className].filter(Boolean).join(' ')}>
       <h3 className="gm-panel__title">{title}</h3>
       {children}
-    </section>
+    </FramedPanel>
   );
 }
+
+/** ISK-145: a form folded shut until its heading is pressed. Shut = display:none by CSS, so the fields stay out of reach and the tab order. */
+function Fold({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <FramedPanel title={title} variant="framed" className="gm-panel gm-fold">
+      <h3 className="gm-panel__title gm-fold__title">
+        <button type="button" className="gm-fold__head" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)}>
+          <span>{title}</span>
+          <small className="gm-fold__hint">{hint}</small>
+        </button>
+      </h3>
+      <div id={id} className="gm-fold__body" data-open={open}>
+        {children}
+      </div>
+    </FramedPanel>
+  );
+}
+
+/** M3: on a phone one of these shows at a time; on a desktop all of them sit side by side. */
+const TABS = [
+  { id: 'turn', label: 'บทพูด' },
+  { id: 'story', label: 'เรื่อง' },
+  { id: 'people', label: 'สถานะ' },
+  { id: 'world', label: 'เหตุการณ์' },
+] as const;
+type TabId = (typeof TABS)[number]['id'];
 
 /** One roll of the held turn with every number (the GM is the only one who gets them). */
 function Check({ check: c, who }: { check: GmCheckView; who: string }) {
@@ -111,7 +142,7 @@ function HeldTurn({
   }
 
   return (
-    <section aria-label={label} className={finale ? 'gm-panel gm-held gm-held--finale' : 'gm-panel gm-held'}>
+    <FramedPanel title={label} variant="framed" className={finale ? 'gm-panel gm-held gm-held--finale' : 'gm-panel gm-held'}>
       <h3 className="gm-panel__title gm-held__title">
         {label}: วันที่ {pending.at.day} · {PHASE_LABEL[pending.at.phase]} · เทิร์น {pending.at.turn}/2
       </h3>
@@ -163,7 +194,7 @@ function HeldTurn({
           </Button>
         </div>
       </form>
-    </section>
+    </FramedPanel>
   );
 }
 
@@ -192,8 +223,8 @@ function AdjustForm({ view, onAdjust }: { view: GmConsoleResponse; onAdjust: (bo
     setError(await onAdjust(field === 'affinity' ? { field, npcId, ...common } : { field, ...common }));
   }
   return (
-    <form aria-label="ปรับค่าด้วยมือ" onSubmit={submit} className="gm-panel gm-form">
-      <h3 className="gm-panel__title">ปรับค่าด้วยมือ (ระหว่างเทิร์น ในกรอบของกฎ)</h3>
+    <Fold title="ปรับค่าด้วยมือ" hint="ระหว่างเทิร์น ในกรอบของกฎ">
+    <form aria-label="ปรับค่าด้วยมือ" onSubmit={submit} className="gm-form">
       <div className="gm-form__row">
         <label>
           ตัวละคร
@@ -240,6 +271,7 @@ function AdjustForm({ view, onAdjust }: { view: GmConsoleResponse; onAdjust: (bo
         <Button type="submit">ปรับค่า</Button>
       </div>
     </form>
+    </Fold>
   );
 }
 
@@ -256,8 +288,8 @@ function EventForm({ onInsert }: { onInsert: (body: GmInsertEventRequest) => Pro
     setError(await onInsert({ day: Number(day), phase, title, description, locationId: locationId.trim() === '' ? null : locationId.trim(), reason }));
   }
   return (
-    <form aria-label="แทรกเหตุการณ์" onSubmit={submit} className="gm-panel gm-form">
-      <h3 className="gm-panel__title">แทรกเหตุการณ์ (ช่วงปัจจุบันหรือภายหลัง)</h3>
+    <Fold title="แทรกเหตุการณ์" hint="ช่วงปัจจุบันหรือภายหลัง">
+    <form aria-label="แทรกเหตุการณ์" onSubmit={submit} className="gm-form">
       <div className="gm-form__row">
         <label>
           วันที่
@@ -295,6 +327,7 @@ function EventForm({ onInsert }: { onInsert: (body: GmInsertEventRequest) => Pro
         <Button type="submit">แทรกเหตุการณ์</Button>
       </div>
     </form>
+    </Fold>
   );
 }
 
@@ -340,8 +373,9 @@ function npcRows(view: GmConsoleResponse): NpcRow[] {
  * Legendary conditions, evidence, the logs). Reloads whenever `refreshKey` changes (the room tells it the
  * turn moved). `gmStatus` is the room's AI GM status (Q-221: `budget_reached`).
  */
-export function GmConsole({ apiBaseUrl, token, refreshKey, gmStatus }: { apiBaseUrl: string; token: string; refreshKey: string; gmStatus?: RoomGmStatus | null }) {
+export function GmConsole({ apiBaseUrl, token, refreshKey, gmStatus, entries = [] }: { apiBaseUrl: string; token: string; refreshKey: string; gmStatus?: RoomGmStatus | null; entries?: readonly RoomEntry[] }) {
   const api = useMemo(() => gmConsoleApi(apiBaseUrl, token), [apiBaseUrl, token]);
+  const [tab, setTab] = useState<TabId>('turn');
   const [view, setView] = useState<GmConsoleResponse | null>(null);
   const [log, setLog] = useState<GmOverrideView[]>([]);
   const [votes, setVotes] = useState<GmVotesResponse | null>(null);
@@ -383,7 +417,7 @@ export function GmConsole({ apiBaseUrl, token, refreshKey, gmStatus }: { apiBase
         {gmText.phoneNote}
       </p>
       <header className="gm__bar">
-        <h2 className="gm__title">GM console</h2>
+        <Banner level={2}>GM console</Banner>
         <p className="gm__when">
           วันที่ {view.at.day} · <span className="latin-caps">{view.at.phase}</span> · เทิร์น {view.at.turn}/2
         </p>
@@ -394,6 +428,7 @@ export function GmConsole({ apiBaseUrl, token, refreshKey, gmStatus }: { apiBase
             type="checkbox"
             role="switch"
             aria-label="อนุมัติบทพูดอัตโนมัติ"
+            aria-checked={view.autoApproveLines === true}
             checked={view.autoApproveLines === true}
             onChange={(e) => void run(() => api.saveSettings({ autoApproveLines: e.target.checked })).then((message) => message && setError(message))}
           />
@@ -409,8 +444,25 @@ export function GmConsole({ apiBaseUrl, token, refreshKey, gmStatus }: { apiBase
       )}
       {error && <p role="alert">{error}</p>}
 
+      <div role="tablist" aria-label="ส่วนของ GM console" className="gm__tabs">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" role="tab" id={`gm-tab-${t.id}`} aria-selected={tab === t.id} className="gm__tab" onClick={() => setTab(t.id)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
       <div className="gm__cols">
-        <div className="gm__col" role="group" aria-label={gmText.columns.people}>
+        {/* The story the players read (the public kinds only: a whisper or a hit card is never the GM's to see here). */}
+        <div className="gm__col gm__col--story" data-on={tab === 'story'} role="group" aria-label="เรื่อง">
+          <Panel label="เรื่องที่กำลังเล่น">
+            <div className="gm-story">
+              <ChatFeed entries={entries.filter((e) => e.kind === 'feed' || e.kind === 'time' || e.kind === 'news')} day={view.at.day} placeId={null} astral={false} />
+            </div>
+          </Panel>
+        </div>
+
+        <div className="gm__col gm__col--people" data-on={tab === 'people'} role="group" aria-label={gmText.columns.people}>
           <Panel label="ตัวละครทั้งหมด">
             <ul className="gm-list">
               {view.characters.map((c) => (
@@ -486,7 +538,7 @@ export function GmConsole({ apiBaseUrl, token, refreshKey, gmStatus }: { apiBase
           )}
         </div>
 
-        <div className="gm__col" role="group" aria-label={gmText.columns.turn}>
+        <div className="gm__col gm__col--turn" data-on={tab === 'turn'} role="group" aria-label={gmText.columns.turn}>
           {view.pending ? (
             <HeldTurn
               key={JSON.stringify(view.pending)}
@@ -513,7 +565,7 @@ export function GmConsole({ apiBaseUrl, token, refreshKey, gmStatus }: { apiBase
           </Panel>
         </div>
 
-        <div className="gm__col" role="group" aria-label={gmText.columns.world}>
+        <div className="gm__col gm__col--world" data-on={tab === 'world'} role="group" aria-label={gmText.columns.world}>
           <Panel label="เหตุการณ์ตามเส้นเวลา">
             <ul className="gm-list">
               {view.events.map((e) => (

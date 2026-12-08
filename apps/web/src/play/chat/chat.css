@@ -56,6 +56,35 @@
   min-width: 44px;
 }
 
+/* ISK-142: the 👎 reason chips are small muted pills in one row (not big framed buttons); the ::after of theme.css keeps the 44px tap. */
+.play .vote-reasons {
+  justify-content: flex-end;
+  margin-top: var(--space-2);
+}
+
+@media (min-width: 960px) {
+  .play .vote-reasons {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+}
+
+.play .vote-reasons .vote-reason {
+  min-height: 28px;
+  min-width: 0;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: none;
+  border: var(--line-w) solid var(--line);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.play .vote-reasons .vote-reason[aria-pressed='true'] {
+  color: var(--highlight);
+  border-color: var(--highlight);
+}
+
 /* the same on the phone frame */
 .play .v3m button,
 .play .v3m .btn,
@@ -867,8 +896,9 @@
   resize: none;
 }
 
-.info-panel .play-panel,
-.v3m-sheet .play-panel {
+.info-panel .panel.play-panel,
+.v3m-sheet .panel.play-panel {
+  border-image: none;
   padding: 0;
   overflow: visible;
   background: transparent;

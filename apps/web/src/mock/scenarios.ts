@@ -732,6 +732,16 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: { 'GET /api/game': ok(gmGame) },
     room: room(gmRoom, [], GM_ENTRIES),
   },
+  // ISK-146: the editable scenario editor (G2); the gallery frame builds the state from the id (dev/screens.tsx).
+  ...(['edit', 'edit-invalid', 'edit-saving', 'edit-saved'] as const).map((state) => ({
+    id: `scenario-${state}`,
+    title: { edit: 'แก้ฉาก (แก้ได้)', 'edit-invalid': 'แก้ฉาก: ช่วงผิด', 'edit-saving': 'แก้ฉาก: กำลังบันทึก', 'edit-saved': 'แก้ฉาก: บันทึกแล้ว' }[state],
+    note: 'GM แก้ scenario ได้ (ปุ่มบันทึกติดล่างจอ)',
+    session: 'gm' as const,
+    screens: ['scenario-editor'] as ScreenId[],
+    http: { 'GET /api/game': ok(gmGame) },
+    room: room(gmRoom, [], GM_ENTRIES),
+  })),
   {
     id: 'gm-finale',
     title: 'Human GM: ตอนจบรออนุมัติ',

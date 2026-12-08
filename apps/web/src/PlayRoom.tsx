@@ -18,6 +18,7 @@ import { OmenBox, TravelSheet } from './play/PlaceColumn.tsx';
 import { hitAcknowledged, rememberHitAcknowledged } from './play/hit-ack.ts';
 import { changeCompanion, usePlayData } from './play/play-api.ts';
 import { PrivateColumn } from './play/PrivateColumn.tsx';
+import { SkillSheetBody } from './play/SelfColumn.tsx';
 import { RoomMenu } from './play/TopBar.tsx';
 import { connectRoom, type RoomConnection, type RoomConnectionStatus } from './room-api.ts';
 import { secretQuota } from './screen-models.ts';
@@ -321,7 +322,16 @@ export function PlayRoom({
                 hud={<CompactHudBar room={room} character={data.character} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} />}
                 notices={notices}
                 feed={feed}
-                panel={(tab) => <InfoTabBody tab={tab} {...info} />}
+                // ISK-143: [เดินทาง] / [คุย] open their box in the feed, under this sheet: the sheet steps aside first.
+                panel={(tab, close) => (
+                  <InfoTabBody
+                    tab={tab}
+                    {...info}
+                    onTravel={info.onTravel && (() => { close(); info.onTravel?.(); })}
+                    onChat={info.onChat ? (npc) => { close(); info.onChat?.(npc); } : null}
+                  />
+                )}
+                skills={data.inventory ? (close) => <SkillSheetBody skills={data.inventory!.skills} onUse={info.onUse} close={close} /> : undefined}
                 actions={actions}
               />
             ) : (
@@ -354,8 +364,7 @@ export function PlayRoom({
                 {room.gmStatus.canRetry && <Button onClick={() => conn.current?.sendRetry()}>{t.retry}</Button>}
               </div>
             )}
-            <GmConsole apiBaseUrl={apiBaseUrl} token={token} refreshKey={`${room.day}-${room.phase}-${room.turn}-${room.status}-${room.gmStatus?.code ?? ''}`} gmStatus={room.gmStatus} />
-            <ChatFeed entries={entries.filter((e) => e.kind === 'feed' || e.kind === 'time' || e.kind === 'news')} day={room.day} placeId={null} astral={false} />
+            <GmConsole apiBaseUrl={apiBaseUrl} token={token} refreshKey={`${room.day}-${room.phase}-${room.turn}-${room.status}-${room.gmStatus?.code ?? ''}`} gmStatus={room.gmStatus} entries={entries} />
             <PrivateColumn
               entries={entries}
               you={you}
