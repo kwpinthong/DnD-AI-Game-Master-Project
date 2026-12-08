@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3';
 import { statSync } from 'node:fs';
 import { backupDatabase, listBackups, pruneBackups, type BackupResult } from './backup.ts';
-import { createDriveClient, syncBackupsToDrive, type DriveConfig } from './drive.ts';
+import { createS3Client, syncBackupsOffsite, type S3Config } from './s3.ts';
 
 export interface BackupConfig {
   /** Where the copies go; on Railway inside the volume (/data/backups). */
@@ -9,8 +9,8 @@ export interface BackupConfig {
   intervalMs: number;
   /** How many of the newest copies are kept. */
   keep: number;
-  /** ISK-108: Google Drive folder the copies are uploaded to; none = no upload. */
-  drive?: DriveConfig;
+  /** S3-compatible bucket the copies are uploaded to; none = no upload. */
+  offsite?: S3Config;
 }
 
 export interface BackupSchedule {
@@ -45,17 +45,17 @@ export function startBackupSchedule(options: BackupScheduleOptions): BackupSched
   let taken = 0;
   let stopped = false;
 
-  const drive = options.drive ? createDriveClient(options.drive) : undefined;
-  if (!drive) options.log('[backup] Google Drive upload skipped (GDRIVE_FOLDER_ID not set)');
+  const offsite = options.offsite ? createS3Client(options.offsite) : undefined;
+  if (!offsite) options.log('[backup] offsite upload skipped (BACKUP_S3_BUCKET not set)');
 
-  /** A failed upload is logged and the next backup retries it (it still has no copy on Drive). */
+  /** A failed upload is logged and the next backup retries it (it still has no copy in the bucket). */
   async function upload(): Promise<void> {
-    if (!drive) return;
+    if (!offsite) return;
     try {
-      const names = await syncBackupsToDrive(drive, options.dir, options.keep);
-      if (names.length > 0) options.log(`[backup] drive: uploaded ${names.join(', ')}`);
+      const names = await syncBackupsOffsite(offsite, options.dir, options.keep);
+      if (names.length > 0) options.log(`[backup] offsite: uploaded ${names.join(', ')}`);
     } catch (error) {
-      options.log(`[backup] drive: ${error instanceof Error ? error.message : String(error)}`);
+      options.log(`[backup] offsite: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 
