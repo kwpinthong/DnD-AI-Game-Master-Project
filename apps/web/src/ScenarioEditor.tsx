@@ -1,6 +1,10 @@
-import { eventTurnCount, PHASE_LABEL, PHASES as PERIODS, TURNS_PER_PERIOD, type Phase, type Scenario } from '@isekai/protocol';
-import { useEffect, useState, type ReactNode } from 'react';
+import { eventTurnCount, PHASE_LABEL, PHASES as PERIODS, Scenario, TURNS_PER_PERIOD, type Phase } from '@isekai/protocol';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { RovingTabs, panelId, tabId } from './play/chat/RovingTabs.tsx';
 import { scenarioCall } from './scenario-api.ts';
+import './pregame.css';
+import './scenario-editor.css';
+import { Button, Field, Panel, Toast, type FieldControl } from './ui/index.ts';
 
 type Event = Scenario['timeline'][number];
 type Npc = Scenario['npcs'][number];
@@ -77,9 +81,12 @@ export function ScenarioEditor({
   locked = false,
   lockedNote,
   actions,
+  onSave,
 }: {
   value: Scenario;
   onChange?: (scenario: Scenario) => void;
+  /** ISK-146: a stand-alone editor saves the whole scenario itself (the create form sends it with the game instead). */
+  onSave?: (scenario: Scenario) => Promise<void>;
   fields?: Record<string, string>;
   error?: string | undefined;
   locked?: boolean;
@@ -98,28 +105,55 @@ export function ScenarioEditor({
   const removeAt = (key: 'timeline' | 'npcs' | 'legendaries', i: number) =>
     edit((s) => ({ ...s, [key]: s[key].filter((_, j) => j !== i) }));
 
-  const fieldError = (path: string) => (fields[path] ? <small className="field-error"> {fields[path]}</small> : null);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string>();
+  // The schema's own messages, live, for a stand-alone editor (the create form gets them from the server).
+  const local = useMemo(() => {
+    const out: Record<string, string> = {};
+    if (!onSave || locked) return out;
+    const parsed = Scenario.safeParse(draft);
+    if (!parsed.success) for (const issue of parsed.error.issues) out[issue.path.join('.')] ??= issue.message;
+    return out;
+  }, [draft, onSave, locked]);
+  const all = { ...local, ...fields };
+  const invalid = Object.keys(local).length > 0;
 
-  /** One labelled control; `path` is the server's field path for its error message. */
-  function field(id: string, label: string, path: string, control: (id: string) => ReactNode) {
+  async function save() {
+    if (invalid || saving || !onSave) return;
+    setSaving(true);
+    setSaved(false);
+    setSaveError(undefined);
+    try {
+      await onSave(draft);
+      setSaved(true);
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'บันทึกไม่ได้ ลองใหม่อีกครั้ง');
+    }
+    setSaving(false);
+  }
+
+  const fieldError = (path: string) => (all[path] ? <small className="field-error"> {all[path]}</small> : null);
+
+  /** One labelled control (the shared Field); `path` is the server's field path for its error message. */
+  function field(id: string, label: string, path: string, control: (c: FieldControl) => ReactNode) {
     return (
-      <div>
-        <label htmlFor={id}>{label}</label> {control(id)}
-        {fieldError(path)}
-      </div>
+      <Field id={id} label={label} error={all[path]}>
+        {control}
+      </Field>
     );
   }
   const textInput = (id: string, label: string, path: string, value: string, onChange: (v: string) => void, long = false) =>
-    field(id, label, path, (htmlId) =>
+    field(id, label, path, (c) =>
       long ? (
-        <textarea id={htmlId} value={value} disabled={locked} onChange={(e) => onChange(e.target.value)} />
+        <textarea {...c} value={value} disabled={locked} onChange={(e) => onChange(e.target.value)} />
       ) : (
-        <input id={htmlId} value={value} disabled={locked} onChange={(e) => onChange(e.target.value)} />
+        <input {...c} value={value} disabled={locked} onChange={(e) => onChange(e.target.value)} />
       ),
     );
   const numberInput = (id: string, label: string, path: string, value: number, onChange: (v: number) => void) =>
-    field(id, label, path, (htmlId) => (
-      <input id={htmlId} type="number" value={shown(value)} disabled={locked} onChange={(e) => onChange(num(e.target.value))} />
+    field(id, label, path, (c) => (
+      <input {...c} type="number" value={shown(value)} disabled={locked} onChange={(e) => onChange(num(e.target.value))} />
     ));
   function select<T extends string>(
     id: string,
@@ -129,8 +163,8 @@ export function ScenarioEditor({
     options: readonly { value: T; label: string }[],
     onChange: (v: T) => void,
   ) {
-    return field(id, label, path, (htmlId) => (
-      <select id={htmlId} value={value} disabled={locked} onChange={(e) => onChange(e.target.value as T)}>
+    return field(id, label, path, (c) => (
+      <select {...c} value={value} disabled={locked} onChange={(e) => onChange(e.target.value as T)}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -150,7 +184,7 @@ export function ScenarioEditor({
     const chosen = e.locationIds ?? [];
     const toggle = (id: string, on: boolean) =>
       setAt('timeline', i, { locationIds: on ? [...chosen, id] : chosen.filter((x) => x !== id) });
-    const errors = Object.entries(fields).filter(([path]) => path === p || path.startsWith(`${p}.`));
+    const errors = Object.entries(all).filter(([path]) => path === p || path.startsWith(`${p}.`));
     return (
       <fieldset>
         <legend>สถานที่</legend>
@@ -222,9 +256,9 @@ export function ScenarioEditor({
         {textInput(`${e.id}-hint`, 'ปูเรื่อง (ลางบอกเหตุ)', `${p}.foreshadowing`, e.foreshadowing, (foreshadowing) =>
           setAt('timeline', i, { foreshadowing }), true,
         )}
-        {field(`${e.id}-hint-on`, 'มีวันปูเรื่อง', `${p}.foreshadowAt`, (id) => (
+        {field(`${e.id}-hint-on`, 'มีวันปูเรื่อง', `${p}.foreshadowAt`, (c) => (
           <input
-            id={id}
+            {...c}
             type="checkbox"
             checked={hint !== null}
             disabled={locked}
@@ -234,8 +268,8 @@ export function ScenarioEditor({
         {hint && numberInput(`${e.id}-hint-day`, 'ปูเรื่องวัน', `${p}.foreshadowAt.day`, hint.day, (day) => setHint({ day }))}
         {hint && select(`${e.id}-hint-phase`, 'ปูเรื่องช่วง', `${p}.foreshadowAt.phase`, hint.phase, PHASES, (phase) => setHint({ phase }))}
         {placesInput(e, i)}
-        {field(`${e.id}-crisis`, 'วิกฤต (NPC เกรด A ขึ้น S ได้)', `${p}.crisis`, (id) => (
-          <input id={id} type="checkbox" checked={e.crisis} disabled={locked} onChange={(x) => setAt('timeline', i, { crisis: x.target.checked })} />
+        {field(`${e.id}-crisis`, 'วิกฤต (NPC เกรด A ขึ้น S ได้)', `${p}.crisis`, (c) => (
+          <input {...c} type="checkbox" checked={e.crisis} disabled={locked} onChange={(x) => setAt('timeline', i, { crisis: x.target.checked })} />
         ))}
         {textInput(`${e.id}-gm`, 'โน้ตลับของ GM', `${p}.gmNote`, e.gmNote, (gmNote) => setAt('timeline', i, { gmNote }), true)}
         {fieldError(`${p}.kind`)}
@@ -353,23 +387,25 @@ export function ScenarioEditor({
     );
 
   return (
-    <section aria-label="แก้ scenario">
-      <p>
-        {actions} แก้ scenario: <strong>{draft.name}</strong>
-      </p>
-      <p>เฉพาะ GM เห็นหน้านี้ ผู้เล่นไม่เห็นเนื้อหา scenario</p>
-      {locked && lockedNote && <p>{lockedNote}</p>}
-      <nav>
-        <button type="button" aria-pressed={tab === 'events'} onClick={() => setTab('events')}>
-          เหตุการณ์ 12 วัน
-        </button>{' '}
-        <button type="button" aria-pressed={tab === 'npcs'} onClick={() => setTab('npcs')}>
-          NPC
-        </button>{' '}
-        <button type="button" aria-pressed={tab === 'legendaries'} onClick={() => setTab('legendaries')}>
-          ตำนานลับ
-        </button>
-      </nav>
+    <div className="pregame pregame--wide">
+    <Panel title="แก้ scenario" variant="framed" className="pregame__panel scen">
+      <h2 className="pregame__title">
+        แก้ scenario: <strong>{draft.name}</strong>
+      </h2>
+      <p className="pregame__note">เฉพาะ GM เห็นหน้านี้ ผู้เล่นไม่เห็นเนื้อหา scenario</p>
+      {locked && lockedNote && <p className="pregame__note">{lockedNote}</p>}
+      <RovingTabs
+        label="ส่วนของ scenario"
+        prefix="scen"
+        className="scen__tabs"
+        active={tab}
+        onPick={setTab}
+        tabs={[
+          { id: 'events', label: 'เหตุการณ์ 12 วัน' },
+          { id: 'npcs', label: 'NPC' },
+          { id: 'legendaries', label: 'ตำนานลับ' },
+        ]}
+      />
       {error && (
         <div role="alert">
           <p>{error}</p>
@@ -384,6 +420,7 @@ export function ScenarioEditor({
           )}
         </div>
       )}
+      <div role="tabpanel" id={panelId('scen', tab)} aria-labelledby={tabId('scen', tab)} className="scen__panel" tabIndex={0}>
       {tab === 'events' && (
         <div>
           {fieldError('timeline')}
@@ -418,6 +455,18 @@ export function ScenarioEditor({
           )}
         </div>
       )}
-    </section>
+      </div>
+      {saveError && <p role="alert" className="pregame__form-error">{saveError}</p>}
+      {saved && <Toast tone="success" onClose={() => setSaved(false)}>บันทึก scenario แล้ว</Toast>}
+      <div className="scen__bar">
+        {onSave && !locked && (
+          <Button variant="primary" onClick={save} loading={saving} loadingText="กำลังบันทึก…">
+            บันทึก
+          </Button>
+        )}
+        {actions}
+      </div>
+    </Panel>
+    </div>
   );
 }

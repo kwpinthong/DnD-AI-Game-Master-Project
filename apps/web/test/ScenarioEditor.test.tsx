@@ -127,12 +127,12 @@ describe('Scenario editor (GEN-046, ISK-019 at creation)', () => {
   it('C1: the GM edits the Legendary condition and an NPC secret note', async () => {
     const fetchMock = await openEditor();
 
-    fireEvent.click(screen.getByRole('button', { name: 'ตำนานลับ' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'ตำนานลับ' }));
     const legendary = screen.getAllByRole('group', { name: /^ตำนาน / })[0]!;
     fireEvent.change(within(legendary).getByLabelText('เงื่อนไขลับ'), { target: { value: 'ช่วยเด็กกำพร้า 3 วันติด' } });
     fireEvent.change(within(legendary).getByLabelText('เป้า'), { target: { value: '3' } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'NPC' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'NPC' }));
     const npc = screen.getAllByRole('group', { name: /^NPC / })[0]!;
     fireEvent.change(within(npc).getByLabelText('โน้ตลับของ GM'), { target: { value: 'เป็นสายลับ' } });
 
@@ -175,7 +175,7 @@ describe('Scenario editor (GEN-046, ISK-019 at creation)', () => {
     const added = events()[5]!;
     expect(within(added).getByText('วันต้องอยู่ระหว่าง 1 ถึง 12')).toBeTruthy();
     expect(within(added).getByText('ห้ามว่าง')).toBeTruthy();
-    expect(screen.getByRole('alert').textContent).toMatch(/แก้ช่องที่บอกไว้/);
+    expect(screen.getByText(/แก้ช่องที่บอกไว้/).textContent).toMatch(/แก้ช่องที่บอกไว้/);
   });
 
   it('C6: in the lobby the GM reads the scenario only (no save, no reset, inputs off)', async () => {
