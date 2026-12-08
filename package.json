@@ -10,6 +10,9 @@
     "dev": "pnpm --parallel --filter @isekai/server --filter @isekai/web dev",
     "build": "pnpm -r build",
     "test": "vitest run",
+    "e2e": "playwright test",
+    "e2e:install": "playwright install chromium",
+    "shots": "node scripts/shots.mjs",
     "lint": "pnpm run typecheck",
     "typecheck": "pnpm -r typecheck && pnpm run typecheck:infra",
     "typecheck:infra": "tsc -p .railway/tsconfig.json",
@@ -21,6 +24,7 @@
     "eval:style": "pnpm --filter @isekai/server eval:style"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "railway": "3.17.0",
     "typescript": "7.0.2",
     "vitest": "5.1.1"
