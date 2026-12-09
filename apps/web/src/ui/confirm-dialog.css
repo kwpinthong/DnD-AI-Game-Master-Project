@@ -21,6 +21,19 @@
   border-radius: var(--radius-md);
 }
 
+/* ISK-144 (P3/M2): the game-closed modal is the kit-panel frame; the frame is the border, so the box drops its own */
+.dialog--closed {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.dialog__panel {
+  display: grid;
+  gap: var(--space-3);
+  background-color: var(--panel);
+}
+
 .dialog__title,
 .dialog__text,
 .dialog [role='alert'] {

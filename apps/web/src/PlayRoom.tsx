@@ -17,7 +17,9 @@ import { useEntryVotes } from './play/chat/useEntryVotes.ts';
 import { OmenBox, TravelSheet } from './play/PlaceColumn.tsx';
 import { hitAcknowledged, rememberHitAcknowledged } from './play/hit-ack.ts';
 import { changeCompanion, usePlayData } from './play/play-api.ts';
+import { MapPanel } from './play/map/MapPanel.tsx';
 import { PrivateColumn } from './play/PrivateColumn.tsx';
+import { SkillSheetBody } from './play/SelfColumn.tsx';
 import { RoomMenu } from './play/TopBar.tsx';
 import { connectRoom, type RoomConnection, type RoomConnectionStatus } from './room-api.ts';
 import { secretQuota } from './screen-models.ts';
@@ -47,7 +49,10 @@ export function PlayRoom({
   onSessionLost,
   onClosed,
   onEnterRound,
+  startWithMap = false,
 }: {
+  /** ISK-156: open with the map showing (the dev gallery's map screens). */
+  startWithMap?: boolean;
   apiBaseUrl: string;
   token: string;
   onBack: () => void;
@@ -72,6 +77,7 @@ export function PlayRoom({
   const [whisperProblem, setWhisperProblem] = useState<string>();
   const [omenProblem, setOmenProblem] = useState<string>();
   const [travelOpen, setTravelOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(startWithMap);
   const [moveProblem, setMoveProblem] = useState<string>();
   const [moving, setMoving] = useState(false);
   const [moves, setMoves] = useState(0);
@@ -121,6 +127,7 @@ export function PlayRoom({
         if (reply.ok) {
           setMoveProblem(undefined);
           setTravelOpen(false);
+          setMapOpen(false);
           setMoves((n) => n + 1);
         } else setMoveProblem(reply.message);
       },
@@ -283,6 +290,23 @@ export function PlayRoom({
                 }}
               />
             )}
+            {mapOpen && (
+              <MapPanel
+                apiBaseUrl={apiBaseUrl}
+                token={token}
+                problem={moveProblem}
+                onMove={sendMove}
+                onTalk={() => {
+                  setMapOpen(false);
+                  const npc = data.npcs[0];
+                  if (data.npcs.length === 1 && npc) setChatWith({ ref: npc.ref, name: npc.name ?? '' });
+                }}
+                onClose={() => {
+                  setMapOpen(false);
+                  setMoveProblem(undefined);
+                }}
+              />
+            )}
             {/* C5: the NPC left (a new turn or a move reloads who is here): the box closes with it. */}
             {chatWith && data.npcs.some((n) => n.ref === chatWith.ref) && <NpcChatBox key={chatWith.ref} npc={chatWith} api={chatApi} onClose={() => setChatWith(null)} />}
           </>
@@ -293,6 +317,7 @@ export function PlayRoom({
           entries,
           secret: secretQuota(room).status,
           onTravel: you.astral ? null : () => setTravelOpen(true),
+          onMap: you.astral ? null : () => setMapOpen(true),
           onSave: you.astral ? null : (ref) => void companion({ save: ref }),
           onRelease: you.astral ? null : (ref) => void companion({ release: ref }),
           onUse: you.lock ? null : (name) => setDraft((d) => ({ ...d, text: `${t.inventory.insert(name)}${d.text}`, editing: d.editing || Boolean(you.action) })),
@@ -321,7 +346,17 @@ export function PlayRoom({
                 hud={<CompactHudBar room={room} character={data.character} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} />}
                 notices={notices}
                 feed={feed}
-                panel={(tab) => <InfoTabBody tab={tab} {...info} />}
+                onMap={info.onMap ?? null}
+                // ISK-143: [เดินทาง] / [คุย] open their box in the feed, under this sheet: the sheet steps aside first.
+                panel={(tab, close) => (
+                  <InfoTabBody
+                    tab={tab}
+                    {...info}
+                    onTravel={info.onTravel && (() => { close(); info.onTravel?.(); })}
+                    onChat={info.onChat ? (npc) => { close(); info.onChat?.(npc); } : null}
+                  />
+                )}
+                skills={data.inventory ? (close) => <SkillSheetBody skills={data.inventory!.skills} onUse={info.onUse} close={close} /> : undefined}
                 actions={actions}
               />
             ) : (
@@ -354,8 +389,7 @@ export function PlayRoom({
                 {room.gmStatus.canRetry && <Button onClick={() => conn.current?.sendRetry()}>{t.retry}</Button>}
               </div>
             )}
-            <GmConsole apiBaseUrl={apiBaseUrl} token={token} refreshKey={`${room.day}-${room.phase}-${room.turn}-${room.status}-${room.gmStatus?.code ?? ''}`} gmStatus={room.gmStatus} />
-            <ChatFeed entries={entries.filter((e) => e.kind === 'feed' || e.kind === 'time' || e.kind === 'news')} day={room.day} placeId={null} astral={false} />
+            <GmConsole apiBaseUrl={apiBaseUrl} token={token} refreshKey={`${room.day}-${room.phase}-${room.turn}-${room.status}-${room.gmStatus?.code ?? ''}`} gmStatus={room.gmStatus} entries={entries} />
             <PrivateColumn
               entries={entries}
               you={you}

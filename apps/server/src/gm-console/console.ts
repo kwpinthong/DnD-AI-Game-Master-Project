@@ -34,7 +34,7 @@ import { nameOf } from '../room/turn-changes.ts';
 import { CryptoRng } from '../rng.ts';
 import { getGameScenario, updateGameScenario } from '../scenario/store.ts';
 import { gmNpcCurses } from '../statuses/curses.ts';
-import { activateCurrentEvent, getTimeline, isBefore, timelinePoint } from '../timeline/store.ts';
+import { activateCurrentEvent, gmEventLines, getTimeline, isBefore, timelinePoint } from '../timeline/store.ts';
 import { surroundingsFor } from '../visibility/views.ts';
 
 /**
@@ -426,7 +426,7 @@ export function adjustValue(db: Db, room: RoomService, assets: GameAssets, gm: M
 
 // --- A new event (C4) ---
 
-export function insertEvent(db: Db, gm: MemberRow, input: unknown, now: number): ConsoleResult<GmTimelineEvent> {
+export function insertEvent(db: Db, room: RoomService, gm: MemberRow, input: unknown, now: number): ConsoleResult<GmTimelineEvent> {
   const parsed = GmInsertEventRequest.safeParse(input ?? {});
   if (!parsed.success) return invalid(fieldsOf(parsed.error));
   const req = parsed.data;
@@ -464,10 +464,12 @@ export function insertEvent(db: Db, gm: MemberRow, input: unknown, now: number):
     gmNote: '',
   };
   const state = ensurePhaseState(db, gm.gameId, now);
+  const shown: { row: RoomEntryRow; recipients: ReadonlySet<string> }[] = [];
   const result = db.transaction((tx) => {
     const updated = updateGameScenario(tx, gm.gameId, { ...scenario, timeline: [...scenario.timeline, event] }, now);
     if (!updated.ok) return updated;
-    activateCurrentEvent(tx, gm.gameId, event.id, now);
+    // Q-771: players see a feed line when the event starts (now, if it is for this period).
+    if (activateCurrentEvent(tx, gm.gameId, event.id, now)) shown.push(...gmEventLines(tx, gm.gameId, [event.id], { day: state.day, phase: state.phase, turn: state.turn }, now));
     const after = { day: event.day, phase: event.phase, title: event.title, description: event.description, outcome: event.outcome, locationId: req.locationId };
     logOverride(tx, gm, { kind: 'event', at: pointOf(state), target: `event:${event.id}`, before: null, after, reason: req.reason }, now);
     return updated;
@@ -475,6 +477,7 @@ export function insertEvent(db: Db, gm: MemberRow, input: unknown, now: number):
   if (!result.ok) {
     return result.code === 'invalid' ? invalid(Object.fromEntries(result.errors.map((e) => [e.path, e.message]))) : notAllowed('เกมนี้ไม่มี scenario');
   }
+  room.publish(gm.gameId, shown);
   return ok(timelineEvents(db, gm.gameId).find((e) => e.id === event.id)!);
 }
 

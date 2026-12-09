@@ -26,8 +26,8 @@ server เสิร์ฟ `apps/web/dist` ผ่าน `apps/server/src/web-stat
 | `DB_PATH` | `/data/isekai.sqlite` | ต้องอยู่ใน mount path ของ Volume ไม่งั้นข้อมูลหายทุก deploy |
 | `BACKUP_DIR` | `/data/backups` | ที่เก็บ backup (GEN-037) ต้องอยู่ใน volume ไม่ตั้ง = `backups/` ข้างไฟล์ DB (ผลเท่ากัน) ดูข้อ 6 |
 | `BACKUP_INTERVAL_HOURS` / `BACKUP_KEEP` | ไม่ต้องตั้ง (ค่าเริ่ม 6 / 28) | ทุก 6 ชม. เก็บ 28 ไฟล์ล่าสุด (7 วัน) / `BACKUP_INTERVAL_HOURS=0` = ปิด backup ค่าผิด = server ไม่ start และ log ชื่อตัวแปร |
-| `GDRIVE_FOLDER_ID` | ไม่ต้องตั้ง (ไม่ตั้ง = ไม่ upload) | id โฟลเดอร์ Google Drive ที่รับ backup (ISK-108) ตั้งแล้วต้องตั้ง 3 ตัวถัดไปด้วย ขาดตัวไหน = server ไม่ start และ log ชื่อตัวแปร ดูข้อ 6.4 |
-| `GDRIVE_CLIENT_ID` / `GDRIVE_CLIENT_SECRET` / `GDRIVE_REFRESH_TOKEN` | ไม่ต้องตั้ง | OAuth client + refresh token ของบัญชี Google ของเจ้าของ (ตั้งเป็น Sealed variable) |
+| `BACKUP_S3_BUCKET` | ไม่ต้องตั้ง (ไม่ตั้ง = ไม่ upload) | bucket แบบ S3 ที่รับสำเนา backup ตั้งแล้วต้องตั้ง `BACKUP_S3_ENDPOINT`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` ด้วย ขาดตัวไหน = server ไม่ start และ log ชื่อตัวแปร ดูข้อ 6.5 |
+| `BACKUP_S3_REGION` / `BACKUP_S3_PATH_STYLE` | ไม่ต้องตั้ง (ค่าเริ่ม `auto` / `0`) | ดูข้อ 6.5 |
 | `LEARNING_AUTO_EXTRACT_HOURS` | ไม่ต้องตั้ง (ค่าเริ่ม 24) | เกมที่จบแล้วเกินกี่ชั่วโมงและยังไม่ได้สกัดความรู้ server สกัดเอง (Q-364 ตรวจตอน start + ทุกชั่วโมง) / `0` = ปิด / ค่าผิด = server ไม่ start และ log ชื่อตัวแปร |
 | `RAILPACK_NODE_VERSION` | `26` | ให้ Railpack ใช้ Node 26 ตรงกับ `engines.node` |
 | `CREATE_CODE` | รหัสสร้างเกมแบบข้อความตรงๆ ยาวอย่างน้อย 8 ตัวอักษร ตั้งเป็น **Sealed variable** ของ Railway | ต้องมีถึงจะสร้างเกมได้ (Q-021) ไม่ต้องรันคำสั่ง hash server hash เองตอน start ไม่มีค่านี้ (และไม่มี `CREATE_CODE_HASH`) = หน้าสร้างเกมตอบ "server นี้ยังไม่ได้ตั้งรหัสสร้างเกม (CREATE_CODE)" / สั้นกว่า 8 = server ไม่ start (log บอกชื่อตัวแปร ไม่พิมพ์ค่า) |
@@ -112,7 +112,7 @@ admin code คือรหัสของเจ้าของ server คนเ�
 
 ## 5. ข้อจำกัดที่ต้องรู้
 - **replica เดียว**: SQLite อยู่บน volume ที่ต่อได้ทีละ container ขยายแนวนอนไม่ได้ (พอสำหรับกลุ่มเพื่อน)
-- **backup อยู่บน volume เดียวกับ DB** (ข้อ 6): กันไฟล์ DB เสีย / ลบผิด / migration พัง แต่ไม่กัน volume ทั้งก้อนหาย จนกว่าจะมีสำเนานอก Railway (offsite, Q-022 ยังไม่ได้ทำ)
+- **backup อยู่บน volume เดียวกับ DB** (ข้อ 6): กันไฟล์ DB เสีย / ลบผิด / migration พัง แต่ไม่กัน volume ทั้งก้อนหาย สำเนานอก Railway มีแค่ที่ดึงลงเครื่อง PC (ข้อ 6.4) ได้เฉพาะตอนเครื่องเปิด
 - **deploy ทุกครั้งหยุดทั้งหน้าเว็บและ API พร้อมกัน** (process เดียว) deploy นอกเวลาเล่น
 - Railway healthcheck ตรวจแค่ตอน deploy ไม่ได้เฝ้าระหว่างรัน (ถ้าอยากรู้ตอนล่มต้องมี uptime monitor แยก)
 
@@ -143,20 +143,29 @@ server สำรองไฟล์ DB เองระหว่างที่ค
 4. ตรวจ: Deploy Logs มี `database /data/isekai-restored-....sqlite (migrations applied: 0)` / เข้าเกมเดิมด้วย session เดิมได้ / หน้า "รายการเกม" เห็นเกมครบ
 5. ในเครื่อง (dev): `pnpm db:restore <backup> <ไฟล์ใหม่>` แล้วรัน server ด้วย `DB_PATH=<ไฟล์ใหม่>`
 
-### 6.4 Upload ขึ้น Google Drive (ISK-108)
-- หลัง backup ทุกครั้ง (ตามรอบ, start, shutdown, เกมจบ) server อัปไฟล์ที่ Drive ยังไม่มีชื่อนั้นขึ้นโฟลเดอร์ `GDRIVE_FOLDER_ID` (ไม่อัปซ้ำ) ถ้าอัปล้ม (500 / 403 / เน็ตหลุด) ไฟล์ในเครื่องยังอยู่ รอบ backup ถัดไปอัปไฟล์ที่ค้างให้ / log `[backup] drive: drive upload failed: HTTP 403` (ไม่มี credential) fetch ไป Drive มี timeout 120 วินาที / อัปแบบ resumable 2 ขั้น (ไฟล์ใหญ่กว่า 5 MB ได้)
-- Drive เก็บไฟล์ `isekai-*` ตาม `BACKUP_KEEP` ล่าสุด (เท่าในเครื่อง) ส่วน `gameend-*` เก็บถาวร
-- ไม่ตั้ง `GDRIVE_FOLDER_ID` = ข้าม log 1 บรรทัดตอน start: `[backup] Google Drive upload skipped (GDRIVE_FOLDER_ID not set)`
-- ตั้งค่า (ทำเอง): Google Cloud → OAuth client → ขอ refresh token ของบัญชีที่เป็นเจ้าของโฟลเดอร์
-  - scope ใช้ `https://www.googleapis.com/auth/drive.file` เท่านั้น (ไม่ใช้ scope `drive` เต็ม) scope นี้เห็นเฉพาะไฟล์/โฟลเดอร์ที่ app (OAuth client ตัวเดียวกัน) สร้างเอง
-  - ต้องสร้างโฟลเดอร์ Drive ด้วย OAuth client ตัวเดียวกันนี้ (เช่น ใช้ OAuth Playground ใส่ client id/secret ของเราเอง แล้วเรียก `POST https://www.googleapis.com/drive/v3/files` สร้างโฟลเดอร์ `mimeType=application/vnd.google-apps.folder` หรือวิธีเทียบเท่า) แล้วเอา id โฟลเดอร์ไปใส่ `GDRIVE_FOLDER_ID` ถ้าสร้างโฟลเดอร์มือในหน้าเว็บ Drive API จะตอบ 404 กับ `GDRIVE_FOLDER_ID` นั้น
-  - OAuth consent screen ต้อง **Publishing status = In production** ไม่งั้น refresh token หมดอายุใน 7 วัน
-  - ใส่ `GDRIVE_FOLDER_ID`, `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET`, `GDRIVE_REFRESH_TOKEN` ใน Railway Variables
-- localhost/dev ต้องใช้โฟลเดอร์ Drive แยก หรือไม่ตั้ง `GDRIVE_*` เลย (ไม่งั้นการ keep ของ dev ลบ backup ของ prod)
-- restore จาก Drive: ดาวน์โหลดไฟล์ `isekai-<เวลา>.sqlite` (หรือ `gameend-...`) จากโฟลเดอร์ใน Drive → ใส่ไว้ใน volume เช่น `/data/downloaded.sqlite` (`railway ssh` แล้ว upload หรือ `curl` ลิงก์ดาวน์โหลด) → ทำข้อ 6.2 ต่อโดยใช้ไฟล์นั้นเป็น `<backup>` (`restore-cli.ts` ตรวจ integrity และพิมพ์จำนวนแถว)
+### 6.4 สำเนานอก volume: ดึงลงเครื่อง PC (ใช้อยู่)
+Google Drive (ISK-108) เลิกใช้แล้ว (2026-12-08) แทนด้วยการดึงลงเครื่อง PC ฟรี ไม่ต้องมีบัญชี cloud ใหม่
+- คำสั่ง: `pnpm --filter @isekai/server run db:pull --dest <โฟลเดอร์> --project <Railway project id>` (ทางเลือก `--environment production`, `--service @isekai/server`, `--keep 28`, `--railway <path ของ railway.exe>`)
+- ต้องมี Railway CLI ที่ `railway login` แล้ว และ SSH key ที่ลงทะเบียนกับ Railway (`railway ssh` ใช้ได้)
+- ทำอะไร: `railway ssh` → `ls -ln /data/backups` → ดึงไฟล์ `isekai-*` ล่าสุด `--keep` ไฟล์ + `gameend-*` ทุกไฟล์ที่ยังไม่มีในเครื่อง (ส่งเป็น base64) → เช็กขนาดตรงกัน + `integrity_check` ก่อนได้ชื่อจริง (ระหว่างนั้นเป็น `.part`) → ลบ `isekai-*` เกิน `--keep` ในเครื่อง (`gameend-*` เก็บถาวร) / ไฟล์ล้ม = exit 1 รอบถัดไปดึงใหม่
+- รอบแรก 34 ไฟล์ (~70 MB) ใช้ประมาณ 3.5 นาที รอบต่อไปดึงเฉพาะไฟล์ใหม่
+- ตั้งเวลา: Windows Task Scheduler งาน `Isekai backup pull` ทุก 6 ชม. รันตอนเครื่องเปิดและ login อยู่ (พลาดรอบ = รันทันทีที่เปิดเครื่อง) / ดูผลล่าสุด: `Get-ScheduledTaskInfo 'Isekai backup pull'` / ลบ: `Unregister-ScheduledTask 'Isekai backup pull'`
+- restore: ใช้ไฟล์ในโฟลเดอร์นั้นเป็น `<backup>` ของข้อ 6.2 (ในเครื่อง `pnpm db:restore` ได้เลย / ขึ้น Railway ต้อง upload เข้า volume ก่อน)
+- ข้อจำกัด: ได้สำเนาเฉพาะตอนเครื่องเปิด / ถ้า Railway CLI หลุด login งานจะล้มทุกรอบจนกว่าจะ `railway login` ใหม่
+
+### 6.5 สำเนาใน bucket แบบ S3 (เตรียมไว้ ยังไม่เปิด)
+server อัป backup ขึ้น bucket แบบ S3 ได้ (Railway Bucket, Cloudflare R2 หรือที่อื่นที่พูด S3) ยังไม่ได้สร้าง bucket (Railway Bucket คิด $0.015/GB-เดือน)
+- หลัง backup ทุกครั้ง (ตามรอบ, start, shutdown, เกมจบ) อัปไฟล์ที่ bucket ยังไม่มีชื่อนั้น (ไม่อัปซ้ำ) อัปล้ม = ไฟล์ในเครื่องยังอยู่ รอบถัดไปอัปให้ / log `[backup] offsite: uploaded ...` หรือ `[backup] offsite: offsite upload failed: HTTP 403` (ไม่มี credential ใน log) / timeout 120 วินาที
+- bucket เก็บ `isekai-*` ตาม `BACKUP_KEEP` ล่าสุด ส่วน `gameend-*` เก็บถาวร
+- ไม่ตั้ง `BACKUP_S3_BUCKET` = ข้าม log 1 บรรทัดตอน start: `[backup] offsite upload skipped (BACKUP_S3_BUCKET not set)`
+- เปิดใช้ด้วย Railway Bucket: canvas → **+ Create → Bucket** → service `@isekai/server` → Variables ใส่เป็น reference (ไม่ต้องคัดลอก key เอง; `<bucket>` = ชื่อ bucket บน canvas):
+  - `BACKUP_S3_BUCKET=${{<bucket>.BUCKET}}`, `BACKUP_S3_ENDPOINT=${{<bucket>.ENDPOINT}}`, `BACKUP_S3_REGION=${{<bucket>.REGION}}`, `BACKUP_S3_ACCESS_KEY_ID=${{<bucket>.ACCESS_KEY_ID}}`, `BACKUP_S3_SECRET_ACCESS_KEY=${{<bucket>.SECRET_ACCESS_KEY}}`
+  - bucket เก่าที่แท็บ Credentials บอกให้ใช้ path-style: เพิ่ม `BACKUP_S3_PATH_STYLE=1`
+- ตั้ง `BACKUP_S3_BUCKET` แล้วขาด endpoint / key ตัวไหน = server ไม่ start และ log ชื่อตัวแปร / `BACKUP_S3_ENDPOINT` ต้องเป็น origin (`https://host` ไม่มี path)
+- localhost/dev ห้ามใช้ bucket เดียวกับ prod (การ keep ของ dev ลบ backup ของ prod)
 
 ### 6.3 ยังไม่ได้ทำ
-- Railway volume backup ยังไม่เปิด ถ้าไม่ตั้ง Google Drive (ข้อ 6.4) backup อยู่บน volume เดียวกับ DB volume หายคือหายทั้งคู่
+- Railway volume backup ยังไม่เปิด (น่าจะต้องใช้ plan Pro) สำเนานอก volume มีแค่ที่ดึงลง PC (ข้อ 6.4)
 - backup ตอนเกมจบ (ADR เขียนว่า "ตอน Session จบ") ตอนนี้มีแค่ตามรอบ + ตอน start (ถ้าไฟล์ล่าสุดเก่ากว่ารอบ) + ตอน shutdown
 
 ## แหล่งอ้างอิง (ตรวจ 2026-11-22)

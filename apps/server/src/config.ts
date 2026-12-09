@@ -2,7 +2,7 @@ import { createHash, createHmac } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hashSecretSync, isSecretHash } from './auth/pin.ts';
-import type { DriveConfig } from './backup/drive.ts';
+import type { S3Config } from './backup/s3.ts';
 import type { BackupConfig } from './backup/schedule.ts';
 
 export interface ServerConfig {
@@ -129,19 +129,34 @@ function backupConfig(value: (name: string) => string | undefined, dbPath: strin
   if (!Number.isInteger(keep) || keep < 1) throw new Error(`BACKUP_KEEP must be a whole number, 1 or more, got "${keepText}"`);
   if (hours === 0) return undefined;
   const dir = value('BACKUP_DIR');
-  return { dir: dir ? resolve(dir) : resolve(dirname(dbPath), 'backups'), intervalMs: Math.round(hours * 3_600_000), keep, ...driveConfig(value) };
+  return { dir: dir ? resolve(dir) : resolve(dirname(dbPath), 'backups'), intervalMs: Math.round(hours * 3_600_000), keep, ...offsiteConfig(value) };
 }
 
-/** ISK-108: GDRIVE_FOLDER_ID turns the Drive upload on; then the three OAuth variables are required. */
-function driveConfig(value: (name: string) => string | undefined): { drive?: DriveConfig } {
-  const folderId = value('GDRIVE_FOLDER_ID');
-  if (!folderId) return {};
-  const [clientId, clientSecret, refreshToken] = ['GDRIVE_CLIENT_ID', 'GDRIVE_CLIENT_SECRET', 'GDRIVE_REFRESH_TOKEN'].map((name) => {
+/**
+ * BACKUP_S3_BUCKET turns the offsite upload on; then endpoint and both keys are required. On Railway they are
+ * references to a Bucket's variables (e.g. BACKUP_S3_ENDPOINT=${{bucket.ENDPOINT}}). Errors name the variable, never a value.
+ */
+function offsiteConfig(value: (name: string) => string | undefined): { offsite?: S3Config } {
+  const bucket = value('BACKUP_S3_BUCKET');
+  if (!bucket) return {};
+  const [endpoint, accessKeyId, secretAccessKey] = ['BACKUP_S3_ENDPOINT', 'BACKUP_S3_ACCESS_KEY_ID', 'BACKUP_S3_SECRET_ACCESS_KEY'].map((name) => {
     const v = value(name);
-    if (!v) throw new Error(`${name} is required when GDRIVE_FOLDER_ID is set`);
+    if (!v) throw new Error(`${name} is required when BACKUP_S3_BUCKET is set`);
     return v;
   });
-  return { drive: { folderId, clientId: clientId!, clientSecret: clientSecret!, refreshToken: refreshToken! } };
+  if (!/^https?:\/\/[^/]+\/?$/.test(endpoint!)) throw new Error('BACKUP_S3_ENDPOINT must be an origin like https://host (no path)');
+  const pathStyle = value('BACKUP_S3_PATH_STYLE');
+  if (pathStyle !== undefined && pathStyle !== '0' && pathStyle !== '1') throw new Error('BACKUP_S3_PATH_STYLE must be 0 or 1');
+  return {
+    offsite: {
+      endpoint: endpoint!,
+      bucket,
+      region: value('BACKUP_S3_REGION') ?? 'auto',
+      accessKeyId: accessKeyId!,
+      secretAccessKey: secretAccessKey!,
+      ...(pathStyle === '1' ? { pathStyle: true } : {}),
+    },
+  };
 }
 
 function isOrigin(candidate: string): boolean {

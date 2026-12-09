@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
-import { playText } from '../../ui/index.ts';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { BottomSheet, playText } from '../../ui/index.ts';
 import { INFO_TABS, InfoTabs, PHONE_TAB_DEFS, type InfoTab } from './InfoPanel.tsx';
 import { useInfoSheet } from './useInfoSheet.ts';
 
@@ -36,8 +36,10 @@ function useVisibleHeight(frame: RefObject<HTMLDivElement | null>) {
  * and the four info tabs as a bottom bar that opens a slide-up sheet. The sheet closes with [ปิด] and with the device
  * back button (`useInfoSheet`). It only places the slots, like `DesktopLayout`: the pieces in them are the same components.
  */
-export function MobileLayout({ hud, notices, feed, actions, panel }: { hud: ReactNode; notices?: ReactNode; feed: ReactNode; actions: ReactNode; panel: (tab: InfoTab) => ReactNode }) {
+export function MobileLayout({ hud, notices, feed, actions, panel, skills, onMap }: { /** ISK-157: the 'แผนที่' tab; null / left out = none (an Astral Spirit) */ onMap?: (() => void) | null; hud: ReactNode; notices?: ReactNode; feed: ReactNode; actions: ReactNode; panel: (tab: InfoTab, close: () => void) => ReactNode; skills?: ((close: () => void) => ReactNode) | undefined }) {
   const sheet = useInfoSheet();
+  const [skillsOpen, setSkillsOpen] = useState(false);
+  const skillsBtn = useRef<HTMLButtonElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   useVisibleHeight(frame);
 
@@ -49,6 +51,11 @@ export function MobileLayout({ hud, notices, feed, actions, panel }: { hud: Reac
         {feed}
       </main>
       <footer className="v3m-bar">
+        {skills && (
+          <button ref={skillsBtn} type="button" className="v3m-skills" aria-haspopup="dialog" onClick={() => setSkillsOpen(true)}>
+            {playText.skillSheet.open}
+          </button>
+        )}
         {actions}
         <nav className="v3m-nav" aria-label={t.label}>
           {INFO_TABS.map((id) => (
@@ -56,6 +63,11 @@ export function MobileLayout({ hud, notices, feed, actions, panel }: { hud: Reac
               {id === 'place' ? t.scene : t[id]}
             </button>
           ))}
+          {onMap && (
+            <button type="button" className="v3m-nav__btn" aria-haspopup="dialog" onClick={onMap}>
+              {playText.tabs.map}
+            </button>
+          )}
         </nav>
       </footer>
       {sheet.tab && (
@@ -66,9 +78,14 @@ export function MobileLayout({ hud, notices, feed, actions, panel }: { hud: Reac
             </button>
           </div>
           <InfoTabs tab={sheet.tab} onPick={sheet.show} tabs={PHONE_TAB_DEFS}>
-            {panel(sheet.tab)}
+            {panel(sheet.tab, sheet.close)}
           </InfoTabs>
         </div>
+      )}
+      {skills && (
+        <BottomSheet open={skillsOpen} onClose={() => setSkillsOpen(false)} label={playText.skillSheet.title} returnTo={skillsBtn}>
+          {skills(() => setSkillsOpen(false))}
+        </BottomSheet>
       )}
     </div>
   );

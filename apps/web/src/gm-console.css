@@ -329,11 +329,220 @@
   border-top: var(--line-w) solid var(--line);
 }
 
+/* ---------- ISK-145 / mockup G1 + M3 ---------- */
+/* the page title is a banner on its own row */
+.gm__bar .banner {
+  flex-basis: 100%;
+}
+
+.gm__bar {
+  align-items: center;
+}
+
+/* the story: the room's public entries, scrolled inside its panel */
+.gm-story {
+  display: flex;
+  flex-direction: column;
+  height: min(60vh, 520px);
+  margin: calc(var(--space-2) * -1);
+}
+
+.gm-story .chat-feed {
+  max-width: none;
+}
+
+.gm-story .chat-scroll {
+  padding: var(--space-2);
+}
+
+/* a form folded shut: the heading is the button, the body is display:none until it opens */
+.gm-fold__title {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.gm-fold__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  background: none;
+  border: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.gm-fold__head::after {
+  content: '\25BE';
+  margin-left: auto;
+  color: var(--accent);
+  transition: transform 0.15s;
+}
+
+.gm-fold__head[aria-expanded='true']::after {
+  transform: rotate(180deg);
+}
+
+.gm-fold__hint {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: var(--text-xs);
+  order: 3;
+}
+
+.gm-fold__body[data-open='false'] {
+  display: none;
+}
+
+.gm-fold__body {
+  padding-top: var(--space-2);
+  border-top: var(--line-w) solid var(--line);
+}
+
+/* tabs: phones and tablets only */
+.gm__tabs {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: var(--line-w) solid var(--line);
+  overflow-x: auto;
+}
+
+.gm__tab {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--muted);
+}
+
+.gm__tab[aria-selected='true'] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+.gm__col[data-on='false'] {
+  display: none;
+}
+
+@media (max-width: 1099px) {
+  /* the frame image is 34px a side; 390 px cannot afford that */
+  .gm .panel.framed {
+    border-width: 18px;
+    border-image-width: 18px;
+    padding: 0 var(--space-1);
+  }
+}
+
 @media (min-width: 1100px) {
+  .gm__tabs {
+    display: none;
+  }
+
+  .gm__col[data-on='false'] {
+    display: grid;
+  }
+
   .gm__cols {
     grid-template-columns: minmax(280px, 340px) minmax(0, 1fr) minmax(280px, 340px);
+    grid-template-areas:
+      'story turn people'
+      'story turn world';
     align-items: start;
   }
+
+  .gm__col--story {
+    grid-area: story;
+  }
+
+  .gm__col--turn {
+    grid-area: turn;
+  }
+
+  .gm__col--people {
+    grid-area: people;
+  }
+
+  .gm__col--world {
+    grid-area: world;
+  }
+}
+
+/* ISK-158: the 'แผนที่' tab */
+.gm__cols[hidden],
+.gm__tabs[hidden] {
+  display: none;
+}
+
+/* Own class: develop's .gm__tabs (the phone column tabs) hides on a desktop, this one never does. */
+.gm__views {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: var(--line-w) solid var(--line);
+}
+
+.gm .gm__view {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.gm .gm__view[aria-selected='true'] {
+  color: var(--highlight);
+  border-bottom-color: var(--highlight);
+  font-weight: 600;
+}
+
+.gm-map {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.gm-map__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+
+.gm-map__pick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gm-map__pick select {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  background: var(--panel);
+  color: var(--text);
+  border: var(--line-w) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  font: inherit;
+}
+
+.gm-map__as {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border: var(--line-w) solid var(--highlight);
+  border-radius: var(--radius-md);
+  color: var(--highlight);
 }
 
 @media (max-width: 767px) {
@@ -343,5 +552,10 @@
 
   .gm-result {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gm input:not([type='checkbox']):not([type='radio']),
+  .gm select {
+    min-height: 44px;
   }
 }

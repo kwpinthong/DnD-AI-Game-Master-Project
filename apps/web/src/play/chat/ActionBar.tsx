@@ -36,10 +36,10 @@ const QUICK_ICON: Record<QuickWord, string> = { พูดคุย: persuadeIcon
 /** ISK-012: "x/200" under a player's text box, and why a long paste got shorter. */
 export function TextCount({ text, cut }: { text: string; cut: boolean }) {
   return (
-    <p className="chat-bar__count">
+    <p className="chat-bar__count" role="status">
       <span>{t.textLimit.count(playerTextLength(text), PLAYER_TEXT_MAX)}</span>
       {/* the box is emptied after a send while `cut` is still set: no notice on an empty box */}
-      {cut && text !== '' && <span role="status"> {t.textLimit.cut(PLAYER_TEXT_MAX)}</span>}
+      {cut && text !== '' && <span> {t.textLimit.cut(PLAYER_TEXT_MAX)}</span>}
     </p>
   );
 }

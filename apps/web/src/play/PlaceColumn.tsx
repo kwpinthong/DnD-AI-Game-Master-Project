@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import publicIcon from '../assets/icons/visibility-public.svg';
 import { omenBlocked, turnGroups } from '../screen-models.ts';
 import { Button, MaskIcon, Skeleton, playText } from '../ui/index.ts';
+import { mapText } from './map/map-text.ts';
 import { fetchTravel, type PlayData } from './play-api.ts';
 
 const t = playText;
@@ -31,7 +32,7 @@ function hereChips(data: PlayData, allies: RoomState['you']['allies']): HereChip
 }
 
 /** The place's name, zone, who sees it and [เดินทาง] (the "สถานที่" tab). */
-export function PlaceTitle({ room, onTravel }: { room: RoomState; onTravel: (() => void) | null }) {
+export function PlaceTitle({ room, onTravel, onMap }: { room: RoomState; onTravel: (() => void) | null; /** ISK-156: open the map. */ onMap?: (() => void) | null }) {
   const { you } = room;
   const astral = Boolean(you.astral);
   return (
@@ -46,6 +47,7 @@ export function PlaceTitle({ room, onTravel }: { room: RoomState; onTravel: (() 
             {t.place.seenBy}
           </span>
         )}
+        {onMap && <Button onClick={onMap}>{mapText.open}</Button>}
         {onTravel && (
           <Button className="play-place__travel" onClick={onTravel} disabled={you.lock !== null}>
             {t.place.travel}

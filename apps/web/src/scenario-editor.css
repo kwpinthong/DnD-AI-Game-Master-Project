@@ -1,0 +1,71 @@
+/* ISK-146: scenario editor as mockup G2. Tabs, a scrolling panel, and a save bar that stays at the bottom. */
+.scen .scen__tabs {
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: var(--space-3);
+}
+
+.scen .chat-tabs__tab {
+  min-height: 48px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.scen .chat-tabs__tab[aria-selected='true'] {
+  color: var(--highlight);
+  border-bottom-color: var(--highlight);
+}
+
+.scen select {
+  width: 100%;
+  min-height: 44px;
+}
+
+.scen .chat-tabs__tab {
+  font-size: var(--text-sm);
+}
+
+.scen__panel {
+  max-height: 65vh;
+  overflow-y: auto;
+  padding-right: var(--space-2);
+}
+
+.scen__panel fieldset {
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  border: var(--line-w) solid var(--line);
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.scen__bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-3) 0 0;
+  border-top: var(--line-w) solid var(--line);
+  background: var(--panel);
+}
+
+@media (min-width: 900px) {
+  .scen__panel fieldset {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-4);
+  }
+
+  .scen__panel fieldset > legend,
+  .scen__panel fieldset > fieldset,
+  .scen__panel fieldset > button,
+  .scen__panel fieldset > p {
+    grid-column: 1 / -1;
+  }
+}
