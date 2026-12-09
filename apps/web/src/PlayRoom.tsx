@@ -294,6 +294,7 @@ export function PlayRoom({
               <MapPanel
                 apiBaseUrl={apiBaseUrl}
                 token={token}
+                refreshKey={`${room.phase}|${you.place?.id ?? ''}`}
                 problem={moveProblem}
                 onMove={sendMove}
                 onTalk={() => {

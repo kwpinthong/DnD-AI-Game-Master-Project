@@ -6,7 +6,7 @@ import { CityMap } from './CityMap.tsx';
 import { mapText as t } from './map-text.ts';
 
 /** ISK-156: the map as a full-screen layer over the play room: loads the view, shows loading / error / the map. */
-export function MapPanel({ apiBaseUrl, token, problem, onMove, onTalk, onClose }: { apiBaseUrl: string; token: string; problem?: string | undefined; onMove: (to: string) => void; onTalk: () => void; onClose: () => void }) {
+export function MapPanel({ apiBaseUrl, token, refreshKey, problem, onMove, onTalk, onClose }: { apiBaseUrl: string; token: string; /** ISK-159: changes when the room's phase or your place changes: load again (the old map stays until the new one lands) */ refreshKey: string; problem?: string | undefined; onMove: (to: string) => void; onTalk: () => void; onClose: () => void }) {
   // undefined = loading, null = could not load
   const [view, setView] = useState<MapView | null>();
   const [attempt, setAttempt] = useState(0);
@@ -16,7 +16,7 @@ export function MapPanel({ apiBaseUrl, token, problem, onMove, onTalk, onClose }
     return () => {
       live = false;
     };
-  }, [apiBaseUrl, token, attempt]);
+  }, [apiBaseUrl, token, attempt, refreshKey]);
   const retry = useCallback(() => {
     setView(undefined);
     setAttempt((n) => n + 1);
