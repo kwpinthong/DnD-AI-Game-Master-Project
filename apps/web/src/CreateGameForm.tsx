@@ -1,13 +1,13 @@
-import { createGameFieldErrors, defaultScenario, MEMORY_MAX_SOURCES, type CreateGameField, type GameView, type Member, type MemorySourceGame, type Scenario } from '@isekai/protocol';
+import { createGameFieldErrors, MEMORY_MAX_SOURCES, type CreateGameField, type GameView, type Member, type MemorySourceGame, type Scenario } from '@isekai/protocol';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useFieldErrors } from './form-state.ts';
-import { memorySourcesCall, postCreateGame, type CreateGameInput } from './game-api.ts';
+import { defaultScenarioCall, memorySourcesCall, postCreateGame, type CreateGameInput } from './game-api.ts';
 import { NpcDialoguePicker } from './NpcDialoguePicker.tsx';
 import { ScenarioEditor } from './ScenarioEditor.tsx';
 import { TonePicker } from './TonePicker.tsx';
 import { createGameText, toneText } from './ui/strings.ts';
 import { PinInput } from './PinInput.tsx';
-import { Button, Divider, Field, Panel } from './ui/index.ts';
+import { Button, Divider, ErrorState, Field, Panel, Skeleton } from './ui/index.ts';
 import './pregame.css';
 
 type TextField = 'createCode' | 'gameName' | 'name' | 'pin';
@@ -76,6 +76,9 @@ export function CreateGameForm({
   const [scenario, setScenario] = useState<Scenario | undefined>(start?.scenario);
   const [scenarioOpen, setScenarioOpen] = useState(false);
   const [scenarioFields, setScenarioFields] = useState<Record<string, string>>({});
+  // ISK-161: the default scenario comes from the server when the step needs it (the bundle has none).
+  const [standard, setStandard] = useState<Awaited<ReturnType<typeof defaultScenarioCall>> | { kind: 'loading' }>();
+  const standardScenario = standard?.kind === 'ok' ? standard.scenario : undefined;
   const [formError, setFormError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -135,14 +138,30 @@ export function CreateGameForm({
 
   function editScenario(next: Scenario) {
     // An added / removed row moves the paths the server's messages point at.
-    if (listSizes(next) !== listSizes(scenario ?? defaultScenario())) setScenarioFields({});
+    if (listSizes(next) !== listSizes(scenario ?? standardScenario)) setScenarioFields({});
     setScenario(next);
+  }
+
+  function loadStandard() {
+    setStandard({ kind: 'loading' });
+    void defaultScenarioCall(apiBaseUrl, values.createCode).then(setStandard);
+  }
+
+  /** Loads the default once it is shown: not loaded yet, or the last try failed. */
+  function needStandard() {
+    if (standard === undefined || standard.kind === 'error') loadStandard();
+  }
+
+  function openScenario() {
+    setScenarioOpen(true);
+    if (!scenario) needStandard();
   }
 
   function useDefault() {
     if (!window.confirm(createGameText.defaultConfirm)) return;
     setScenario(undefined);
     setScenarioFields({});
+    needStandard();
   }
 
   function cancel() {
@@ -150,11 +169,22 @@ export function CreateGameForm({
     onBack();
   }
 
-  if (scenarioOpen) {
+  const shownScenario = scenario ?? standardScenario;
+  if (scenarioOpen && !shownScenario) {
+    return (
+      <div className="pregame">
+        <Panel title={`Scenario: ${createGameText.scenarioStandard}`} className="pregame__panel">
+          {standard?.kind === 'error' ? <ErrorState message={standard.message} onRetry={loadStandard} /> : <Skeleton lines={4} label={createGameText.scenarioLoading} />}
+          <Button onClick={() => setScenarioOpen(false)}>{createGameText.scenarioDone}</Button>
+        </Panel>
+      </div>
+    );
+  }
+  if (scenarioOpen && shownScenario) {
     return (
       <>
         <ScenarioEditor
-          value={scenario ?? defaultScenario()}
+          value={shownScenario}
           onChange={editScenario}
           fields={scenarioFields}
           error={Object.keys(scenarioFields).length > 0 ? createGameText.scenarioRefused : undefined}
@@ -238,7 +268,7 @@ export function CreateGameForm({
           {scenarioStep && (
             <div className="lobby__row">
               <span>Scenario: {scenario ? createGameText.scenarioEdited : createGameText.scenarioStandard}</span>
-              <Button onClick={() => setScenarioOpen(true)}>{createGameText.scenarioOpen}</Button>
+              <Button onClick={openScenario}>{createGameText.scenarioOpen}</Button>
               <small>{createGameText.scenarioNote}</small>
             </div>
           )}

@@ -28,7 +28,7 @@ import {
   type Member,
   type NpcDialogueLevel,
   type GameTone,
-  type Scenario,
+  Scenario,
   CreateGameRequest,
 } from '@isekai/protocol';
 import { fetchGameLog } from './history-api.ts';
@@ -266,6 +266,21 @@ export async function memorySourcesCall(baseUrl: string, playerCode: string): Pr
   if (answer.res.ok) {
     const parsed = MemorySourcesResponse.safeParse(answer.json);
     return parsed.success ? { kind: 'ok', games: parsed.data.games } : { kind: 'error', message: UNREACHABLE };
+  }
+  const error = ApiError.safeParse(answer.json);
+  return { kind: 'error', message: error.success ? error.data.message : UNREACHABLE };
+}
+
+/**
+ * ISK-161: the default scenario for the create form's scenario step, from the server (the bundle has none, so the
+ * secret place is not in it). The create code goes URI-encoded in `x-create-code` (a GET has no body; codes may be Thai).
+ */
+export async function defaultScenarioCall(baseUrl: string, createCode: string): Promise<{ kind: 'ok'; scenario: Scenario } | { kind: 'error'; message: string }> {
+  const answer = await send(apiUrl(baseUrl, '/api/scenario/default'), { method: 'GET', headers: { 'x-create-code': encodeURIComponent(createCode) } });
+  if (!answer) return { kind: 'error', message: UNREACHABLE };
+  if (answer.res.ok) {
+    const parsed = Scenario.safeParse(answer.json);
+    return parsed.success ? { kind: 'ok', scenario: parsed.data } : { kind: 'error', message: UNREACHABLE };
   }
   const error = ApiError.safeParse(answer.json);
   return { kind: 'error', message: error.success ? error.data.message : UNREACHABLE };

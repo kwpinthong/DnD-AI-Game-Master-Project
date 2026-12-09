@@ -12,8 +12,8 @@ describe('tab logic', () => {
   });
 
   it('a dot only for a tab that is not open and has more than it had', () => {
-    const counts = { place: 2, private: 3, self: 0, action: 0 };
-    const seen = { place: 2, private: 1, self: 0, action: 0 };
+    const counts = { place: 2, private: 3, self: 0, action: 0, map: 0 };
+    const seen = { place: 2, private: 1, self: 0, action: 0, map: 0 };
     expect([...dotTabs(counts, seen, 'place')]).toEqual(['private']);
     expect([...dotTabs(counts, seen, 'private')]).toEqual([]);
   });

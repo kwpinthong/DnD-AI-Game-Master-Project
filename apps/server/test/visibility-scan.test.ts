@@ -30,6 +30,7 @@ function playerRequests(t: Table, me: Seat, merchantRef?: string): Record<string
     'GET /api/game/timeline': { method: 'GET', path: '/api/game/timeline' },
     'GET /api/game/surroundings': { method: 'GET', path: '/api/game/surroundings' },
     'GET /api/game/travel': { method: 'GET', path: '/api/game/travel' },
+    'GET /api/game/map': { method: 'GET', path: '/api/game/map' },
     // GEN-037: the read-only summary + log (timeline + every entry this player got).
     'GET /api/game/log': { method: 'GET', path: '/api/game/log' },
     // GEN-065: the player's own start scenario and crossing narration.
@@ -108,6 +109,8 @@ function playerRequests(t: Table, me: Seat, merchantRef?: string): Record<string
     'POST /api/style/delete': { method: 'POST', path: '/api/style/delete', body: { playerCode: 'pc-scan' } },
     // GEN-083: the create form's source games by player code (unknown here: 403).
     'POST /api/memory/sources': { method: 'POST', path: '/api/memory/sources', body: { playerCode: 'pc-scan' } },
+    // ISK-161: the create form's default scenario needs the create code; a player's session alone is 400.
+    'GET /api/scenario/default': { method: 'GET', path: '/api/scenario/default' },
     // ISK-010: a player's report (their own row back), and the owner's list / status change (a player's session is 403).
     'POST /api/feedback': { method: 'POST', path: '/api/feedback', body: { type: 'bug', text: 'ปุ่มค้าง', page: 'play' } },
     'GET /api/admin/feedback': { method: 'GET', path: '/api/admin/feedback' },

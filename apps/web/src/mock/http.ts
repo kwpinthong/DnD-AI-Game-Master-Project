@@ -13,6 +13,8 @@ export interface MockRequest {
   body?: unknown;
   /** The bearer token sent, for the scenario's `byToken` answers (ISK-022). */
   token?: string;
+  /** The URL's query string with its `?` (ISK-155: the map's `as`). */
+  query?: string;
 }
 
 const ROUTES = CONTRACT.filter((c): c is HttpItem => c.kind === 'http').map((item) => ({
@@ -48,7 +50,23 @@ const DEFAULTS: Readonly<Record<string, MockReply>> = {
   'GET /api/appearance-options': ok(CONTRACT_FIXTURES.AppearanceOptionsResponse[1]),
 };
 
-const FEEDBACK_STATUS = 'PATCH /api/admin/feedback/:id';
+const MAP = 'GET /api/game/map';
+
+/**
+ * ISK-155: the map by who is asking (fixtures: 0 player day, 2 gm, 3 gm viewing-as). A GM with `?as=<id>` sees
+ * that member's view; a player sending `?as` is refused 403 like the real server. A scenario's own non-200
+ * answer (error, loading) or player body (night, new) wins over the fixture.
+ */
+export function mapReply(scenario: MockScenario, url: string): MockReply {
+  const own = scenario.http[MAP];
+  if (own && (!('status' in own) || own.status !== 200)) return own;
+  const as = new URL(url, 'http://mock.invalid').searchParams.get('as');
+  const [day, , gm, viewingAs] = CONTRACT_FIXTURES.MapView;
+  if (scenario.session !== 'gm') return as === null ? (own ?? ok(day)) : { status: 403, body: { code: 'forbidden', message: 'ดูแมพของผู้เล่นคนอื่นไม่ได้' } };
+  return ok(as === null ? gm : { ...viewingAs!, viewingAs: { ...viewingAs!.viewingAs!, memberId: as } });
+}
+
+const FEEDBACK_STATUS ='PATCH /api/admin/feedback/:id';
 
 /** ISK-011: a status change answers with that report holding the sent status (the default fixture is another report). */
 function feedbackStatusReply(request: MockRequest): MockReply {
@@ -116,6 +134,7 @@ export function mockHttp(scenario: MockScenario, request: MockRequest, elapsedMs
     const parsed = CONTRACT_SCHEMAS[route.request].safeParse(request.body);
     if (!parsed.success) return invalidInput(parsed.error.issues);
   }
+  if (routeKey(route) === MAP) return mapReply(scenario, `${request.path}${request.query ?? ''}`);
   if (reply) return reply;
   if (routeKey(route) === RULING_VOTE) return rulingVoteReply(scenario, request);
   if (routeKey(route) === CLOSE_GAME) return closeGameReply(scenario, request);

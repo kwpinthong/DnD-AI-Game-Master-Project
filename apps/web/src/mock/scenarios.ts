@@ -1270,6 +1270,21 @@ export const SCENARIOS: readonly MockScenario[] = [
   { id: 'feedback-empty', title: 'ยังไม่มีรายงาน', note: 'ไม่มีผู้เล่นส่งรายงาน', session: 'guest', screens: ['admin-feedback'], http: { 'GET /api/admin/feedback': ok(F.AdminFeedbackResponse[1]) }, room: room(BASE_ROOM) },
   { id: 'feedback-loading', title: 'รายงานกำลังโหลด', note: 'คำตอบไม่มาเลย', session: 'guest', screens: ['admin-feedback'], http: { 'GET /api/admin/feedback': { pending: true } }, room: room(BASE_ROOM) },
   { id: 'feedback-list-error', title: 'รายงานโหลดไม่ได้', note: 'ติดต่อ server ไม่ได้', session: 'guest', screens: ['admin-feedback'], http: { 'GET /api/admin/feedback': { fail: 'network' } }, room: room(BASE_ROOM) },
+  // ISK-155: the map (GET /api/game/map, answered by mapReply in http.ts) in every state.
+  { id: 'map-player-day', title: 'แมพ ผู้เล่น กลางวัน', note: 'หมุดชัด + จาง + หมอก; ส่ง ?as = 403', session: 'player', screens: ['play-map'], http: {}, room: room(BASE_ROOM) },
+  { id: 'map-player-night', title: 'แมพ ผู้เล่น กลางคืน', note: 'ยังไม่รู้ว่าอยู่ที่ไหน: หมอกทั้งแมพ', session: 'player', screens: ['play-map'], http: { 'GET /api/game/map': ok(F.MapView[1]) }, room: room(BASE_ROOM) },
+  {
+    id: 'map-player-new',
+    title: 'แมพ ผู้เล่นใหม่',
+    note: 'รู้จักที่เดียว: ที่ชัด 1 แถว นอกนั้นหมอก',
+    session: 'player',
+    screens: ['play-map'],
+    http: { 'GET /api/game/map': ok({ ...F.MapView[0]!, places: F.MapView[0]!.places.filter((p) => p.id === 'fountain' || p.tier === 'fog') }) },
+    room: room(BASE_ROOM),
+  },
+  { id: 'map-gm', title: 'แมพ GM', note: 'เห็นทุกที่ + คนที่ถูกวาง; ?as=<memberId> = ดูแบบผู้เล่น', session: 'gm', screens: ['gm-map'], http: {}, room: room(BASE_ROOM) },
+  { id: 'map-loading', title: 'แมพ กำลังโหลด', note: 'คำตอบไม่มา', session: 'player', screens: ['play-map'], http: { 'GET /api/game/map': { pending: true } }, room: room(BASE_ROOM) },
+  { id: 'map-error', title: 'แมพ โหลดไม่ได้', note: 'server 500', session: 'player', screens: ['play-map'], http: { 'GET /api/game/map': { status: 500, body: { code: 'ai_unavailable', message: 'โหลดแมพไม่สำเร็จ' } } }, room: room(BASE_ROOM) },
 ];
 
 /** Unknown ids fall back to `normal`, so a typo in ?scenario= still opens a page. */

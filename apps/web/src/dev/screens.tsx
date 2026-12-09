@@ -168,6 +168,19 @@ export const SCREEN_VIEWS: Record<ScreenId, ScreenView> = {
   'play-action': PLAY,
   'play-lock': PLAY,
   'play-astral': PLAY,
+  // ISK-154: the contract only; the map screens come in #4-#6.
+  // ISK-156: the player's map opens over the play room.
+  'play-map': { page: 'PlayRoom (แผนที่)', socket: true, render: ({ baseUrl, token }) => <PlayRoom apiBaseUrl={baseUrl} token={token} onBack={noop} onGameList={noop} onNeedCharacter={noop} onSessionLost={noop} startWithMap /> },
+  // ISK-158: the GM console; press the 'แผนที่' tab
+  'gm-map': {
+    page: 'GmConsole (แท็บแผนที่)',
+    socket: false,
+    render: ({ baseUrl, token }) => (
+      <div className="preview">
+        <GmConsoleFrame apiBaseUrl={baseUrl} token={token} />
+      </div>
+    ),
+  },
   'gm-console': {
     page: 'GmConsole',
     socket: false,

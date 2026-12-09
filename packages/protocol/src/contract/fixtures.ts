@@ -542,6 +542,52 @@ export const CONTRACT_FIXTURES: Fixtures = {
     },
     { from: null, zones: [] },
   ],
+  MapView: [
+    {
+      phase: 'EOSORIA',
+      timeOfDay: 'day',
+      you: { placeId: 'fountain' },
+      places: [
+        { id: 'fountain', tier: 'clear', name: 'น้ำพุกลางเมือง', zone: 'โซนใจกลางเมือง', travel: null },
+        { id: 'inn', tier: 'clear', name: 'โรงเตี๊ยมและกิลด์นักเดินทาง', zone: 'โซนใจกลางเมือง', travel: { id: 'โรงเตี๊ยมและกิลด์นักเดินทาง', name: 'โรงเตี๊ยมและกิลด์นักเดินทาง', tags: ['safe'], note: null, action: 'go' } },
+        { id: 'temple', tier: 'faint', name: 'โบสถ์', zone: 'โซนใจกลางเมือง', travel: { id: 'โบสถ์', name: 'โบสถ์', tags: [], note: null, action: 'go' } },
+        { id: 'forest', tier: 'fog', name: null, zone: null, travel: null },
+      ],
+      people: [{ ref: 'p-red', name: null, avatarId: 'avatar-05', placeId: 'fountain' }],
+      viewer: 'player',
+      viewingAs: null,
+    },
+    {
+      phase: 'NOCTHERION',
+      timeOfDay: 'night',
+      you: null,
+      places: [{ id: 'fountain', tier: 'fog', name: null, zone: null, travel: null }],
+      people: [],
+      viewer: 'player',
+      viewingAs: null,
+    },
+    {
+      phase: 'SOLARION',
+      timeOfDay: 'day',
+      you: null,
+      places: [
+        { id: 'fountain', tier: 'clear', name: 'น้ำพุกลางเมือง', zone: 'โซนใจกลางเมือง', travel: null },
+        { id: 'astral-rift', tier: 'clear', name: 'มิติพิศวง (The Astral Rift)', zone: 'รูทลับ 1%', travel: null },
+      ],
+      people: [{ ref: 'p-red', name: 'ดาริน', avatarId: 'avatar-05', placeId: 'fountain' }],
+      viewer: 'gm',
+      viewingAs: null,
+    },
+    {
+      phase: 'HESPERION',
+      timeOfDay: 'night',
+      you: { placeId: 'fountain' },
+      places: [{ id: 'fountain', tier: 'clear', name: 'น้ำพุกลางเมือง', zone: 'โซนใจกลางเมือง', travel: null }],
+      people: [],
+      viewer: 'gm',
+      viewingAs: { memberId: ME, name: 'ลิน' },
+    },
+  ],
   CompanionsResponse: [
     {
       companions: [

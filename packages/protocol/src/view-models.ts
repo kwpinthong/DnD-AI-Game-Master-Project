@@ -155,6 +155,39 @@ export const TravelResponse = z.strictObject({
 });
 export type TravelResponse = z.infer<typeof TravelResponse>;
 
+// --- ISK-154: the map (fog of war) ---
+
+/**
+ * How clearly a viewer sees a place: `clear` known (name + zone + travel), `faint` not visited but linked to
+ * where you are (name + zone + travel, no card), `fog` the rest (no name). A secret place nobody found is
+ * hidden: it is not in `places` at all.
+ */
+export const MapPlaceTier = z.enum(['clear', 'faint', 'fog']);
+export type MapPlaceTier = z.infer<typeof MapPlaceTier>;
+
+export const MapView = z.strictObject({
+  phase: Phase,
+  timeOfDay: z.enum(['day', 'night']),
+  /** Where the viewer is; null = not placed yet or an Astral Spirit. */
+  you: z.strictObject({ placeId: z.string() }).nullable(),
+  places: z.array(
+    z.strictObject({
+      /** The scenario's place id (the key of the pin). */
+      id: z.string(),
+      tier: MapPlaceTier,
+      name: z.string().nullable(),
+      zone: z.string().nullable(),
+      travel: TravelDestination.nullable(),
+    }),
+  ),
+  /** Others at the same place as `you`, named by the same rule as the place screen. */
+  people: z.array(z.strictObject({ ref: z.string(), name: z.string().nullable(), avatarId: z.string().nullable(), placeId: z.string() })),
+  viewer: z.enum(['player', 'gm']),
+  /** The GM looking as a player; null otherwise. */
+  viewingAs: z.strictObject({ memberId: z.string(), name: z.string() }).nullable(),
+});
+export type MapView = z.infer<typeof MapView>;
+
 // --- GEN-069: action chips of a place ---
 
 export const PlaceActionId = z.enum(['inn_rest', 'clinic_rest', 'train']);

@@ -64,7 +64,7 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
     const byKey = new Map(READY_HTTP.map((i) => [key(i), i]));
 
     /** Calls a route as the contract names it (`path` fills its `:params`) and checks the answer. */
-    async function hit(call: Call, route: string, options: { path?: string; body?: unknown; token?: string; file?: { bytes: Buffer; type: string } } = {}) {
+    async function hit(call: Call, route: string, options: { path?: string; body?: unknown; token?: string; headers?: Record<string, string>; file?: { bytes: Buffer; type: string } } = {}) {
       const item = byKey.get(route);
       if (!item) throw new Error(`${route} is not a ready contract endpoint`);
       // ISK-120: a raw file (not JSON) goes through inject; a binary answer is bytes, its error is still JSON.
@@ -84,6 +84,7 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
         : await call(item.method, options.path ?? item.path, {
             ...(options.token ? { token: options.token } : {}),
             ...(options.body !== undefined ? { body: options.body } : {}),
+            ...(options.headers ? { headers: options.headers } : {}),
           });
       if (res.status >= 200 && res.status < 300) {
         if (item.binary === 'response') {
@@ -107,6 +108,9 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
 
     // --- Lobby of a game with a Human GM: every route before the start ---
     await hit(call, 'GET /health');
+    // ISK-161: the create form's default scenario, behind the create code.
+    await hit(call, 'GET /api/scenario/default');
+    await hit(call, 'GET /api/scenario/default', { headers: { 'x-create-code': encodeURIComponent(CREATE_CODE) } });
     // ISK-017: every setting (the scenario too) is given here once; a broken scenario is a 400 naming its field.
     await hit(call, 'POST /api/games', {
       body: { createCode: CREATE_CODE, gameName: 'เกมเสีย', mode: 'online', humanGm: true, name: 'จีเอ็ม', pin: '1234', scenario: { hello: 1 } },
@@ -162,6 +166,8 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
     await hit(call, 'GET /api/game/surroundings', { token: tgm });
     await hit(call, 'GET /api/game/travel', { token: t.a.token });
     await hit(call, 'GET /api/game/travel', { token: tgm });
+    await hit(call, 'GET /api/game/map', { token: t.a.token });
+    await hit(call, 'GET /api/game/map', { token: tgm });
     const npcRef = seen.view === 'player' ? seen.npcs[0]?.ref : undefined;
     expect(npcRef, 'an NPC at the merchant place').toBeTypeOf('string');
     // GEN-121: only a known NPC can be saved.

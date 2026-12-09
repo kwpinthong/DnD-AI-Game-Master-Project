@@ -26,6 +26,8 @@ import { statusArt } from './ui/gen-art.ts';
 import { Banner } from './ui/kit.tsx';
 import { ErrorState, Panel as FramedPanel, Skeleton, VisibilityBadge } from './ui/parts.tsx';
 import { gmText, playText } from './ui/strings.ts';
+import { GmMap } from './play/map/GmMap.tsx';
+import { mapText } from './play/map/map-text.ts';
 import './gm-console.css';
 import './pregame.css';
 
@@ -380,6 +382,7 @@ export function GmConsole({ apiBaseUrl, token, refreshKey, gmStatus, entries = [
   const [log, setLog] = useState<GmOverrideView[]>([]);
   const [votes, setVotes] = useState<GmVotesResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState<'console' | 'map'>('console');
 
   const load = useCallback(async () => {
     const [v, l, votes] = await Promise.all([api.view(), api.log(), api.votes()]);
@@ -444,7 +447,17 @@ export function GmConsole({ apiBaseUrl, token, refreshKey, gmStatus, entries = [
       )}
       {error && <p role="alert">{error}</p>}
 
-      <div role="tablist" aria-label="ส่วนของ GM console" className="gm__tabs">
+      {/* ISK-158 */}
+      <div role="tablist" aria-label="หน้าของ GM console" className="gm__views">
+        {(['console', 'map'] as const).map((id) => (
+          <button key={id} type="button" role="tab" aria-selected={page === id} className="gm__view" onClick={() => setPage(id)}>
+            {id === 'map' ? mapText.title : 'คอนโซล'}
+          </button>
+        ))}
+      </div>
+      {page === 'map' && <GmMap apiBaseUrl={apiBaseUrl} token={token} refreshKey={refreshKey} memberOf={(ref) => view.characters.find((c) => c.ref === ref)?.memberId ?? ref} />}
+
+      <div role="tablist" aria-label="ส่วนของ GM console" className="gm__tabs" hidden={page === 'map'}>
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" id={`gm-tab-${t.id}`} aria-selected={tab === t.id} className="gm__tab" onClick={() => setTab(t.id)}>
             {t.label}
@@ -452,7 +465,7 @@ export function GmConsole({ apiBaseUrl, token, refreshKey, gmStatus, entries = [
         ))}
       </div>
 
-      <div className="gm__cols">
+      <div className="gm__cols" hidden={page === 'map'}>
         {/* The story the players read (the public kinds only: a whisper or a hit card is never the GM's to see here). */}
         <div className="gm__col gm__col--story" data-on={tab === 'story'} role="group" aria-label="เรื่อง">
           <Panel label="เรื่องที่กำลังเล่น">

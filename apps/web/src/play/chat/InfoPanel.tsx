@@ -26,6 +26,8 @@ export interface InfoData {
   entries: readonly RoomEntry[];
   secret: string;
   onTravel: (() => void) | null;
+  /** ISK-156: open the map; null / left out = no button. */
+  onMap?: (() => void) | null;
   onSave: ((ref: string) => void) | null;
   onRelease: ((ref: string) => void) | null;
   /** Put a skill into the action box. */
@@ -48,12 +50,12 @@ function Fold({ title, open, children }: { title: string; open?: boolean; childr
 }
 
 /** สถานที่: the place (art, name, zone, [เดินทาง]) and who is here. */
-export function PlacePanel({ room, data, onTravel, onSave, onChat }: Pick<InfoData, 'room' | 'data' | 'onTravel' | 'onSave' | 'onChat'>) {
+export function PlacePanel({ room, data, onTravel, onMap, onSave, onChat }: Pick<InfoData, 'room' | 'data' | 'onTravel' | 'onMap' | 'onSave' | 'onChat'>) {
   const place = room.you.astral ? null : room.you.place;
   return (
     <div className="info-body">
       {place && <PlaceArt place={place} phase={room.phase} weather={room.weather} />}
-      <PlaceTitle room={room} onTravel={onTravel} />
+      <PlaceTitle room={room} onTravel={onTravel} onMap={onMap ?? null} />
       <HereList room={room} data={data} onSave={onSave} onChat={onChat ?? null} />
     </div>
   );
