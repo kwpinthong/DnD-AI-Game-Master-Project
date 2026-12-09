@@ -162,6 +162,8 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
     await hit(call, 'GET /api/game/surroundings', { token: tgm });
     await hit(call, 'GET /api/game/travel', { token: t.a.token });
     await hit(call, 'GET /api/game/travel', { token: tgm });
+    await hit(call, 'GET /api/game/map', { token: t.a.token });
+    await hit(call, 'GET /api/game/map', { token: tgm });
     const npcRef = seen.view === 'player' ? seen.npcs[0]?.ref : undefined;
     expect(npcRef, 'an NPC at the merchant place').toBeTypeOf('string');
     // GEN-121: only a known NPC can be saved.

@@ -500,6 +500,7 @@ export const playText = {
     private: 'ส่วนตัว',
     self: 'ตัวเรา',
     action: 'action',
+    map: 'แผนที่',
     news: 'มีของใหม่',
   },
 

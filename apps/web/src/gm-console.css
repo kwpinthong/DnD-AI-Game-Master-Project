@@ -476,6 +476,75 @@
   }
 }
 
+/* ISK-158: the 'แผนที่' tab */
+.gm__cols[hidden],
+.gm__tabs[hidden] {
+  display: none;
+}
+
+/* Own class: develop's .gm__tabs (the phone column tabs) hides on a desktop, this one never does. */
+.gm__views {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: var(--line-w) solid var(--line);
+}
+
+.gm .gm__view {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.gm .gm__view[aria-selected='true'] {
+  color: var(--highlight);
+  border-bottom-color: var(--highlight);
+  font-weight: 600;
+}
+
+.gm-map {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.gm-map__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+
+.gm-map__pick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gm-map__pick select {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  background: var(--panel);
+  color: var(--text);
+  border: var(--line-w) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  font: inherit;
+}
+
+.gm-map__as {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border: var(--line-w) solid var(--highlight);
+  border-radius: var(--radius-md);
+  color: var(--highlight);
+}
+
 @media (max-width: 767px) {
   .gm__phone-note {
     display: block;
