@@ -12,7 +12,7 @@ const noop = () => {};
  * GM sees that player's map, fog included. The people of the GM view (never of the as-view) fill the select.
  * `memberOf` turns a person's ref into the member id the server wants (falls back to the ref).
  */
-export function GmMap({ apiBaseUrl, token, memberOf }: { apiBaseUrl: string; token: string; memberOf: (ref: string) => string }) {
+export function GmMap({ apiBaseUrl, token, refreshKey, memberOf }: { apiBaseUrl: string; token: string; /** ISK-159: the room's turn changed: load again, keeping the old map on screen meanwhile */ refreshKey: string; memberOf: (ref: string) => string }) {
   const [as, setAs] = useState<{ ref: string; id: string; name: string } | null>(null);
   const [view, setView] = useState<MapView | null>();
   const [gmPeople, setGmPeople] = useState<MapView['people']>([]);
@@ -20,7 +20,6 @@ export function GmMap({ apiBaseUrl, token, memberOf }: { apiBaseUrl: string; tok
   const asId = as?.id;
   useEffect(() => {
     let live = true;
-    setView(undefined);
     void fetchMap(apiBaseUrl, token, asId).then((r) => {
       if (!live) return;
       setView(r.kind === 'ok' ? r.data : null);
@@ -29,10 +28,14 @@ export function GmMap({ apiBaseUrl, token, memberOf }: { apiBaseUrl: string; tok
     return () => {
       live = false;
     };
-  }, [apiBaseUrl, token, asId, attempt]);
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  }, [apiBaseUrl, token, asId, attempt, refreshKey]);
+  const retry = useCallback(() => {
+    setView(undefined);
+    setAttempt((n) => n + 1);
+  }, []);
 
   const pick = (value: string) => {
+    setView(undefined);
     const person = gmPeople.find((m) => m.ref === value);
     setAs(person ? { ref: person.ref, id: memberOf(person.ref), name: person.name ?? t.unknownPerson } : null);
   };

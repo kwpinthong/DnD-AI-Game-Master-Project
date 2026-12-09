@@ -455,7 +455,7 @@ export function GmConsole({ apiBaseUrl, token, refreshKey, gmStatus, entries = [
           </button>
         ))}
       </div>
-      {page === 'map' && <GmMap apiBaseUrl={apiBaseUrl} token={token} memberOf={(ref) => view.characters.find((c) => c.ref === ref)?.memberId ?? ref} />}
+      {page === 'map' && <GmMap apiBaseUrl={apiBaseUrl} token={token} refreshKey={refreshKey} memberOf={(ref) => view.characters.find((c) => c.ref === ref)?.memberId ?? ref} />}
 
       <div role="tablist" aria-label="ส่วนของ GM console" className="gm__tabs" hidden={page === 'map'}>
         {TABS.map((t) => (
