@@ -1,6 +1,7 @@
 import type { StyleEvalMark, StyleEvalResponse, StyleEvalRun, StyleEvalSceneResult } from '@isekai/protocol';
 import { useEffect, useRef, useState } from 'react';
 import { fetchStyleEval, saveStyleEvalMark, type AdminResult } from './admin-api.ts';
+import { EmptyState, ErrorState, Panel, Skeleton } from './ui/parts.tsx';
 import './style-eval.css';
 
 /**
@@ -52,13 +53,13 @@ export function StyleEval({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: stri
 
   const { current, previous, marks, summary } = view ?? {};
   return (
-    <section aria-label="ชุดทดสอบสำนวน" className="gdata style-eval">
+    <Panel title="ชุดทดสอบสำนวน" variant="framed" className="admin-panel gdata style-eval">
       <h3>ชุดทดสอบสำนวน (เทียบรอบก่อนกับรอบนี้)</h3>
-      {error && <p role="alert">{error}</p>}
+      {error && <ErrorState message={error} />}
       {view === undefined ? (
-        <p>กำลังโหลด…</p>
+        error ? null : <Skeleton lines={3} label="กำลังโหลด…" />
       ) : !current ? (
-        <p>ยังไม่มีผลรอบไหน รัน pnpm eval:style ที่ server ก่อน</p>
+        <EmptyState title="ยังไม่มีผลรอบไหน">รัน pnpm eval:style ที่ server ก่อน</EmptyState>
       ) : (
         <>
           <p>รอบนี้: {runLine(current)}</p>
@@ -100,6 +101,6 @@ export function StyleEval({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: stri
           </ul>
         </>
       )}
-    </section>
+    </Panel>
   );
 }

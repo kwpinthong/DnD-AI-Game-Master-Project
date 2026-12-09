@@ -103,6 +103,7 @@ export const endText = {
 
 // Learning library (GEN-091, Screens and Flows v2 §7; server owner only, Q-168).
 export const libraryText = {
+  panel: 'คลังความรู้ของ AI GM',
   title: 'Learning library',
   ownerOnly: 'เฉพาะเจ้าของ server ดูและลบได้ ความรู้ในนี้คือสิ่งที่ AI GM จำข้ามเกม',
   types: 'ชนิดความรู้',
@@ -138,12 +139,20 @@ export const libraryText = {
   tabs: { entries: 'ความรู้ที่เก็บไว้', npc: 'คลังบทพูดต่อ NPC' },
 } as const;
 
+// ISK-148: the admin shell + login.
+export const adminShellText = {
+  brand: 'Isekai · ผู้ดูแล',
+  nav: 'ผู้ดูแล',
+  logout: 'ออกจากระบบ',
+  login: { title: 'ผู้ดูแลระบบ', intro: 'หน้านี้สำหรับเจ้าของ server เท่านั้น', code: 'admin code', submit: 'เข้า dashboard', lasts: 'อยู่ในระบบได้ 12 ชั่วโมง' },
+} as const;
+
 // ISK-002: the admin page's เกม tab (every game + the early close).
 export const adminGamesText = {
   title: 'รายการเกม',
   loading: 'กำลังโหลดรายการเกม…',
   empty: 'ยังไม่มีเกม',
-  head: { name: 'ชื่อ', status: 'สถานะ', day: 'วันในเกม', players: 'ผู้เล่น', last: 'เล่นล่าสุด', ai: 'ค่า AI' },
+  head: { name: 'ชื่อ', status: 'สถานะ', day: 'วันในเกม', players: 'ผู้เล่น', last: 'เล่นล่าสุด', ai: 'ค่า AI', actions: 'จัดการ' },
   phase: { lobby: 'รอเริ่ม', setup: 'กำลังเตรียมตัว', playing: 'กำลังเล่น', ended: 'จบแล้ว', closed: 'ปิดโดยผู้ดูแล' },
   day: (day: number) => `วันที่ ${day}`,
   close: 'ปิดเกม',
@@ -164,7 +173,7 @@ export const adminMembersText = {
   title: (game: string) => `ผู้เล่นในเกม ${game}`,
   loading: 'กำลังโหลดรายชื่อผู้เล่น…',
   empty: 'เกมนี้ยังไม่มีผู้เล่น',
-  head: { name: 'ชื่อ', role: 'บทบาท', character: 'ตัวละคร', ready: 'พร้อม', status: 'สถานะ' },
+  head: { name: 'ชื่อ', role: 'บทบาท', character: 'ตัวละคร', ready: 'พร้อม', status: 'สถานะ', actions: 'จัดการ' },
   role: { player: 'ผู้เล่น', gm: 'GM' },
   character: { yes: 'มีแล้ว', no: 'ยังไม่มี' },
   ready: { yes: 'พร้อม', no: 'ยังไม่พร้อม' },
@@ -221,6 +230,7 @@ export const gameClosedText = {
 
 // ISK-011: the player's report box (every in-game page) and the owner's ฟีดแบ็ก tab.
 export const feedbackText = {
+  panel: 'ฟีดแบ็กจากผู้เล่น',
   open: 'รายงาน / ข้อเสนอ',
   type: { bug: 'บั๊ก', idea: 'ข้อเสนอ', other: 'อื่นๆ' },
   typeLegend: 'ประเภท',
@@ -252,6 +262,7 @@ export const feedbackText = {
 
 // GEN-151: the NPC example library (on the Learning library page, Q-322).
 export const npcLibraryText = {
+  panel: 'คลังบทพูด NPC',
   title: 'คลังตัวอย่าง NPC',
   intro: 'บทที่ได้ 👍 หรือฉบับแก้ของคุณ AI ใช้ตัวอย่างล่าสุด 3 บทต่อ NPC เป็นแนวน้ำเสียงในบทพูด',
   npcRegion: (name: string, n: number) => `${name} (${n} ตัวอย่าง)`,
@@ -282,6 +293,7 @@ export const npcLibraryText = {
 
 // GEN-168: the server owner's 👎 review + "แก้เป็น".
 export const reviewText = {
+  title: 'ข้อความที่ถูก 👎',
   reason: 'เหตุผล',
   npc: 'NPC',
   any: 'ทั้งหมด',

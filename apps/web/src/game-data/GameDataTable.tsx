@@ -1,7 +1,9 @@
 import { ASSET_EFFECT_TYPES, ASSET_STATS, type IconRef } from '@isekai/protocol';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { asList, problemAt } from '../GameDataForm.tsx';
 import { Button, EmptyState, Field, GameIcon, IconPicker, Panel } from '../ui/index.ts';
+import { iconSource } from '../ui/GameIcon.tsx';
+import { ResponsiveTable } from '../ui/ResponsiveTable.tsx';
 import { ConfirmDialog } from '../ui/ConfirmDialog.tsx';
 import { COUNTED_UNITS, DURATION_UNITS, type Row, type TableField, type TableSet } from './table-sets.ts';
 
@@ -226,7 +228,8 @@ function FieldInput({ field, row, at, id, problems, set, connection, onChange }:
       return (
         <fieldset className="gdata__field">
           <legend>{field.label}</legend>
-          <IconPicker {...connection} value={value as IconRef | undefined} fallback={set.fallback(row)} onChange={onChange} />
+          <IconPicker {...connection} value={value as IconRef | undefined} fallback={set.fallback(row)} art={set.art?.(row) ?? undefined} onChange={onChange} />
+          <p className="gdata-table__source" data-testid="icon-source">{iconSource(value as IconRef | undefined, set.fallback(row), set.art?.(row))}</p>
           {error && <p className="field-error" role="alert">{error}</p>}
         </fieldset>
       );
@@ -242,6 +245,14 @@ export function GameDataTable({ name, set, rows, problems, serverFields, connect
   const [open, setOpen] = useState<number>();
   const [query, setQuery] = useState('');
   const [deleting, setDeleting] = useState<number>();
+  const backTo = useRef<number | undefined>(undefined);
+
+  // "กลับ" on a phone: the list is back, so put focus on the row that was open
+  useEffect(() => {
+    if (open !== undefined || backTo.current === undefined) return;
+    document.getElementById(`${id}-open-${backTo.current}`)?.focus();
+    backTo.current = undefined;
+  }, [open, id]);
 
   // a save the server refused: show the first wrong row's form so the message sits by its field
   useEffect(() => {
@@ -277,44 +288,45 @@ export function GameDataTable({ name, set, rows, problems, serverFields, connect
         {shown.length === 0 ? (
           <p>ไม่พบแถวที่ค้น</p>
         ) : (
-          <table aria-label={`ตาราง ${name}`}>
-            <thead>
-              <tr>
-                {set.columns.map((c) => (
-                  <th key={c.key} scope="col" className={c.key === 'icon' ? 'gdata-table__icon' : undefined}>{c.label}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map(({ row, i }) => (
-                <tr key={i} aria-current={open === i || undefined}>
-                  {set.columns.map((c) =>
-                    c.key === 'icon' ? (
-                      <td key={c.key} className="gdata-table__icon">
-                        <GameIcon icon={(row.icon as IconRef | undefined) ?? set.fallback(row)} label={titleOf(row)} size={28} fallback={set.fallback(row)} />
-                      </td>
-                    ) : c.key === 'name' || c.key === 'title' ? (
-                      <td key={c.key}>
-                        <button type="button" className="gdata-table__open" onClick={() => setOpen(i)}>{titleOf(row)}</button>
-                        <div className="gdata-table__actions">
-                          <Button aria-label={`ทำสำเนา ${titleOf(row)}`} onClick={() => copy(i)}>สำเนา</Button>
-                          <Button variant="danger" aria-label={`ลบ ${titleOf(row)}`} onClick={() => setDeleting(i)}>ลบ</Button>
-                        </div>
-                      </td>
-                    ) : (
-                      <td key={c.key}>{String(row[c.key] ?? '')}</td>
-                    ),
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ResponsiveTable
+            label={`ตาราง ${name}`}
+            empty="ไม่พบแถวที่ค้น"
+            columns={set.columns.map((c) => ({ key: c.key, header: c.label, rowHeader: c.key === 'name' || c.key === 'title' }))}
+            rows={shown.map(({ row, i }) =>
+              Object.fromEntries(
+                set.columns.map((c) => [
+                  c.key,
+                  c.key === 'icon' ? (
+                    <GameIcon icon={(row.icon as IconRef | undefined) ?? set.fallback(row)} label={titleOf(row)} size={28} fallback={set.fallback(row)} art={set.art?.(row) ?? undefined} />
+                  ) : c.key === 'name' || c.key === 'title' ? (
+                    <>
+                      <button type="button" id={`${id}-open-${i}`} className="gdata-table__open" onClick={() => setOpen(i)}>{titleOf(row)}</button>
+                      {typeof row.category === 'string' && row.category && <span className="gdata-table__badge">{row.category}</span>}
+                      <div className="gdata-table__actions">
+                        <Button aria-label={`ทำสำเนา ${titleOf(row)}`} onClick={() => copy(i)}>สำเนา</Button>
+                        <Button variant="danger" aria-label={`ลบ ${titleOf(row)}`} onClick={() => setDeleting(i)}>ลบ</Button>
+                      </div>
+                    </>
+                  ) : (
+                    String(row[c.key] ?? '')
+                  ),
+                ]),
+              ),
+            )}
+          />
         )}
       </div>
       {current && open !== undefined && (
-        <Panel title={`แก้แถว: ${titleOf(current).replace(/^ @ $/, '') || '(แถวใหม่)'}`} className="gdata-table__form">
+        <Panel variant="framed" title={`แก้แถว: ${titleOf(current).replace(/^ @ $/, '') || '(แถวใหม่)'}`} className="gdata-table__form">
           <div className="gdata-table__head">
-            <Button onClick={() => setOpen(undefined)}>ปิดฟอร์ม</Button>
+            <Button
+              onClick={() => {
+                backTo.current = open;
+                setOpen(undefined);
+              }}
+            >
+              กลับ
+            </Button>
           </div>
           {set.fields.map((field) => (
             <FieldInput

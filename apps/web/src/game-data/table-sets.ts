@@ -11,6 +11,7 @@ import {
   fallbackIcon,
   type IconRef,
 } from '@isekai/protocol';
+import { skillArt, statusArt } from '../ui/gen-art.ts';
 
 /**
  * ISK-122: a data set as a table + a form. A set is only a list of fields (what the form shows) and columns (what the
@@ -37,6 +38,8 @@ export interface TableSet {
   blank: Row;
   /** The icon shown when a row has none. */
   fallback: (row: Row) => IconRef;
+  /** ISK-150: the gen-v1 picture of a row (by name), if the set has any. */
+  art?: (row: Row) => string | null;
   /** What names a row (search, buttons); default its `name`. */
   title?: (row: Row) => string;
   /** The row a copy starts from; default: the same row with " (สำเนา)" after its name. */
@@ -61,6 +64,7 @@ const common: readonly TableField[] = [
 const extra: TableField = { key: 'extra', label: 'extra (JSON, ข้อความต่อข้อความ)', kind: 'json' };
 /** A set without icons never shows this. */
 const plain = () => fallbackIcon({ status: 'buff' });
+const nameOf = (row: Row) => (typeof row.name === 'string' ? row.name : '');
 const byTrigger =(row: Row) => fallbackIcon({ triggerType: typeof row.triggerType === 'string' ? row.triggerType : null });
 
 export const TABLE_SETS: Readonly<Record<string, TableSet>> = {
@@ -86,6 +90,7 @@ export const TABLE_SETS: Readonly<Record<string, TableSet>> = {
     ],
     blank: { rank: 'F', alignment: 'Neutral', name: '', category: '', description: '', condition: '', quote: '', triggerType: 'Active', dailyLimit: 0, matchVerbTags: [], matchTargetTags: [], effects: [], note: '' },
     fallback: byTrigger,
+    art: (row) => skillArt(nameOf(row)),
   },
   Item: {
     fields: [
@@ -109,6 +114,7 @@ export const TABLE_SETS: Readonly<Record<string, TableSet>> = {
     ],
     blank: { rank: 'F', alignment: 'Neutral', category: '', name: '', nameEn: '', buffType: '', effect: '', synergy: '', description: '', triggerType: 'Passive', dailyLimit: 0, matchVerbTags: [], matchTargetTags: [], effects: [], note: '' },
     fallback: byTrigger,
+    art: (row) => skillArt(nameOf(row)),
   },
   Status: {
     fields: [
@@ -125,6 +131,7 @@ export const TABLE_SETS: Readonly<Record<string, TableSet>> = {
     ],
     blank: { name: '', kind: 'buff', description: '', sources: [] },
     fallback: (row) => fallbackIcon({ status: row.kind === 'debuff' ? 'debuff' : 'buff' }),
+    art: (row) => statusArt(nameOf(row)),
   },
   NPC: {
     fields: [

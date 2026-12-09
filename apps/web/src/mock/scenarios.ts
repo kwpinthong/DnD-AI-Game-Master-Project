@@ -244,7 +244,10 @@ const MEMORY_SET = {
   set: { name: 'Player_Memory', file: 'player-memory.json', records: 1, updatedAt: '2026-11-22T12:00:00.000Z', canUndo: false },
   value: { maxChars: 10_000, maxTopics: 6, promptTokens: 2_500 },
 };
-const CLOSED_LOG = F.GameLogResponse.find((l) => l.game.closedEarly)!;
+// ISK-150: one set's rows for the game-data gallery (the mock answers every set name with these rows; click the named set).
+const dataSet = (name: string, value: unknown[]) => ok({ set: { name, file: `${name.toLowerCase()}.json`, records: value.length, updatedAt: '2026-11-22T12:00:00.000Z', canUndo: false }, value });
+const ABILITY_BASE = { rank: 'F', alignment: 'Neutral', triggerType: 'Active', dailyLimit: 0, matchVerbTags: [], matchTargetTags: [], effects: [], note: '' };
+const CLOSED_LOG =F.GameLogResponse.find((l) => l.game.closedEarly)!;
 
 // --- ISK-016: joining a game that already started ---
 /** A newcomer of a started game on day 4: their character is saved, the loot kept, not spawned yet. */
@@ -841,6 +844,30 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: { 'GET /api/admin/game-data/:name': ok(F.GameDataSetResponse[1]) },
     room: room(BASE_ROOM),
   },
+  ...[
+    ['game-data-ability', 'ISK-150 ชุด Ability (A4)', 'กดชุด Ability: รูปตั้งต้น gen-v1 / ไอคอนที่เลือก / ไอคอนตามประเภท (แถวสกิลทดสอบ) กดแถวดูป้ายที่มาของรูป; 390 = วิ่งด้วย viewport 390 (การ์ด + ฟอร์มเต็มจอ)', 'Ability', [
+      { ...ABILITY_BASE, name: 'The First Light', category: 'แสง' },
+      { ...ABILITY_BASE, name: 'สกิลทดสอบ', category: 'ทดสอบ' },
+      { ...ABILITY_BASE, name: 'พรเล็ก', category: 'พร', icon: { kind: 'builtin', name: 'fx-blessing' } },
+    ]],
+    ['game-data-status', 'ISK-150 ชุด Status (A5)', 'กดชุด Status: รูปตั้งต้นตามชื่อ + ป้าย buff/debuff; กดแถวดูป้ายที่มาของรูป', 'Status', [
+      { name: 'พิษ', kind: 'debuff', description: 'เสียเลือดทุกเทิร์น', sources: ['ยาพิษ'] },
+      { name: 'พรคุ้มครอง', kind: 'buff', description: 'ลดดาเมจ', sources: [] },
+    ]],
+    ['game-data-npc', 'ISK-150 ชุด NPC (ชุดอื่น)', 'กดชุด NPC: ตาราง + ฟอร์มเดียวกัน (ไม่มีช่องรูป)', 'NPC', [{ name: 'โนอา', grade: 'F', alignments: ['Good'], aliases: [], publicAlias: '' }]],
+  ].map(([id, title, note, setName, rows]) => ({
+    id: id as string,
+    title: title as string,
+    note: note as string,
+    session: 'guest' as const,
+    screens: ['game-data'] as ScreenId[],
+    http: {
+      // ISK-166: the list names the set (the editor picks its table by the set's name), so the click below finds it
+      'GET /api/admin/game-data': ok({ sets: [{ ...F.GameDataListResponse[0]!.sets[0]!, name: setName as string, file: `${(setName as string).toLowerCase()}.json`, records: (rows as unknown[]).length }] }),
+      'GET /api/admin/game-data/:name': dataSet(setName as string, rows as unknown[]),
+    },
+    room: room(BASE_ROOM),
+  })),
   {
     id: 'library-empty',
     title: 'library ว่าง',
@@ -868,6 +895,38 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: { 'GET /api/admin/learning': { fail: 'network' } },
     room: room(BASE_ROOM),
   },
+  {
+    id: 'library-delete-error',
+    title: 'library ลบไม่สำเร็จ',
+    note: 'กดลบแล้วยืนยัน: server ตอบ 404 กล่องยังเปิดพร้อมข้อความ แถวยังอยู่',
+    session: 'guest',
+    screens: ['learning-library'],
+    http: { 'GET /api/admin/learning': ok(F.LearningLibraryResponse[0]), 'DELETE /api/admin/learning/:id': { status: 404, body: { code: 'response_not_found', message: 'ลบไม่สำเร็จ ไม่พบความรู้นี้' } } },
+    room: room(BASE_ROOM),
+  },
+  { id: 'npc-library', title: 'คลังบทพูด NPC', note: 'ตัวอย่างต่อ NPC + บทที่ได้ 👍', session: 'guest', screens: ['learning-library'], http: { 'GET /api/admin/npc-library': ok(F.NpcLibraryResponse[0]) }, room: room(BASE_ROOM) },
+  // ISK-151: ทบทวนสำนวน (StyleReview) on the vote-review screen
+  { id: 'style-review', title: 'ทบทวนสำนวน', note: 'ข้อเสนอเป็นการ์ดพับ กดหัวเพื่อกาง', session: 'guest', screens: ['vote-review'], http: { 'GET /api/admin/style-review': ok(F.StyleReviewResponse[0]) }, room: room(BASE_ROOM) },
+  { id: 'style-review-running', title: 'ทบทวนสำนวน กำลังรัน', note: 'รอ AI ตอบ ปุ่มรันกดไม่ได้', session: 'guest', screens: ['vote-review'], http: { 'GET /api/admin/style-review': ok(F.StyleReviewResponse[1]) }, room: room(BASE_ROOM) },
+  {
+    id: 'style-review-empty',
+    title: 'ทบทวนสำนวน ว่าง',
+    note: 'ยังไม่มีข้อเสนอ ไม่มีรอบ',
+    session: 'guest',
+    screens: ['vote-review'],
+    http: { 'GET /api/admin/style-review': ok({ ...F.StyleReviewResponse[1], running: false }) },
+    room: room(BASE_ROOM),
+  },
+  { id: 'style-review-error', title: 'ทบทวนสำนวน โหลดไม่ได้', note: 'ติดต่อ server ไม่ได้ มีปุ่มลองใหม่', session: 'guest', screens: ['vote-review'], http: { 'GET /api/admin/style-review': { fail: 'network' } }, room: room(BASE_ROOM) },
+  {
+    id: 'style-review-bad-json',
+    title: 'ทบทวนสำนวน JSON ผิด',
+    note: 'กางข้อเสนอแรก แก้ JSON ให้ผิดแล้วกดอนุมัติ: ขึ้น ErrorState',
+    session: 'guest',
+    screens: ['vote-review'],
+    http: { 'GET /api/admin/style-review': ok(F.StyleReviewResponse[0]) },
+    room: room(BASE_ROOM),
+  },
   // ISK-002 C1-C3: the admin เกม tab
   {
     id: 'admin-games',
@@ -876,6 +935,25 @@ export const SCENARIOS: readonly MockScenario[] = [
     session: 'guest',
     screens: ['admin-games'],
     http: { 'GET /api/admin/games': ok(ADMIN_GAMES) },
+    room: room(BASE_ROOM),
+  },
+  // ISK-166: the gallery frame presses the buttons itself (dev/screens.tsx AdminGamesFrame)
+  {
+    id: 'admin-games-closing',
+    title: 'กล่องปิดเกมเปิดอยู่',
+    note: 'กดปิดเกมแล้ว พิมพ์ชื่อเกมถูกแล้ว: กรอบทอง ปุ่ม [ยืนยันปิดเกม] แดงทึบ (A3)',
+    session: 'guest',
+    screens: ['admin-games'],
+    http: { 'GET /api/admin/games': ok(ADMIN_GAMES) },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'admin-games-members',
+    title: 'รายชื่อสมาชิกของเกม',
+    note: 'กดชื่อเกมที่กำลังเล่นแล้ว: เห็นรายชื่อสมาชิก 3 คน',
+    session: 'guest',
+    screens: ['admin-games'],
+    http: { 'GET /api/admin/games': ok(ADMIN_GAMES), 'GET /api/admin/games/:id/members': ok(ADMIN_MEMBERS) },
     room: room(BASE_ROOM),
   },
   { id: 'admin-games-loading', title: 'รายการเกมกำลังโหลด', note: 'คำตอบไม่มาเลย', session: 'guest', screens: ['admin-games'], http: { 'GET /api/admin/games': { pending: true } }, room: room(BASE_ROOM) },
@@ -962,6 +1040,13 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: { 'GET /api/admin/games': ok(ADMIN_GAMES), 'GET /api/admin/games/:id/memory': reply as MockReply },
     room: room(BASE_ROOM),
   })),
+  // ISK-148 (mockup A1/A2): the admin code page and the AI usage page (a table on a desktop, cards on a phone)
+  { id: 'admin-login', title: 'หน้าเข้าสู่ระบบผู้ดูแล', note: 'ฟอร์มกลางจอใน Panel: ช่อง admin code + ปุ่มเข้า', session: 'guest', screens: ['ai-usage'], http: {}, room: room(BASE_ROOM) },
+  { id: 'admin-login-error', title: 'เข้าสู่ระบบผู้ดูแล: session หมดอายุ', note: 'กลับมาหน้ารหัสพร้อมข้อความ forbidden', session: 'guest', screens: ['ai-usage'], http: {}, room: room(BASE_ROOM) },
+  { id: 'admin-usage', title: 'การใช้ AI', note: 'แถบ 7 แท็บ + ตารางรายเกม (กดชื่อเกมดูรายละเอียด + ตาราง AI ตอบที่ถูกตีกลับ)', session: 'guest', screens: ['ai-usage'], http: { 'GET /api/admin/ai-usage': ok(F.AiUsageOverviewResponse[0]), 'GET /api/admin/ai-usage/:id': ok(F.AiUsageGameResponse[0]) }, room: room(BASE_ROOM) },
+  { id: 'admin-usage-mobile', title: 'การใช้ AI บนมือถือ', note: 'เปิดที่ 390px: ตารางเป็นรายการการ์ด', session: 'guest', screens: ['ai-usage'], http: { 'GET /api/admin/ai-usage': ok(F.AiUsageOverviewResponse[0]), 'GET /api/admin/ai-usage/:id': ok(F.AiUsageGameResponse[0]) }, room: room(BASE_ROOM) },
+  { id: 'admin-usage-empty', title: 'การใช้ AI: ยังไม่มีการเรียก', note: 'server ยังไม่เคยเรียก AI', session: 'guest', screens: ['ai-usage'], http: { 'GET /api/admin/ai-usage': ok({ ...F.AiUsageOverviewResponse[0], games: [], byPurpose: [], failures: [], totals: { calls: 0, okCalls: 0, failedCalls: 0, inputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 0, costUsdMicros: 0, unpricedCalls: 0 } }) }, room: room(BASE_ROOM) },
+  { id: 'admin-usage-error', title: 'การใช้ AI: โหลดไม่ได้', note: 'ติดต่อ server ไม่ได้ มีปุ่มลองใหม่', session: 'guest', screens: ['ai-usage'], http: { 'GET /api/admin/ai-usage': { fail: 'network' } }, room: room(BASE_ROOM) },
   {
     id: 'admin-memory-401',
     title: 'ความจำผู้เล่น: session หมดอายุ',

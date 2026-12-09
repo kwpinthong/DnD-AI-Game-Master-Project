@@ -107,7 +107,12 @@
   min-height: 44px;
 }
 
-.feedback-admin td button {
+.feedback-admin__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.feedback-admin__text button {
   font: inherit;
   text-align: start;
 }

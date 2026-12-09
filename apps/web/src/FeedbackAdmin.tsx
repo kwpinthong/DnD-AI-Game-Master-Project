@@ -1,7 +1,8 @@
 import { FEEDBACK_STATUSES, FEEDBACK_TYPES, type FeedbackRow, type FeedbackStatus, type FeedbackType } from '@isekai/protocol';
 import { useEffect, useRef, useState } from 'react';
 import { fetchFeedback, saveFeedbackStatus } from './admin-api.ts';
-import { EmptyState, ErrorState, Skeleton } from './ui/parts.tsx';
+import { EmptyState, ErrorState, Panel, Skeleton } from './ui/parts.tsx';
+import { ResponsiveTable } from './ui/ResponsiveTable.tsx';
 import './ui/feedback.css';
 import { feedbackText as t } from './ui/strings.ts';
 
@@ -63,7 +64,7 @@ export function FeedbackAdmin({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: 
   const shown = rows.filter((r) => (!status || r.status === status) && (!type || r.type === type));
 
   return (
-    <div className="feedback-admin">
+    <Panel title={t.panel} variant="framed" className="admin-panel feedback-admin">
       <div className="admin__nav">
         <label>
           {t.filterStatus}
@@ -90,57 +91,55 @@ export function FeedbackAdmin({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: 
       </div>
       {problem && <p role="alert">{problem}</p>}
       {shown.length === 0 ? (
-        <p>{t.emptyFilter}</p>
+        <EmptyState title={t.emptyFilter} />
       ) : (
-        <table aria-label={t.table}>
-          <thead>
-            <tr>
-              <th>{t.head.date}</th>
-              <th>{t.head.type}</th>
-              <th>{t.head.game}</th>
-              <th>{t.head.at}</th>
-              <th>{t.head.text}</th>
-              <th>{t.head.status}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((r) => {
-              const isOpen = opened.has(r.id);
-              return (
-                <tr key={r.id}>
-                  <td>{new Date(r.createdAt).toLocaleString('th-TH', { hour12: false })}</td>
-                  <td>{t.type[r.type]}</td>
-                  {/* shortcut: the game id, FeedbackRow has no game name; needs ISK-010 to send it (question to Nok). */}
-                  <td>{r.gameId}</td>
-                  <td>{at(r)}</td>
-                  <td style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                    {short(r.text) === r.text ? (
-                      r.text
-                    ) : (
-                      <button
-                        type="button"
-                        aria-expanded={isOpen}
-                        onClick={() => setOpened((set) => (isOpen ? new Set([...set].filter((id) => id !== r.id)) : new Set(set).add(r.id)))}
-                      >
-                        {isOpen ? r.text : short(r.text)}
-                      </button>
-                    )}
-                  </td>
-                  <td>
-                    <select aria-label={t.statusOf(r.id)} value={r.status} onChange={(e) => void change(r, e.target.value as FeedbackStatus)}>
-                      {FEEDBACK_STATUSES.map((s) => (
-                        <option key={s} value={s}>
-                          {t.status[s]}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <ResponsiveTable
+          label={t.table}
+          empty={t.emptyFilter}
+          columns={[
+            { key: 'date', header: t.head.date, rowHeader: true },
+            { key: 'type', header: t.head.type },
+            { key: 'game', header: t.head.game },
+            { key: 'at', header: t.head.at },
+            { key: 'text', header: t.head.text },
+            { key: 'status', header: t.head.status },
+          ]}
+          rows={shown.map((r) => {
+            const isOpen = opened.has(r.id);
+            return {
+              date: new Date(r.createdAt).toLocaleString('th-TH', { hour12: false }),
+              type: t.type[r.type],
+              // shortcut: the game id, FeedbackRow has no game name; needs ISK-010 to send it (question to Nok).
+              game: r.gameId,
+              at: at(r),
+              text: (
+                <span className="feedback-admin__text">
+                  {short(r.text) === r.text ? (
+                    r.text
+                  ) : (
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpened((set) => (isOpen ? new Set([...set].filter((id) => id !== r.id)) : new Set(set).add(r.id)))}
+                    >
+                      {isOpen ? r.text : short(r.text)}
+                    </button>
+                  )}
+                </span>
+              ),
+              status: (
+                <select aria-label={t.statusOf(r.id)} value={r.status} onChange={(e) => void change(r, e.target.value as FeedbackStatus)}>
+                  {FEEDBACK_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {t.status[s]}
+                    </option>
+                  ))}
+                </select>
+              ),
+            };
+          })}
+        />
       )}
-    </div>
+    </Panel>
   );
 }

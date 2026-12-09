@@ -1,6 +1,8 @@
 import type { GameTone, StyleFlagStat, StyleSettings, StyleSettingsRequest } from '@isekai/protocol';
 import { useEffect, useRef, useState } from 'react';
 import { fetchStyleFlags, fetchStyleSettings, saveStyleSettings, type AdminResult } from './admin-api.ts';
+import { ErrorState, Panel, Skeleton } from './ui/parts.tsx';
+import { ResponsiveTable } from './ui/ResponsiveTable.tsx';
 import { toneText } from './ui/strings.ts';
 
 /**
@@ -36,9 +38,9 @@ export function StylePanel({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: str
   }
 
   return (
-    <section aria-label="ตรวจสำนวน" className="gdata">
+    <Panel title="ตรวจสำนวน" variant="framed" className="admin-panel gdata">
       <h3>ตรวจสำนวน (คำต้องห้าม + สรรพนาม NPC)</h3>
-      {error && <p role="alert">{error}</p>}
+      {error && <ErrorState message={error} />}
       {settings && (
         <>
           <label className="gdata__check">
@@ -59,29 +61,19 @@ export function StylePanel({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: str
         </>
       )}
       {stats === undefined ? (
-        <p>กำลังโหลด…</p>
-      ) : stats.length === 0 ? (
-        <p>ยังไม่มีข้อความที่ถูกติดธง</p>
+        <Skeleton lines={2} label="กำลังโหลด…" />
       ) : (
-        <table aria-label="จำนวนธงต่อ NPC ต่อเหตุผล">
-          <thead>
-            <tr>
-              <th>NPC</th>
-              <th>เหตุผล</th>
-              <th>จำนวน</th>
-            </tr>
-          </thead>
-          <tbody>
-            {stats.map((s) => (
-              <tr key={`${s.npc?.id ?? ''}:${s.reason}`}>
-                <th scope="row">{s.npc ? s.npc.alias : 'บรรยาย'}</th>
-                <td>{s.reason}</td>
-                <td>{s.count}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ResponsiveTable
+          label="จำนวนธงต่อ NPC ต่อเหตุผล"
+          empty="ยังไม่มีข้อความที่ถูกติดธง"
+          columns={[
+            { key: 'npc', header: 'NPC', rowHeader: true },
+            { key: 'reason', header: 'เหตุผล' },
+            { key: 'count', header: 'จำนวน' },
+          ]}
+          rows={stats.map((s) => ({ npc: s.npc ? s.npc.alias : 'บรรยาย', reason: s.reason, count: s.count }))}
+        />
       )}
-    </section>
+    </Panel>
   );
 }

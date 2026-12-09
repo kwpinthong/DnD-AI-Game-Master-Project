@@ -11,6 +11,13 @@ export const BUILTIN_ICON_URLS: Readonly<Record<string, string>> = Object.fromEn
  * `art` (gen-v1 picture), then the built-in `fallback` by kind. A built-in equal to `fallback` is the server's default,
  * not an admin pick, so `art` wins over it. A picture that fails to load drops to the next step; the label is always the accessible name.
  */
+/** ISK-150: where the picture GameIcon draws comes from (same order as GameIcon). */
+export function iconSource(icon: IconRef | null | undefined, fallback: IconRef | undefined, art: string | null | undefined): string {
+  if (icon?.kind === 'upload') return 'รูปที่อัปโหลด';
+  if (icon?.kind === 'builtin' && !(fallback?.kind === 'builtin' && icon.name === fallback.name)) return 'ไอคอนที่เลือก';
+  return art ? 'รูปตั้งต้น (gen-v1)' : 'ไอคอนตามประเภท';
+}
+
 export function GameIcon({ icon, label, size = 24, fallback, art }: { icon: IconRef | null; label: string; size?: number; fallback?: IconRef; art?: string | undefined }) {
   const [failed, setFailedAll] = useState<readonly string[]>([]);
   const setFailed = (src: string) => setFailedAll((f) => [...f, src]);

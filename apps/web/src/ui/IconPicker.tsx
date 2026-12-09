@@ -42,12 +42,14 @@ export type IconPickerProps = {
   value: IconRef | undefined;
   onChange: (value: IconRef | undefined) => void;
   fallback: IconRef;
+  /** ISK-150: the gen-v1 picture a row without an icon shows. */
+  art?: string | undefined;
   /** Dev Gallery only: start in the upload tab already busy or with an error, to show those states. */
   demo?: { busy?: boolean; error?: string };
 };
 
 /** ISK-121: admin picker. A built-in icon from the library, an uploaded PNG/WebP, or none (icon by type). */
-export function IconPicker({ apiBaseUrl, token, value, onChange, fallback, demo }: IconPickerProps) {
+export function IconPicker({ apiBaseUrl, token, value, onChange, fallback, art, demo }: IconPickerProps) {
   const [tab, setTab] = useState<'library' | 'upload'>(demo ? 'upload' : 'library');
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(demo?.busy ?? false);
@@ -74,7 +76,7 @@ export function IconPicker({ apiBaseUrl, token, value, onChange, fallback, demo 
     <div className="icon-picker">
       <div className="icon-picker__now">
         <span data-testid="icon-preview" className="icon-picker__preview">
-          <GameIcon icon={value ?? fallback} label={previewLabel} size={40} fallback={fallback} />
+          <GameIcon icon={value ?? fallback} label={previewLabel} size={40} fallback={fallback} art={art} />
         </span>
         <span className="icon-picker__now-text">{value ? previewLabel : 'ยังไม่ได้เลือก ใช้ไอคอนตามประเภท'}</span>
         <button type="button" className="icon-picker__reset" disabled={!value} onClick={() => onChange(undefined)}>

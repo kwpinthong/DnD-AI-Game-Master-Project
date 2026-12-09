@@ -2,7 +2,7 @@ import { VOTE_REASON_LABEL, VoteReason, type AdminDownvoteEntry, type AdminDownv
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { fetchCorrectionsExport, fetchDownvotes, fetchVoteSnapshotsExport, postCorrection, type AdminResult } from './admin-api.ts';
 import { Button } from './ui/Button.tsx';
-import { EmptyState, ErrorState, Skeleton } from './ui/parts.tsx';
+import { EmptyState, ErrorState, Panel, Skeleton } from './ui/parts.tsx';
 import { reviewText as t } from './ui/strings.ts';
 
 /**
@@ -108,7 +108,7 @@ export function VoteReview({ apiBaseUrl, token, onForbidden }: Props) {
   }
 
   return (
-    <div className="vote-review">
+    <Panel title={t.title} variant="framed" className="admin-panel gdata">
       <div className="vote-review__tools">
         <label>
           {t.reason}
@@ -174,6 +174,6 @@ export function VoteReview({ apiBaseUrl, token, onForbidden }: Props) {
           ))}
         </ul>
       )}
-    </div>
+    </Panel>
   );
 }

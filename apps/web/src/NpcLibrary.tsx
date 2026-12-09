@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { addNpcExample, deleteNpcExample, fetchNpcLibrary, type AdminResult } from './admin-api.ts';
 import { Button } from './ui/Button.tsx';
 import { ConfirmDialog } from './ui/ConfirmDialog.tsx';
-import { EmptyState, ErrorState, Skeleton } from './ui/parts.tsx';
+import { EmptyState, ErrorState, Panel, Skeleton } from './ui/parts.tsx';
 import { npcLibraryText as t, reviewText } from './ui/strings.ts';
 
 /**
@@ -109,7 +109,7 @@ export function NpcLibrary({ apiBaseUrl, token, onForbidden }: Props) {
   }
 
   return (
-    <div className="lib npc-lib">
+    <Panel title={t.panel} variant="framed" className="admin-panel lib npc-lib">
       <p className="lib__owner">{t.intro}</p>
       {npcs.length === 0 && <EmptyState title={t.none} />}
       {npcs.map((n) => (
@@ -208,6 +208,6 @@ export function NpcLibrary({ apiBaseUrl, token, onForbidden }: Props) {
           {t.confirmText}
         </ConfirmDialog>
       )}
-    </div>
+    </Panel>
   );
 }

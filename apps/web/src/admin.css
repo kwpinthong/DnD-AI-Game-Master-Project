@@ -1,0 +1,163 @@
+/* ISK-148 (mockup A1/A2): admin login, shell, table -> cards. Tokens only. */
+
+.admin-login {
+  min-height: 70vh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+}
+
+.admin-login__panel {
+  width: min(100%, 440px);
+}
+
+.admin-login__form {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.admin-login__form label {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.admin-login__form input {
+  min-height: 44px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.admin-login__title {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  margin: 0;
+  text-align: center;
+}
+
+.admin-login__error {
+  color: var(--danger);
+  margin: 0;
+}
+
+.admin-login__hint {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: center;
+  margin: 0;
+}
+
+.admin-shell__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+
+.admin-shell__brand {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  margin: 0;
+}
+
+.admin__nav button[aria-current='page'] {
+  border-color: var(--accent-hover);
+  border-bottom-width: 3px;
+  font-weight: 600;
+}
+
+.rtable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rtable th,
+.rtable td {
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--line-w) solid var(--line);
+}
+
+.rtable-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.rtable-card {
+  background: var(--panel);
+  border: var(--line-w) solid var(--line);
+  border-radius: 8px;
+  padding: var(--space-3);
+}
+
+.rtable-card dl {
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.rtable-card dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.rtable-card dt {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.rtable-card dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.rtable-card__title dd {
+  font-weight: 600;
+}
+
+/* ISK-149: a game's status as a word badge; the buttons in a row stay 44 x 44 for a thumb. */
+.badge--status-playing {
+  color: var(--success);
+}
+
+.badge--status-closed {
+  color: var(--danger);
+}
+
+.badge--status-idle {
+  color: var(--muted);
+}
+
+.rtable button,
+.rtable-card button {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* ISK-166: section headings of an admin panel are a step above the body text (detector: flat-type-hierarchy) */
+.admin-panel h3 {
+  font-size: 1.25rem;
+}
+
+/* ISK-166: ทบทวนสำนวน in two columns on a wide screen (signals + proposals | voice + rounds + NPC lines) */
+@media (min-width: 1024px) {
+  .style-review__cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-5);
+    align-items: start;
+  }
+}
+
+/* ISK-166: the row's buttons in one group, spaced the same in the table and in the card */
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
