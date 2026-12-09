@@ -89,7 +89,7 @@ export function AdminGames({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: str
           last: g.lastActionAt === null ? '-' : new Date(g.lastActionAt).toLocaleString('th-TH', { hour12: false }),
           ai: `$${g.aiUsd.toFixed(2)}`,
           actions: (
-            <>
+            <div className="admin-actions">
               <Button aria-label={m.open(g.name)} aria-pressed={viewing?.id === g.id} onClick={() => setViewing(g)}>
                 {m.openShort}
               </Button>
@@ -98,7 +98,7 @@ export function AdminGames({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: str
                   {t.close}
                 </Button>
               )}
-            </>
+            </div>
           ),
         }))}
       />
@@ -167,6 +167,8 @@ function CloseGameDialog({
   return (
     <ConfirmDialog
       className="close-dialog"
+      framed
+      solidDanger
       title={t.confirmTitle(game.name)}
       confirmLabel={t.confirm}
       busyLabel={t.sending}

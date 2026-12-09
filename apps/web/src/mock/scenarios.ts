@@ -861,7 +861,11 @@ export const SCENARIOS: readonly MockScenario[] = [
     note: note as string,
     session: 'guest' as const,
     screens: ['game-data'] as ScreenId[],
-    http: { 'GET /api/admin/game-data/:name': dataSet(setName as string, rows as unknown[]) },
+    http: {
+      // ISK-166: the list names the set (the editor picks its table by the set's name), so the click below finds it
+      'GET /api/admin/game-data': ok({ sets: [{ ...F.GameDataListResponse[0]!.sets[0]!, name: setName as string, file: `${(setName as string).toLowerCase()}.json`, records: (rows as unknown[]).length }] }),
+      'GET /api/admin/game-data/:name': dataSet(setName as string, rows as unknown[]),
+    },
     room: room(BASE_ROOM),
   })),
   {
@@ -931,6 +935,25 @@ export const SCENARIOS: readonly MockScenario[] = [
     session: 'guest',
     screens: ['admin-games'],
     http: { 'GET /api/admin/games': ok(ADMIN_GAMES) },
+    room: room(BASE_ROOM),
+  },
+  // ISK-166: the gallery frame presses the buttons itself (dev/screens.tsx AdminGamesFrame)
+  {
+    id: 'admin-games-closing',
+    title: 'กล่องปิดเกมเปิดอยู่',
+    note: 'กดปิดเกมแล้ว พิมพ์ชื่อเกมถูกแล้ว: กรอบทอง ปุ่ม [ยืนยันปิดเกม] แดงทึบ (A3)',
+    session: 'guest',
+    screens: ['admin-games'],
+    http: { 'GET /api/admin/games': ok(ADMIN_GAMES) },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'admin-games-members',
+    title: 'รายชื่อสมาชิกของเกม',
+    note: 'กดชื่อเกมที่กำลังเล่นแล้ว: เห็นรายชื่อสมาชิก 3 คน',
+    session: 'guest',
+    screens: ['admin-games'],
+    http: { 'GET /api/admin/games': ok(ADMIN_GAMES), 'GET /api/admin/games/:id/members': ok(ADMIN_MEMBERS) },
     room: room(BASE_ROOM),
   },
   { id: 'admin-games-loading', title: 'รายการเกมกำลังโหลด', note: 'คำตอบไม่มาเลย', session: 'guest', screens: ['admin-games'], http: { 'GET /api/admin/games': { pending: true } }, room: room(BASE_ROOM) },

@@ -13,7 +13,7 @@ const opt = (name) => args[args.indexOf(`--${name}`) + 1];
 const screen = args.includes('--screen') ? opt('screen') : undefined;
 const scenario = args.includes('--scenario') ? opt('scenario') : undefined;
 if (!screen || !scenario) {
-  console.error('usage: pnpm shots -- --screen <ScreenId> --scenario <id>');
+  console.error('usage: pnpm shots -- --screen <ScreenId> --scenario <id> [--out <dir>] [--click <button name>]');
   process.exit(2);
 }
 
@@ -22,7 +22,10 @@ const sizes = [
   ['mobile', { width: 390, height: 844 }],
   ['desktop', { width: 1366, height: 768 }],
 ];
-const outDir = join(root, 'docs', 'evidence', 'shots');
+// ISK-166: --out <dir> (relative to the repo root) keeps one task's shots together; --click <button name> presses that
+// button first (a set of the game-data editor opens on a click) and waits for the page to settle.
+const outDir = args.includes('--out') ? join(root, opt('out')) : join(root, 'docs', 'evidence', 'shots');
+const click = args.includes('--click') ? opt('click') : undefined;
 mkdirSync(outDir, { recursive: true });
 
 const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', String(PORT), '--strictPort'], {
@@ -47,8 +50,13 @@ try {
       // A wrong screen / scenario id renders no frame: fail instead of saving an empty page.
       await page.locator('figure.gallery-frame').first().waitFor({ timeout: 15_000 });
       await page.waitForLoadState('networkidle');
+      if (click) {
+        await page.getByRole('button', { name: new RegExp(`^${click}\\b`) }).first().click();
+        await page.waitForLoadState('networkidle');
+        await page.waitForTimeout(800); // the mock answers after a tick; let the page replace its "loading" text
+      }
       const file = join(outDir, `${screen}-${scenario}-${name}.png`);
-      await page.screenshot({ path: file });
+      await page.screenshot({ path: file, fullPage: args.includes('--full') });
       console.log(`${viewport.width}x${viewport.height} ${file}`);
       await page.close();
     }

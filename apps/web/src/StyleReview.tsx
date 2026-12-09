@@ -4,6 +4,7 @@ import { addNpcExample, decideStyleProposal, fetchStyleReview, restoreVoiceVersi
 import { EmptyState, ErrorState, Panel, Skeleton } from './ui/parts.tsx';
 import { ResponsiveTable } from './ui/ResponsiveTable.tsx';
 import './library.css';
+import './admin.css';
 
 /**
  * GEN-178: the style review tab. The 👎 + style flags waiting for the next round, the rounds (what the AI found), each
@@ -63,6 +64,8 @@ export function StyleReview({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: st
         </button>
       </div>
 
+      <div className="style-review__cols">
+      <div>
       <h3>สัญญาณที่รอรอบหน้า</h3>
       <Counts label="สัญญาณที่รอรอบหน้า" counts={data.waiting} />
 
@@ -77,6 +80,8 @@ export function StyleReview({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: st
         </ul>
       )}
 
+      </div>
+      <div>
       <h3>เวอร์ชันคู่มือสำนวน (Voice)</h3>
       <ul>
         {data.voice.versions.map((v) => (
@@ -144,6 +149,8 @@ export function StyleReview({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: st
           ))}
         </ul>
       )}
+      </div>
+      </div>
     </Panel>
   );
 }
