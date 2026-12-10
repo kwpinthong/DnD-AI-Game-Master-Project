@@ -53,7 +53,7 @@ export function StyleEval({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: stri
 
   const { current, previous, marks, summary } = view ?? {};
   return (
-    <Panel title="ชุดทดสอบสำนวน" variant="framed" className="admin-panel gdata style-eval">
+    <Panel title="ชุดทดสอบสำนวน" className="admin-panel gdata style-eval">
       <h3>ชุดทดสอบสำนวน (เทียบรอบก่อนกับรอบนี้)</h3>
       {error && <ErrorState message={error} />}
       {view === undefined ? (

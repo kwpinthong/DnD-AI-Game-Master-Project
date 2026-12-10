@@ -530,21 +530,71 @@
   color: var(--highlight);
 }
 
+/* ISK-184 (UI-A6): one compact row per entry: bold text + muted lines, the trash icon on the right. */
 .lib-game__entries {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: var(--space-3);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .lib-entry {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  background: var(--panel);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  background: var(--panel2);
   border: var(--line-w) solid var(--line);
   border-radius: var(--radius-md);
+}
+
+.lib-entry > * {
+  grid-column: 1;
+}
+
+.lib-entry > .lib-entry__delete {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+}
+
+.lib-entry__content {
+  font-weight: 600;
+}
+
+/* chip filters and the 'ยังไม่แก้ / แก้แล้ว' segmented: chosen = tint + coloured edge (same as the looks chips) */
+.lib__type,
+.vote-review__seg .chip {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  background: transparent;
+  color: var(--muted);
+  border-color: var(--line);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.lib__type[aria-pressed='true'],
+.vote-review__seg .chip[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--highlight) 16%, var(--panel2));
+  color: var(--text);
+  border-color: var(--highlight);
+  font-weight: 600;
+}
+
+.vote-review__seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.vote-review__badge {
+  margin-left: var(--space-2);
+  color: var(--debuff, var(--highlight));
 }
 
 .lib-entry p {
@@ -603,13 +653,13 @@
 }
 
 .lib .lib-entry__delete {
-  justify-self: start;
-  margin-top: var(--space-1);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
 }
 
 @media (max-width: 767px) {
-  .lib-game__head .btn,
-  .lib .lib-entry__delete {
+  .lib-game__head .btn {
     min-height: 44px;
   }
 }

@@ -38,9 +38,20 @@ function detailLine(e: LearningEntryView): string {
   }
 }
 
+/** A1 icon button: the word 'ลบ' lives in the aria-label only. */
+export function TrashButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <Button variant="danger" className="lib-entry__delete" aria-label={label} onClick={onClick}>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6" />
+      </svg>
+    </Button>
+  );
+}
+
 function Entry({ entry: e, onDelete }: { entry: LearningEntryView; onDelete: () => void }) {
   return (
-    <article className={e.status === 'suspended' ? 'lib-entry lib-entry--suspended' : 'lib-entry'}>
+    <li className={e.status === 'suspended' ? 'lib-entry lib-entry--suspended' : 'lib-entry'}>
       <p className="lib-entry__meta">
         <span className="lib-entry__type">{t.type[e.type]}</span>
         <span>{day(e.createdAt)}</span>
@@ -56,10 +67,8 @@ function Entry({ entry: e, onDelete }: { entry: LearningEntryView; onDelete: () 
         </ul>
       )}
       {e.status === 'suspended' && <p className="lib-entry__note">{t.suspendedNote}</p>}
-      <Button variant="danger" className="lib-entry__delete" onClick={onDelete}>
-        {t.remove}
-      </Button>
-    </article>
+      <TrashButton label={`${t.remove} ${e.content}`} onClick={onDelete} />
+    </li>
   );
 }
 
@@ -110,12 +119,12 @@ export function LearningLibrary({ apiBaseUrl, token, onForbidden }: { apiBaseUrl
   const total = TYPES.reduce((sum, k) => sum + counts[k], 0);
 
   return (
-    <Panel title={t.panel} variant="framed" className="admin-panel lib">
+    <Panel title={t.panel} className="admin-panel lib">
       <p className="lib__owner">{t.ownerOnly}</p>
       <div className="lib__filters">
         <div className="lib__types" role="group" aria-label={t.types}>
           {(['all', ...TYPES] as const).map((k) => (
-            <button key={k} type="button" className="lib__type" aria-pressed={type === k} onClick={() => setType(k)}>
+            <button key={k} type="button" className="chip lib__type" aria-pressed={type === k} onClick={() => setType(k)}>
               {k === 'all' ? t.all : t.type[k]} <span className="lib__count">{k === 'all' ? total : counts[k]}</span>
             </button>
           ))}
@@ -150,13 +159,13 @@ export function LearningLibrary({ apiBaseUrl, token, onForbidden }: { apiBaseUrl
                 {t.removeGame}
               </Button>
             </header>
-            <div className="lib-game__entries">
+            <ul className="lib-game__entries">
               {shown
                 .filter((e) => e.sourceGameId === g.id)
                 .map((e) => (
                   <Entry key={e.id} entry={e} onDelete={() => setConfirm({ kind: 'entry', id: e.id })} />
                 ))}
-            </div>
+            </ul>
           </section>
         ))}
 

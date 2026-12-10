@@ -38,7 +38,7 @@ export function StylePanel({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: str
   }
 
   return (
-    <Panel title="ตรวจสำนวน" variant="framed" className="admin-panel gdata">
+    <Panel title="ตรวจสำนวน" className="admin-panel gdata">
       <h3>ตรวจสำนวน (คำต้องห้าม + สรรพนาม NPC)</h3>
       {error && <ErrorState message={error} />}
       {settings && (

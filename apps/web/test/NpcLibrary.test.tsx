@@ -38,7 +38,7 @@ describe('GEN-151 NPC example library (admin)', () => {
     expect(within(region).getByText(/ผู้เล่น/)).toBeTruthy();
     expect(region.textContent).not.toContain('{{');
     fireEvent.click(within(region).getAllByRole('button', { name: /ลบตัวอย่าง/ })[0]!);
-    fireEvent.click(await screen.findByRole('button', { name: 'ลบ' }));
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'ลบ' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true));
     expect(calls.find((c) => c.method === 'DELETE')!.path).toBe(`/api/admin/npc-library/${example.id}`);
   });

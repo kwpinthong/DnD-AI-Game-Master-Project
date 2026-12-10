@@ -106,7 +106,7 @@ export const endText = {
 // Learning library (GEN-091, Screens and Flows v2 §7; server owner only, Q-168).
 export const libraryText = {
   panel: 'คลังความรู้ของ AI GM',
-  title: 'Learning library',
+  title: 'คลังความรู้',
   ownerOnly: 'เฉพาะเจ้าของ server ดูและลบได้ ความรู้ในนี้คือสิ่งที่ AI GM จำข้ามเกม',
   types: 'ชนิดความรู้',
   all: 'ทั้งหมด',
@@ -307,6 +307,8 @@ export const reviewText = {
   noMatch: 'ไม่มีข้อความที่ตรงตัวกรอง',
   scene: { feed: 'feed', narration: 'บรรยาย', 'npc-dialogue': 'บทพูด NPC', 'npc-reaction': 'reaction NPC' },
   down: (n: number) => `👎 ${n} คน`,
+  fixFilter: 'สถานะการแก้',
+  fix: { all: 'ทั้งหมด', open: 'ยังไม่แก้', done: 'แก้แล้ว' },
   edit: (text: string) => `แก้เป็น: ${text}`,
   editLabel: 'แก้เป็น',
   edited: 'ฉบับที่ควรเป็น',
