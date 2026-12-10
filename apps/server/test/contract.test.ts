@@ -128,6 +128,7 @@ describe('GEN-099 contract against the real server', { timeout: 120_000 }, () =>
     await hit(call, 'GET /api/game/scenario', { token: gm });
     await hit(call, 'GET /api/game/character', { token: p1.token });
     await hit(call, 'GET /api/appearance-options');
+    await hit(call, 'GET /api/personality-options');
     // ISK-006: a chip error is an ApiError too.
     await hit(call, 'POST /api/game/character', { token: p1.token, body: { ...LIN, appearanceTraits: { ...LIN.appearanceTraits, outfit: 'armor-of-gold' } } });
     await hit(call, 'POST /api/game/character', { token: p1.token, body: LIN });

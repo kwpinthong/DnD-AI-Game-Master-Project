@@ -48,6 +48,7 @@ const DEFAULTS: Readonly<Record<string, MockReply>> = {
   'GET /api/admin/feedback': ok({ feedback: REPORTS }),
   // ISK-007: the whole chip list, so every preset avatar's default chips are offered
   'GET /api/appearance-options': ok(CONTRACT_FIXTURES.AppearanceOptionsResponse[1]),
+  'GET /api/personality-options': ok(CONTRACT_FIXTURES.PersonalityOptionsResponse[1]),
 };
 
 const MAP = 'GET /api/game/map';

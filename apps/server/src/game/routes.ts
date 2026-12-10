@@ -12,6 +12,8 @@ import {
   type LootResponse,
   type OriginResponse,
   appearanceLabels,
+  personalityChoices,
+  type PersonalityOptionsResponse,
   type AppearanceOptionsResponse,
   type Scenario,
   type CreateGameResponse,
@@ -319,6 +321,12 @@ export function registerGameRoutes(app: FastifyInstance, db: Db, now: Clock, opt
   // ISK-006: the chip values a new character may pick (no login: nothing secret in it).
   app.get('/api/appearance-options', async (_request, reply) => {
     const body: AppearanceOptionsResponse = { categories: appearanceLabels(options.assets.appearanceOptions) };
+    return reply.send(body);
+  });
+
+  // ISK-189: the personality phrases the random button may use (no login; hidden ones left out).
+  app.get('/api/personality-options', async (_request, reply) => {
+    const body: PersonalityOptionsResponse = { categories: personalityChoices(options.assets.personalityOptions) };
     return reply.send(body);
   });
 

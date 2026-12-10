@@ -23,6 +23,7 @@ const LIST_SETS: Record<string, string> = {
   Day10_Strategies: 'day10-strategies.json',
   Server_Lines: 'server-lines.json',
   Appearance_Options: 'appearance-options.json',
+  Personality_Options: 'personality-options.json',
 };
 const SEEDS: Record<string, unknown> = Object.fromEntries(['Voice', 'Player_Memory'].map((n) => [n, seed(n === 'Voice' ? 'voice.json' : 'player-memory.json')]).concat(Object.entries(LIST_SETS).map(([n, f]) => [n, seed(f)])));
 const rowsOf = (name: string) => SEEDS[name] as Row[];

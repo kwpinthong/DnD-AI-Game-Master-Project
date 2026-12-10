@@ -1,5 +1,6 @@
 import {
   APPEARANCE_CATEGORIES,
+  PERSONALITY_CATEGORIES,
   ASSET_ALIGNMENTS,
   ASSET_LOCATION_SAFETIES,
   ASSET_PERIODS,
@@ -83,6 +84,7 @@ export const SET_LABELS: Readonly<Record<string, string>> = {
   World_Timeline: 'ไทม์ไลน์โลก',
   Server_Lines: 'ข้อความระบบ',
   Appearance_Options: 'ตัวเลือกรูปลักษณ์',
+  Personality_Options: 'คลังบุคลิก',
 };
 
 const plain = () => fallbackIcon({ status: 'buff' });
@@ -397,6 +399,23 @@ export const TABLE_SETS: Readonly<Record<string, TableSet>> = {
     fallback: plain,
     title: (r) => String(r.label ?? ''),
     copy: (r) => ({ ...structuredClone(r), id: `${String(r.id ?? '')}-copy`, label: `${String(r.label ?? '')} (สำเนา)` }),
+  },
+  Personality_Options: {
+    fields: [
+      { key: 'category', label: 'หมวด', kind: 'enum', options: PERSONALITY_CATEGORIES },
+      { key: 'id', label: 'id (a-z 0-9 -)', kind: 'text' },
+      { key: 'text', label: 'ข้อความ (ไม่เกิน 120 ตัว)', kind: 'text' },
+      { key: 'hidden', label: 'ซ่อน (ไม่ให้ปุ่มสุ่มใช้)', kind: 'bool' },
+    ],
+    columns: [
+      { key: 'title', label: 'ข้อความ' },
+      { key: 'category', label: 'หมวด' },
+      { key: 'id', label: 'รหัส' },
+    ],
+    blank: { category: PERSONALITY_CATEGORIES[0], id: '', text: '' },
+    fallback: plain,
+    title: (r) => String(r.text ?? ''),
+    copy: (r) => ({ ...structuredClone(r), id: `${String(r.id ?? '')}-copy` }),
   },
 };
 
