@@ -88,12 +88,12 @@ button,
   font-size: var(--text-sm);
   font-weight: 500;
   line-height: 1.4;
-  min-height: 36px;
+  min-height: 44px;
   padding: var(--space-2) var(--space-4);
-  border: var(--line-w) solid var(--accent);
-  border-radius: var(--radius-sm);
-  background: var(--panel);
-  color: var(--accent);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel2);
+  color: var(--text);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -102,18 +102,17 @@ button,
   vertical-align: middle;
 }
 
-/* Touch targets: 44 x 44 on phones (GEN-089 C6); a screen's own rule may relax it from tablet up. */
+/* Touch targets: 44 x 44 on phones (GEN-089 C6); a screen's own rule may relax the height from tablet up. */
 @media (max-width: 767px) {
   button,
   .btn {
-    min-height: 44px;
     min-width: 44px;
   }
 }
 
+/* ISK-171: hover = gold edge like the design (.btn:hover); the secondary stays solid panel2 + line. */
 button:hover:not(:disabled) {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  border-color: var(--ornament);
 }
 
 button[type='submit'],
@@ -126,9 +125,9 @@ button[aria-pressed='true'] {
 }
 
 .btn--danger {
-  background: var(--panel);
+  background: transparent;
   color: var(--danger);
-  border-color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
 }
 
 /* ISK-166 (A3): the solid red confirm of a close dialog; :disabled below still wins (same weight, later in file) */
@@ -139,15 +138,11 @@ button[aria-pressed='true'] {
   font-weight: 600;
 }
 
-/* Disabled / busy: muted text and border; the state is also in the DOM (disabled, aria-busy, text). */
+/* Disabled / busy (ISK-171): the same shape, opacity .45, no dashed edge; the state is also in the DOM (disabled, aria-busy, text). */
 button:disabled,
 .btn:disabled {
-  background: var(--panel);
-  color: var(--muted);
-  border-color: var(--muted);
-  border-style: dashed;
+  opacity: 0.45;
   cursor: not-allowed;
-  font-weight: 500;
 }
 
 button[aria-busy='true'] {

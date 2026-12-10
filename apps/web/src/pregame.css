@@ -432,6 +432,7 @@
 }
 
 .pregame .radio-card.selected {
+  background: color-mix(in srgb, var(--highlight) 16%, var(--panel2));
   border-color: var(--highlight);
   box-shadow: inset 0 0 0 1px var(--highlight);
 }
@@ -1011,6 +1012,22 @@
   min-width: 44px;
   min-height: 44px;
   border-radius: var(--radius-pill);
+  /* ISK-171 (.chip/.seg of UI-E5): not chosen = line edge + muted words; chosen = solid tint + coloured edge. */
+  background: transparent;
+  color: var(--muted);
+  border-color: var(--line);
+  font-weight: 500;
+}
+
+.pregame .looks__chip:hover:not(:disabled):not([aria-pressed='true']) {
+  border-color: var(--line-strong);
+}
+
+.pregame .looks__chip[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--highlight) 16%, var(--panel2));
+  color: var(--text);
+  border-color: var(--highlight);
+  font-weight: 600;
 }
 
 .looks__error {

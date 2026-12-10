@@ -20,6 +20,7 @@ type Pair = readonly [fg: string, bg: string, where: string];
 export const textPairs: readonly Pair[] = [
   ['--text', '--bg', 'ตัวหนังสือหลัก บนพื้นหน้า'],
   ['--text', '--panel', 'feed สถานที่, status, ปุ่มรอง, toast'],
+  ['--text', '--panel2', 'ISK-171 ปุ่มรอง (พื้น panel2 ตัวอักษรขาว)'],
   ['--text', '--private-bg', 'narration ส่วนตัว'],
   ['--text', '--hit-bg', 'การ์ด "เกิดกับคุณ"'],
   ['--muted', '--bg', 'label รอง บนพื้นหน้า, จอ Astral Spirit, ปุ่ม disabled'],
