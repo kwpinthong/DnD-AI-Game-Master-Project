@@ -383,8 +383,8 @@
   background: var(--panel);
   border-top: var(--line-w) solid var(--line);
   padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
-  max-height: 60%;
-  overflow-y: auto;
+  /* ISK-188: the [ประเภท] menu opens upward across the feed, so the bar must not clip it (no scroll box) */
+  overflow: visible;
 }
 
 /* the keyboard is open: the room goes to the text box and [ส่ง], so the skill row and the hint step aside */
@@ -1126,97 +1126,10 @@
   gap: var(--space-2);
 }
 
-.chat-quick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.play .chat-quick__btn {
-  background: var(--bubble-npc);
-  color: var(--text);
-  border: var(--line-w) solid var(--line);
-  border-radius: 10px;
-  padding: var(--space-1) var(--space-3);
-  font-size: 13px;
-  font-weight: 500;
-  gap: var(--space-2);
-}
-
-.play .chat-quick__btn .icon {
-  width: 24px;
-  height: 24px;
-  color: var(--highlight);
-}
-
-/* A pressed word (พัก / a place action) reads from its border and a tick of the word too, not only the fill. */
-.play .chat-quick__btn[aria-pressed='true'] {
-  background: var(--bubble-own);
-  color: var(--text);
-  border: 2px solid var(--highlight);
-}
-
-.play .chat-quick__btn:disabled {
-  background: var(--panel);
-  color: var(--muted);
-  border: var(--line-w) dashed var(--muted);
-}
-
-/* Phone (GEN-134): four 44 x 44 icons and [อื่นๆ] fit 390 in one row, so nothing scrolls sideways. */
-.chat-quick--icons {
-  flex-wrap: nowrap;
-  align-items: center;
-}
-
-.play .chat-quick__btn--icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-}
-
-.play .chat-quick__more {
-  flex: none;
-  height: 44px;
-  min-width: 44px;
-  padding: 0 var(--space-3);
-  background: transparent;
-  color: var(--text-soft);
-  border: var(--line-w) solid var(--line);
-  border-radius: 10px;
-  font-size: 13px;
-}
-
-.play .chat-quick__more[aria-expanded='true'] {
-  border: 2px solid var(--highlight);
-  color: var(--text);
-}
-
 .chat-compose {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-}
-
-.chat-secret {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  min-height: 44px;
-  min-width: 44px;
-  font-size: 13px;
-  color: var(--text-soft);
-  white-space: nowrap;
-}
-
-.chat-secret input {
-  width: 22px;
-  height: 22px;
-  margin: 0;
 }
 
 .play .chat-input {

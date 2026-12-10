@@ -209,15 +209,6 @@
   background: var(--bg);
 }
 
-.play .chat-quick__btn:not([aria-pressed='true']):not(:disabled) {
-  background: var(--panel);
-  color: var(--text-soft);
-}
-
-.play .chat-secret {
-  color: var(--text-soft);
-}
-
 /* the mockup's top and bottom bars are the page colour, not the panel colour */
 .v3-hud,
 .v3-bar,

@@ -112,66 +112,20 @@ function Phone({ onMap }: { onMap?: () => void }) {
 const room = RoomState.parse(CONTRACT_FIXTURES.RoomState[0]);
 const baseBar = { room, seenBy: 3, draft: EMPTY_DRAFT, setDraft: () => {}, problem: undefined, sending: false, onSend: () => {}, onRetry: () => {} };
 
-describe('C2 action bar on a phone (GEN-134: four icons from the mockup + อื่นๆ)', () => {
-  const ROW = ['พูดคุย', 'สังเกต', 'ลอบเร้น', 'พัก'];
-  const REST = ['สืบค้น', 'โจมตี', 'ป้องกัน', 'สวด'];
-
-  it('GEN-134 C1/C2: four icon buttons with only an aria-label, and อื่นๆ that lists the other four with words', () => {
+describe('C2 action bar on a phone (ISK-188: the desktop bar, without [ใช้สกิล])', () => {
+  it('the phone bar has [ประเภท] with all eight words and no icon row, [อื่นๆ] or checkbox', () => {
     render(<ActionBar {...baseBar} compact />);
-    const row = screen.getByRole('group', { name: 'แถบ action' });
-    const icons = within(row).getAllByRole('button');
-    // 4 words + the อื่นๆ button: 4 x 44 + อื่นๆ fits 390 with no sideways scroll
-    expect(icons.map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([...ROW, 'อื่นๆ']);
-    for (const word of ROW) {
-      const btn = within(row).getByRole('button', { name: word });
-      expect(btn.getAttribute('aria-label')).toBe(word);
-      expect(btn.textContent).toBe('');
-    }
-    const more = screen.getByRole('button', { name: 'อื่นๆ' });
-    expect(more.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByRole('group', { name: 'การกระทำทั้งหมด' })).toBeNull();
-
-    fireEvent.click(more);
-    const list = screen.getByRole('group', { name: 'การกระทำทั้งหมด' });
-    for (const word of REST) expect(within(list).getByRole('button', { name: word }).textContent).toContain(word);
-    for (const word of ROW) expect(within(list).queryByRole('button', { name: word })).toBeNull();
-  });
-
-  it('GEN-134: the place chips are in the อื่นๆ list, not the icon row', () => {
-    const chip = { id: 'inn_rest', label: 'พัก (5 เหรียญ)', costCoins: 5, usesLeftToday: null, blocked: null } as const;
-    render(<ActionBar {...baseBar} room={{ ...room, you: { ...room.you, placeActions: [chip] } }} compact />);
-    expect(within(screen.getByRole('group', { name: 'แถบ action' })).queryByRole('button', { name: chip.label })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'อื่นๆ' }));
-    expect(within(screen.getByRole('group', { name: 'การกระทำทั้งหมด' })).getByRole('button', { name: chip.label })).toBeTruthy();
-  });
-
-  it('GEN-134: Escape closes the อื่นๆ list and focus goes back to อื่นๆ', () => {
-    render(<ActionBar {...baseBar} compact />);
-    const more = screen.getByRole('button', { name: 'อื่นๆ' });
-    fireEvent.click(more);
-    const list = screen.getByRole('group', { name: 'การกระทำทั้งหมด' });
-    const first = within(list).getByRole('button', { name: 'สืบค้น' });
-    first.focus();
-    fireEvent.keyDown(first, { key: 'Escape' });
-    expect(screen.queryByRole('group', { name: 'การกระทำทั้งหมด' })).toBeNull();
-    expect(more.getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(more);
-  });
-
-  it('a word in the list prefills the box and closes the list', () => {
-    const setDraft = vi.fn();
-    render(<ActionBar {...baseBar} setDraft={setDraft} compact />);
-    fireEvent.click(screen.getByRole('button', { name: 'อื่นๆ' }));
-    fireEvent.click(within(screen.getByRole('group', { name: 'การกระทำทั้งหมด' })).getByRole('button', { name: 'สืบค้น' }));
-    expect(setDraft).toHaveBeenCalledWith(expect.objectContaining({ text: 'สืบค้น' }));
-    expect(screen.queryByRole('group', { name: 'การกระทำทั้งหมด' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'อื่นๆ' }).getAttribute('aria-expanded')).toBe('false');
-  });
-
-  it('the desktop bar is unchanged: words on the buttons, no อื่นๆ', () => {
-    render(<ActionBar {...baseBar} />);
+    expect(screen.getByRole('button', { name: 'การกระทำลับ' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'อื่นๆ' })).toBeNull();
-    // ISK-177: the words are in the [ประเภท] menu now
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'ใช้สกิล' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
+    expect(within(screen.getByRole('menu')).getAllByRole('menuitem')).toHaveLength(8);
+  });
+
+  it('the desktop bar has [ใช้สกิล] too', () => {
+    render(<ActionBar {...baseBar} />);
+    expect(screen.getByRole('button', { name: 'ใช้สกิล' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
     expect(screen.getByRole('menuitem', { name: 'สังเกต' }).textContent).toContain('สังเกต');
   });
@@ -233,15 +187,9 @@ describe('C1 / C4 / C5 the phone CSS (measured in Chrome too; jsdom has no layou
     expect(chat).toMatch(/overflow-x:\s*hidden/);
   });
 
-  it('GEN-134 C1: the phone icon row does not scroll sideways (four icons + อื่นๆ fit 390)', () => {
-    expect(chat).not.toContain('.chat-quick__scroll');
-    expect(rule(chat, '.chat-quick--icons')).not.toMatch(/overflow-x:\s*(auto|scroll)/);
-    expect(rule(chat, '.play .chat-quick__more')).toMatch(/min-width:\s*44px/);
-  });
-
-  it('every phone button is at least 44 x 44; the icon buttons are exactly that', () => {
-    expect(rule(chat, '.play .chat-quick__btn--icon')).toMatch(/width:\s*44px/);
-    expect(rule(chat, '.play .chat-quick__btn--icon')).toMatch(/height:\s*44px/);
+  it('every phone button is at least 44 high', () => {
+    expect(rule(chat, '.play .chat-tools__btn')).toMatch(/min-height:\s*44px/);
+    expect(rule(chat, '.play .chat-menu__item')).toMatch(/min-height:\s*44px/);
     expect(rule(chat, '.v3m-menu__item')).toMatch(/min-height:\s*(4[4-9]|[5-9]\d)px/);
     expect(rule(chat, '.play .v3m-sheet__close')).toMatch(/min-height:\s*44px/);
   });
