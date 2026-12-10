@@ -44,7 +44,7 @@ function fakeServer() {
 
 async function openSchedule() {
   render(<GameDataEditor apiBaseUrl="" token="adm-1" onForbidden={() => {}} />);
-  fireEvent.click(await screen.findByRole('button', { name: /NPC_Schedule/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /^ตารางเวลา NPC / }));
   // ISK-123: NPC_Schedule is a table now; its raw JSON is the "ขั้นสูง (JSON)" tab
   fireEvent.click(await screen.findByRole('tab', { name: 'ขั้นสูง (JSON)' }));
   const box = (await screen.findByLabelText('JSON ของ NPC_Schedule')) as HTMLTextAreaElement;
@@ -62,7 +62,7 @@ describe('game data editor (GEN-147)', () => {
     fakeServer();
     const box = await openSchedule();
     expect(JSON.parse(box.value)).toEqual([ROW]);
-    expect(screen.getByRole('button', { name: /^NPC \(/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^NPC \d/ })).toBeTruthy();
   });
 
   it('GEN-179 C2: a set running on its asset file shows a warning with the set and the wrong fields', async () => {
@@ -109,6 +109,7 @@ describe('game data editor (GEN-147)', () => {
     expect(await screen.findByText('บันทึกแล้ว')).toBeTruthy();
     expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ value: edited });
 
+    fireEvent.click(screen.getByRole('button', { name: 'เครื่องมือเพิ่มเติม' }));
     fireEvent.click(screen.getByRole('button', { name: 'ย้อนการแก้ล่าสุด (undo)' }));
     await waitFor(() => expect(JSON.parse(box.value)).toEqual([ROW]));
     expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/NPC_Schedule/undo'))).toBe(true);
@@ -117,6 +118,7 @@ describe('game data editor (GEN-147)', () => {
   it('GEN-173 C1 / C2: "นำเข้าจากไฟล์" shows the diff; cancel sends nothing, confirm saves the file value', async () => {
     const calls = fakeServer();
     const box = await openSchedule();
+    fireEvent.click(screen.getByRole('button', { name: 'เครื่องมือเพิ่มเติม' }));
     fireEvent.click(screen.getByRole('button', { name: 'นำเข้าจากไฟล์' }));
     const diff = await screen.findByRole('region', { name: 'นำเข้า NPC_Schedule จากไฟล์' });
     expect(within(diff).getByText(/1 แถวที่เปลี่ยน/)).toBeTruthy();
@@ -138,7 +140,8 @@ describe('game data editor (GEN-147)', () => {
     const createObjectURL = vi.fn(() => 'blob:x');
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
     render(<GameDataEditor apiBaseUrl="" token="adm-1" onForbidden={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'export JSON (backup)' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'เครื่องมือเพิ่มเติม' }));
+    fireEvent.click(screen.getByRole('button', { name: 'export JSON (backup)' }));
     await waitFor(() => expect(createObjectURL).toHaveBeenCalled());
     expect(calls.some((c) => c.url.endsWith('/api/admin/game-data-export'))).toBe(true);
   });

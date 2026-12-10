@@ -35,6 +35,8 @@ export interface TableSet {
   fields: readonly TableField[];
   /** A column keyed `name` or `title` is the one that opens the row and holds the copy / delete buttons. */
   columns: readonly TableColumn[];
+  /** ISK-180: the small line under the name in the list (empty = none). */
+  sub?: (row: Row) => string;
   blank: Row;
   /** The icon shown when a row has none. */
   fallback: (row: Row) => IconRef;
@@ -63,6 +65,26 @@ const common: readonly TableField[] = [
 /** `extra`: columns the sheet had that the schema does not know, text → text; a small JSON box of its own. Empty = none. */
 const extra: TableField = { key: 'extra', label: 'extra (JSON, ข้อความต่อข้อความ)', kind: 'json' };
 /** A set without icons never shows this. */
+const SIDES: Readonly<Record<string, string>> = { Good: 'ฝ่ายดี', Evil: 'ฝ่ายชั่ว', Neutral: 'กลาง' };
+const alignmentSide = (row: Row) => SIDES[String(row.alignment)] ?? '';
+
+/** ISK-180: the Thai name of a data set on its pill (the rest keep the file name). */
+export const SET_LABELS: Readonly<Record<string, string>> = {
+  Ability: 'ความสามารถ',
+  Status: 'สถานะ',
+  Item: 'ไอเทม',
+  NPC: 'NPC',
+  Location: 'สถานที่',
+  NPC_Schedule: 'ตารางเวลา NPC',
+  Voice: 'เสียง NPC',
+  Player_Memory: 'ความจำผู้เล่น',
+  Start_Scenarios: 'ฉากเริ่ม',
+  System_Rules: 'กฎระบบ',
+  World_Timeline: 'ไทม์ไลน์โลก',
+  Server_Lines: 'ข้อความระบบ',
+  Appearance_Options: 'ตัวเลือกรูปลักษณ์',
+};
+
 const plain = () => fallbackIcon({ status: 'buff' });
 const nameOf = (row: Row) => (typeof row.name === 'string' ? row.name : '');
 const byTrigger =(row: Row) => fallbackIcon({ triggerType: typeof row.triggerType === 'string' ? row.triggerType : null });
@@ -82,12 +104,12 @@ export const TABLE_SETS: Readonly<Record<string, TableSet>> = {
       ...common,
     ],
     columns: [
-      { key: 'icon', label: 'รูป' },
+      { key: 'icon', label: 'ไอคอน' },
       { key: 'name', label: 'ชื่อ' },
-      { key: 'rank', label: 'Rank' },
-      { key: 'alignment', label: 'Alignment' },
-      { key: 'triggerType', label: 'Trigger' },
+      { key: 'category', label: 'ประเภท' },
+      { key: 'rank', label: 'แรงก์' },
     ],
+    sub: alignmentSide,
     blank: { rank: 'F', alignment: 'Neutral', name: '', category: '', description: '', condition: '', quote: '', triggerType: 'Active', dailyLimit: 0, matchVerbTags: [], matchTargetTags: [], effects: [], note: '' },
     fallback: byTrigger,
     art: (row) => skillArt(nameOf(row)),
@@ -108,10 +130,12 @@ export const TABLE_SETS: Readonly<Record<string, TableSet>> = {
       ...common,
     ],
     columns: [
-      { key: 'icon', label: 'รูป' },
+      { key: 'icon', label: 'ไอคอน' },
       { key: 'name', label: 'ชื่อ' },
-      { key: 'rank', label: 'Rank' },
+      { key: 'category', label: 'ประเภท' },
+      { key: 'rank', label: 'แรงก์' },
     ],
+    sub: alignmentSide,
     blank: { rank: 'F', alignment: 'Neutral', category: '', name: '', nameEn: '', buffType: '', effect: '', synergy: '', description: '', triggerType: 'Passive', dailyLimit: 0, matchVerbTags: [], matchTargetTags: [], effects: [], note: '' },
     fallback: byTrigger,
     art: (row) => skillArt(nameOf(row)),
@@ -125,10 +149,12 @@ export const TABLE_SETS: Readonly<Record<string, TableSet>> = {
       { key: 'icon', label: 'ไอคอน', kind: 'icon' },
     ],
     columns: [
-      { key: 'icon', label: 'รูป' },
+      { key: 'icon', label: 'ไอคอน' },
       { key: 'name', label: 'ชื่อ' },
-      { key: 'kind', label: 'buff/debuff' },
+      { key: 'kind', label: 'ประเภท' },
+      { key: 'sources', label: 'มาจาก' },
     ],
+    sub: (row) => String(row.key ?? row.id ?? ''),
     blank: { name: '', kind: 'buff', description: '', sources: [] },
     fallback: (row) => fallbackIcon({ status: row.kind === 'debuff' ? 'debuff' : 'buff' }),
     art: (row) => statusArt(nameOf(row)),
@@ -154,8 +180,8 @@ export const TABLE_SETS: Readonly<Record<string, TableSet>> = {
     ],
     columns: [
       { key: 'name', label: 'ชื่อ' },
-      { key: 'grade', label: 'Grade' },
-      { key: 'alignments', label: 'Alignment' },
+      { key: 'grade', label: 'เกรด' },
+      { key: 'alignments', label: 'ฝ่าย' },
     ],
     blank: { grade: 'F', alignments: [], name: '', aliases: [], trueName: '', lore: '', unlockCondition: '', rewards: '', matchVerbTags: [], matchTargetTags: [], publicAlias: '', farewell: '', note: '' },
     fallback: plain,
@@ -179,7 +205,7 @@ export const TABLE_SETS: Readonly<Record<string, TableSet>> = {
     columns: [
       { key: 'name', label: 'ชื่อ' },
       { key: 'zone', label: 'โซน' },
-      { key: 'safety', label: 'Safety' },
+      { key: 'safety', label: 'ความปลอดภัย' },
     ],
     blank: { zone: '', name: '', characteristics: '', timeAndWeather: '', npcsAndBehavior: '', specialMechanics: '', tags: [], weatherVerbBoost: '', connectsTo: [], safety: null, restQuality: null, note: '' },
     fallback: plain,
@@ -206,8 +232,8 @@ export const TABLE_SETS: Readonly<Record<string, TableSet>> = {
     ],
     columns: [
       { key: 'name', label: 'ชื่อ' },
-      { key: 'tier', label: 'Tier' },
-      { key: 'rate', label: '%' },
+      { key: 'tier', label: 'ระดับ' },
+      { key: 'rate', label: 'โอกาส %' },
     ],
     blank: {
       tier: '',
@@ -365,7 +391,7 @@ export const TABLE_SETS: Readonly<Record<string, TableSet>> = {
     columns: [
       { key: 'title', label: 'ชื่อที่แสดง' },
       { key: 'category', label: 'หมวด' },
-      { key: 'id', label: 'id' },
+      { key: 'id', label: 'รหัส' },
     ],
     blank: { category: APPEARANCE_CATEGORIES[0], id: '', label: '' },
     fallback: plain,

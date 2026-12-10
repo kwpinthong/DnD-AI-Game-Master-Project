@@ -2,6 +2,7 @@ import { CLOSE_REASON_MAX, type AdminGameRow } from '@isekai/protocol';
 import { useEffect, useId, useRef, useState } from 'react';
 import { closeAdminGame, fetchAdminGames } from './admin-api.ts';
 import { AdminMembers } from './AdminMembers.tsx';
+import { useCompact } from './play/chat/useCompact.ts';
 import { Button } from './ui/Button.tsx';
 import { ConfirmDialog } from './ui/ConfirmDialog.tsx';
 import { EmptyState, ErrorState, Skeleton } from './ui/parts.tsx';
@@ -43,6 +44,7 @@ const COLUMNS = [
  * early close of one that has not ended, behind a dialog that wants the game's name typed.
  */
 export function AdminGames({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: string; token: string; onForbidden: (message: string) => void }) {
+  const compact = useCompact();
   const [games, setGames] = useState<AdminGameRow[] | 'loading' | { error: string }>('loading');
   const [attempt, setAttempt] = useState(0);
   const [closing, setClosing] = useState<AdminGameRow | null>(null);
@@ -69,39 +71,56 @@ export function AdminGames({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: str
   if (!Array.isArray(games)) return <ErrorState message={games.error} onRetry={() => setAttempt((n) => n + 1)} />;
   if (games.length === 0) return <EmptyState title={t.empty} />;
   const shownGame = games.find((g) => g.id === shown);
+  // ISK-020: the game's players open under the list; pressed again they close.
+  const nameButton = (g: AdminGameRow) => (
+    <button type="button" className="agames__name" aria-expanded={shown === g.id} onClick={() => setShown((id) => (id === g.id ? null : g.id))}>
+      {g.name}
+    </button>
+  );
+  const actions = (g: AdminGameRow) => (
+    <div className="admin-actions">
+      <Button className="btn--sm" aria-label={m.open(g.name)} aria-pressed={viewing?.id === g.id} onClick={() => setViewing(g)}>
+        {m.openShort}
+      </Button>
+      {g.phase !== 'ended' && (
+        <Button className="btn--sm" variant="danger" aria-label={t.closeLabel(g.name)} onClick={() => setClosing(g)}>
+          {t.close}
+        </Button>
+      )}
+    </div>
+  );
 
   return (
     <>
+      {compact ? (
+        <ul className="agames-cards" aria-label={t.title}>
+          {games.map((g) => (
+            <li key={g.id} className="agames-card">
+              <div className="agames-card__head">
+                {nameButton(g)}
+                <StatusBadge game={g} />
+              </div>
+              <p className="agames-card__meta">{[g.day === null ? null : t.day(g.day), t.players(g.playerCount), `$${g.aiUsd.toFixed(2)}`].filter(Boolean).join(' · ')}</p>
+              {actions(g)}
+            </li>
+          ))}
+        </ul>
+      ) : (
       <ResponsiveTable
         label={t.title}
         columns={COLUMNS}
         empty={t.empty}
         rows={games.map((g) => ({
-          // ISK-020: the game's players open under the list; pressed again they close.
-          name: (
-            <Button aria-expanded={shown === g.id} onClick={() => setShown((id) => (id === g.id ? null : g.id))}>
-              {g.name}
-            </Button>
-          ),
+          name: nameButton(g),
           status: <StatusBadge game={g} />,
           day: g.day === null ? '-' : t.day(g.day),
           players: g.playerCount,
           last: g.lastActionAt === null ? '-' : new Date(g.lastActionAt).toLocaleString('th-TH', { hour12: false }),
           ai: `$${g.aiUsd.toFixed(2)}`,
-          actions: (
-            <div className="admin-actions">
-              <Button aria-label={m.open(g.name)} aria-pressed={viewing?.id === g.id} onClick={() => setViewing(g)}>
-                {m.openShort}
-              </Button>
-              {g.phase !== 'ended' && (
-                <Button variant="danger" aria-label={t.closeLabel(g.name)} onClick={() => setClosing(g)}>
-                  {t.close}
-                </Button>
-              )}
-            </div>
-          ),
+          actions: actions(g),
         }))}
       />
+      )}
       {shownGame && <AdminMembers key={shownGame.id} apiBaseUrl={apiBaseUrl} token={token} game={shownGame} onForbidden={onForbidden} />}
       {viewing && (
         <>

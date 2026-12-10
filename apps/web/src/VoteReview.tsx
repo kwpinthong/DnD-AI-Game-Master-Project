@@ -54,6 +54,7 @@ export function VoteReview({ apiBaseUrl, token, onForbidden }: Props) {
   const [state, setState] = useState<State>({ state: 'loading' });
   const [reason, setReason] = useState('');
   const [npc, setNpc] = useState('');
+  const [fix, setFix] = useState<'all' | 'open' | 'done'>('all');
   const [editing, setEditing] = useState<string | null>(null);
   const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
   const [exported, setExported] = useState<{ jsonl: string; count: number } | null>(null);
@@ -83,7 +84,7 @@ export function VoteReview({ apiBaseUrl, token, onForbidden }: Props) {
 
   const key = (e: AdminDownvoteEntry) => `${e.gameId}/${e.seq}`;
   const npcs = [...new Map(state.data.entries.flatMap((e) => (e.npc ? [[e.npc.id, e.npc.name] as const] : []))).entries()];
-  const shown = state.data.entries.filter((e) => (reason === '' || (e.reasons[reason as VoteReason] ?? 0) > 0) && (npc === '' || e.npc?.id === npc));
+  const shown = state.data.entries.filter((e) => (reason === '' || (e.reasons[reason as VoteReason] ?? 0) > 0) && (npc === '' || e.npc?.id === npc) && (fix === 'all' || (e.corrections.length > 0) === (fix === 'done')));
 
   async function save(entry: AdminDownvoteEntry, edited: string, toLibrary: boolean): Promise<string | null> {
     const result = await postCorrection(apiBaseUrl, token, { gameId: entry.gameId, seq: entry.seq, edited, toLibrary });
@@ -108,7 +109,14 @@ export function VoteReview({ apiBaseUrl, token, onForbidden }: Props) {
   }
 
   return (
-    <Panel title={t.title} variant="framed" className="admin-panel gdata">
+    <Panel title={t.title} className="admin-panel gdata">
+      <div className="vote-review__seg" role="group" aria-label={t.fixFilter}>
+        {(['all', 'open', 'done'] as const).map((k) => (
+          <button key={k} type="button" className="chip" aria-pressed={fix === k} onClick={() => setFix(k)}>
+            {t.fix[k]}
+          </button>
+        ))}
+      </div>
       <div className="vote-review__tools">
         <label>
           {t.reason}
@@ -156,6 +164,7 @@ export function VoteReview({ apiBaseUrl, token, onForbidden }: Props) {
               <p className="vote-review__meta">
                 {e.gameName} · {`วันที่ ${e.at.day} · ${e.at.phase} · เทิร์น ${e.at.turn}`} · {t.scene[e.scene]}
                 {e.npc && ` · ${e.npc.name}`} · {t.down(e.down)}
+                <span className="chip vote-review__badge">👎 {e.down}</span>
               </p>
               <p className="vote-review__text">{e.text}</p>
               {Object.keys(e.reasons).length > 0 && (

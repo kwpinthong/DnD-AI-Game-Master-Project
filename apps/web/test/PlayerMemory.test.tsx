@@ -44,7 +44,7 @@ function dataServer({ put }: { put?: (value: unknown) => Reply } = {}) {
 
 async function openSettings() {
   render(<GameDataEditor apiBaseUrl="" token="adm-1" onForbidden={() => undefined} />);
-  fireEvent.click(await screen.findByRole('button', { name: /^Player_Memory \(/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /^ความจำผู้เล่น / }));
   await screen.findByLabelText('ตัวอักษรรวมสูงสุด');
 }
 const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;

@@ -43,11 +43,11 @@ describe('ISK-151 admin pages', () => {
     });
     render(<LearningLibrary apiBaseUrl="http://api" token="t" onForbidden={noop} />);
     const text = FULL.entries[0]!.content;
-    const row = () => screen.getByText(text).closest('article')!;
+    const row = () => screen.getByText(text).closest('li')!;
     await screen.findByText(text);
 
     fail = true;
-    fireEvent.click(within(row()).getByRole('button', { name: 'ลบ' }));
+    fireEvent.click(within(row()).getByRole('button', { name: /^ลบ / }));
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'ลบ' }));
     expect((await within(screen.getByRole('alertdialog')).findByRole('alert')).textContent).toBeTruthy();
     expect(screen.getByText(text)).toBeTruthy();
@@ -76,7 +76,7 @@ describe('ISK-151 admin pages', () => {
     expect(screen.getByRole('alert').className).toContain('state--error');
   });
 
-  it('ISK-151_C3_panels: empty / error states; the three panels share the framed Panel', async () => {
+  it('ISK-151_C3_panels: empty / error states; the three panels share the plain Panel', async () => {
     serve((path) => {
       if (path === '/api/admin/downvotes') return Response.json({ entries: [] });
       if (path === '/api/admin/style-flags') return Response.json(CONTRACT_FIXTURES.StyleFlagsResponse[0]);
@@ -84,7 +84,7 @@ describe('ISK-151 admin pages', () => {
       if (path === '/api/admin/style-eval') return Response.json(CONTRACT_FIXTURES.StyleEvalResponse[0]);
       return undefined;
     });
-    const framed = (c: HTMLElement) => c.querySelector('section.panel.framed');
+    const framed = (c: HTMLElement) => c.querySelector('section.panel');
     const vote = render(<VoteReview apiBaseUrl="http://api" token="t" onForbidden={noop} />);
     await vote.findByText('ยังไม่มีข้อความที่ถูก 👎');
     expect(vote.container.querySelector('.state--empty')).toBeTruthy();

@@ -1,3 +1,4 @@
+import { SET_LABELS } from '../src/game-data/table-sets.ts';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -63,7 +64,7 @@ function fakeServer() {
 
 async function open(name: 'NPC_Schedule' | 'NPC') {
   render(<GameDataEditor apiBaseUrl="" token="adm-1" onForbidden={() => {}} />);
-  fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${name} \\(`) }));
+  fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^(${name}|${SET_LABELS[name] ?? name}) `) }));
   return screen.findByRole('table', { name: `ตาราง ${name}` });
 }
 /** Click a row's name in the table; its form is the region "แก้แถว: <title>". */
@@ -116,11 +117,13 @@ describe('record / field form for NPC_Schedule and NPC (GEN-172)', () => {
     fireEvent.change(within(added).getByLabelText('สถานที่'), { target: { value: 'ตลาด' } });
     save();
     expect(await screen.findByText('บันทึกแล้ว')).toBeTruthy();
-    expect(server.puts()[0]!.body!.value).toEqual([ROW1, ROW2, { npc: 'มาร์คัส', location: 'ตลาด', periods: [], weathers: [], condition: '', note: '' }]);
+    fireEvent.click(screen.getByRole('button', { name: 'เครื่องมือเพิ่มเติม' }));
+    expect(server.puts()[0]!.body!.value).toEqual([ROW1, ROW2, { npc: 'มาร์คัส', location: 'ตลาด', periods: [], weathers: [], condition:'', note: '' }]);
 
     fireEvent.click(screen.getByRole('button', { name: 'ย้อนการแก้ล่าสุด (undo)' }));
     await waitFor(() => expect(within(table).queryByRole('button', { name: 'มาร์คัส @ ตลาด' })).toBeNull());
 
+    fireEvent.click(screen.getByRole('button', { name: T1 }));
     fireEvent.click(screen.getByRole('button', { name: `ลบ ${T1}` }));
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'ลบ' }));
     expect(screen.queryByRole('button', { name: T1 })).toBeNull();
