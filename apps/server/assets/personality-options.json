@@ -1,0 +1,242 @@
+[
+  {
+    "category": "trait",
+    "id": "kind-wary",
+    "text": "ใจดีกับคนแปลกหน้าแต่ไม่ไว้ใจใครง่าย ๆ"
+  },
+  {
+    "category": "trait",
+    "id": "calm-steady",
+    "text": "ใจเย็นเสมอ แม้ตอนที่ทุกคนรอบตัวกำลังตื่นตระหนก"
+  },
+  {
+    "category": "trait",
+    "id": "blunt-honest",
+    "text": "พูดตรงจนบางครั้งทำให้คนฟังหน้าชา แต่ไม่เคยโกหกใคร"
+  },
+  {
+    "category": "trait",
+    "id": "curious-restless",
+    "text": "อยากรู้อยากเห็นจนอยู่นิ่งไม่ได้ เจออะไรแปลกต้องเข้าไปดู"
+  },
+  {
+    "category": "trait",
+    "id": "stubborn-loyal",
+    "text": "หัวดื้อแต่ซื่อสัตย์ ใครไว้ใจแล้วจะไม่ทิ้งกลางทาง"
+  },
+  {
+    "category": "trait",
+    "id": "dry-humor",
+    "text": "ชอบพูดเล่นหน้าตาย จนคนฟังต้องคิดสักพักถึงจะรู้ว่าล้อ"
+  },
+  {
+    "category": "trait",
+    "id": "quiet-observer",
+    "text": "พูดน้อย ชอบนั่งสังเกตผู้คนมากกว่าเข้าไปร่วมวง"
+  },
+  {
+    "category": "trait",
+    "id": "hot-headed",
+    "text": "ขี้โมโหแต่หายเร็ว ไม่เก็บความแค้นข้ามคืน"
+  },
+  {
+    "category": "trait",
+    "id": "careful-planner",
+    "text": "ระวังตัวและวางแผนล่วงหน้าทุกอย่างก่อนลงมือ"
+  },
+  {
+    "category": "trait",
+    "id": "easy-going",
+    "text": "สบาย ๆ ปล่อยวาง ไม่ค่อยซีเรียสกับเรื่องที่ควบคุมไม่ได้"
+  },
+  {
+    "category": "trait",
+    "id": "proud-independent",
+    "text": "ทระนงในตัวเอง ไม่ชอบขอความช่วยเหลือจากใคร"
+  },
+  {
+    "category": "trait",
+    "id": "soft-hearted",
+    "text": "ใจอ่อนกับคนที่ลำบาก เห็นใครเดือดร้อนแล้วนิ่งดูไม่ได้"
+  },
+  {
+    "category": "fear",
+    "id": "fear-dark",
+    "text": "กลัวความมืดสนิทที่ไม่มีแม้แต่แสงดาว"
+  },
+  {
+    "category": "fear",
+    "id": "fear-deep-water",
+    "text": "กลัวน้ำลึกจนไม่กล้าข้ามสะพานที่มองเห็นผิวน้ำ"
+  },
+  {
+    "category": "fear",
+    "id": "fear-alone",
+    "text": "กลัวต้องอยู่คนเดียวในที่ที่ไม่มีใครรู้จัก"
+  },
+  {
+    "category": "fear",
+    "id": "fear-fire",
+    "text": "กลัวไฟป่าลามเพราะเคยเห็นมากับตา"
+  },
+  {
+    "category": "fear",
+    "id": "fear-heights",
+    "text": "กลัวที่สูงจนขาอ่อนเวลายืนริมหน้าผา"
+  },
+  {
+    "category": "fear",
+    "id": "fear-forgotten",
+    "text": "กลัวว่าจะถูกลืมไปจากความทรงจำของทุกคน"
+  },
+  {
+    "category": "fear",
+    "id": "fear-betrayal",
+    "text": "กลัวถูกคนที่ไว้ใจหักหลังในวันที่ไม่ทันตั้งตัว"
+  },
+  {
+    "category": "fear",
+    "id": "fear-crowds",
+    "text": "กลัวฝูงชนแออัดที่ขยับตัวไม่ได้"
+  },
+  {
+    "category": "fear",
+    "id": "fear-spiders",
+    "text": "กลัวแมงมุมตัวใหญ่ที่ชักใยตามถ้ำ"
+  },
+  {
+    "category": "fear",
+    "id": "fear-failing",
+    "text": "กลัวว่าตัวเองจะไม่เก่งพอจนทำให้เพื่อนต้องเดือดร้อน"
+  },
+  {
+    "category": "fear",
+    "id": "fear-thunder",
+    "text": "กลัวเสียงฟ้าผ่ากลางทุ่งโล่งยามพายุเข้า"
+  },
+  {
+    "category": "fear",
+    "id": "fear-hunger",
+    "text": "กลัวความหิวโหยเพราะเคยอดมื้อกินมื้อมานาน"
+  },
+  {
+    "category": "goal",
+    "id": "goal-go-home",
+    "text": "อยากหาทางกลับบ้านให้ได้สักวัน"
+  },
+  {
+    "category": "goal",
+    "id": "goal-recognized",
+    "text": "อยากเป็นที่ยอมรับของคนในโลกใบนี้"
+  },
+  {
+    "category": "goal",
+    "id": "goal-protect-friends",
+    "text": "ตั้งใจปกป้องเพื่อนร่วมทางทุกคนให้ปลอดภัย"
+  },
+  {
+    "category": "goal",
+    "id": "goal-see-world",
+    "text": "อยากเดินทางให้ทั่วโลกและเห็นทุกเมืองด้วยตาตัวเอง"
+  },
+  {
+    "category": "goal",
+    "id": "goal-strong",
+    "text": "ตั้งใจฝึกตนให้แข็งแกร่งพอจะไม่ต้องพึ่งใคร"
+  },
+  {
+    "category": "goal",
+    "id": "goal-find-truth",
+    "text": "อยากรู้ว่าทำไมตัวเองถึงมาอยู่ในโลกนี้"
+  },
+  {
+    "category": "goal",
+    "id": "goal-own-home",
+    "text": "อยากมีบ้านหลังเล็ก ๆ เป็นของตัวเองสักแห่ง"
+  },
+  {
+    "category": "goal",
+    "id": "goal-repay-debt",
+    "text": "ตั้งใจตอบแทนบุญคุณของคนที่เคยช่วยชีวิตไว้"
+  },
+  {
+    "category": "goal",
+    "id": "goal-craft",
+    "text": "อยากเป็นช่างฝีมือที่ไม่มีใครเลียนแบบได้"
+  },
+  {
+    "category": "goal",
+    "id": "goal-collect-tales",
+    "text": "อยากรวบรวมเรื่องเล่าจากทุกที่ที่ผ่านไปไว้เป็นหนังสือ"
+  },
+  {
+    "category": "goal",
+    "id": "goal-peace",
+    "text": "ตั้งใจหาทางให้ผู้คนเลิกทะเลาะกันได้สำเร็จ"
+  },
+  {
+    "category": "goal",
+    "id": "goal-be-free",
+    "text": "อยากใช้ชีวิตอิสระโดยไม่มีใครมาบงการ"
+  },
+  {
+    "category": "quirk",
+    "id": "quirk-count-steps",
+    "text": "ชอบนับก้าวเวลาเดินไปไหนมาไหน"
+  },
+  {
+    "category": "quirk",
+    "id": "quirk-hum",
+    "text": "ฮัมเพลงเบา ๆ ทุกครั้งที่กังวลใจ"
+  },
+  {
+    "category": "quirk",
+    "id": "quirk-pocket-pebble",
+    "text": "พกก้อนหินเรียบ ๆ ไว้ในกระเป๋าแล้วหมุนเล่นเวลาคิด"
+  },
+  {
+    "category": "quirk",
+    "id": "quirk-talk-to-gear",
+    "text": "พึมพำคุยกับของใช้ติดตัวเหมือนมันเป็นเพื่อน"
+  },
+  {
+    "category": "quirk",
+    "id": "quirk-knot-ties",
+    "text": "ผูกเงื่อนเชือกเล่นเสมอเวลานั่งรอ"
+  },
+  {
+    "category": "quirk",
+    "id": "quirk-smell-food",
+    "text": "ดมอาหารทุกจานก่อนกินแม้จะหิวแค่ไหน"
+  },
+  {
+    "category": "quirk",
+    "id": "quirk-left-first",
+    "text": "ต้องก้าวเท้าซ้ายก่อนทุกครั้งที่เข้าประตู"
+  },
+  {
+    "category": "quirk",
+    "id": "quirk-sketch",
+    "text": "วาดรูปเล็ก ๆ ลงบนมือหรือขอบกระดาษตอนฟังคนอื่นคุย"
+  },
+  {
+    "category": "quirk",
+    "id": "quirk-tap-table",
+    "text": "เคาะนิ้วบนโต๊ะเป็นจังหวะเดิมซ้ำ ๆ ตอนรอคำตอบ"
+  },
+  {
+    "category": "quirk",
+    "id": "quirk-feed-strays",
+    "text": "แอบแบ่งอาหารให้สัตว์จรจัดทุกตัวที่เดินผ่าน"
+  },
+  {
+    "category": "quirk",
+    "id": "quirk-bow-too-low",
+    "text": "โค้งคำนับต่ำเกินไปเสมอเวลาพบคนที่ดูมีฐานะ"
+  },
+  {
+    "category": "quirk",
+    "id": "quirk-gaze-sky",
+    "text": "เงยหน้ามองท้องฟ้าทุกครั้งก่อนตัดสินใจเรื่องสำคัญ"
+  }
+]

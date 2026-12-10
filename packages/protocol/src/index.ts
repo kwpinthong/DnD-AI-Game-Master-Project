@@ -17,6 +17,8 @@ export * from './game.ts';
 export * from './character.ts';
 // ISK-006: avatar + appearance chips, shared by server and web.
 export * from './appearance.ts';
+// ISK-189: random-personality pool (Personality_Options).
+export * from './personality.ts';
 export * from './loot.ts';
 // ISK-118: icons + the status as the player sees it.
 export * from './icon.ts';

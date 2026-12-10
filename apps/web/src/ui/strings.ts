@@ -724,3 +724,14 @@ export const rematchText = {
   retry: 'ลองอีกครั้ง',
   entering: 'กำลังเข้ารอบใหม่…',
 } as const;
+
+/** ISK-191: the random personality button on the identity step. */
+export const personalityRollText = {
+  button: 'สุ่มบุคลิก',
+  loading: 'รอคลังบุคลิกโหลดก่อน',
+  failed: 'โหลดคลังบุคลิกไม่ได้',
+  askTitle: 'แทนบุคลิกที่พิมพ์ไว้?',
+  askBody: 'ช่องบุคลิกมีข้อความที่คุณพิมพ์หรือแก้ไว้ การสุ่มจะแทนที่ข้อความนั้น',
+  replace: 'แทนเลย',
+  keep: 'เก็บของเดิม',
+} as const;

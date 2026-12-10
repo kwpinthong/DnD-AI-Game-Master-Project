@@ -79,6 +79,7 @@ function loggedIn(game: GameView, more: Record<string, Handler> = {}) {
     // GEN-090: the page is three steps; the review (step 3) opens once a loot set is kept.
     'GET /api/game/character/loot': () => Response.json({ loot: keptLoot }),
     'GET /api/appearance-options': () => Response.json(CONTRACT_FIXTURES.AppearanceOptionsResponse[1]),
+    'GET /api/personality-options': () => Response.json(CONTRACT_FIXTURES.PersonalityOptionsResponse[0]),
     ...more,
   });
 }

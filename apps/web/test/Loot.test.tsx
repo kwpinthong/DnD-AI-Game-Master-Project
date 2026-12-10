@@ -111,6 +111,7 @@ function loggedIn(routes: Record<string, Handler>) {
     'GET /api/game': () => Response.json(game),
     'GET /api/game/character': () => Response.json({ character: saved }),
     'GET /api/appearance-options': () => Response.json(CONTRACT_FIXTURES.AppearanceOptionsResponse[1]),
+    'GET /api/personality-options': () => Response.json(CONTRACT_FIXTURES.PersonalityOptionsResponse[0]),
     ...routes,
   });
 }

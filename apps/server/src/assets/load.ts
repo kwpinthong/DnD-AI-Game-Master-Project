@@ -31,13 +31,13 @@ import type { KarmaTier } from '@isekai/rules';
 import { z } from 'zod';
 import { KARMA_TIERS_CATEGORY, karmaTiersFrom } from './karma.ts';
 import { SERVER_LINES_FILE, ServerLines, type ServerLineRecord } from './server-lines.ts';
-import { AppearanceOptions, defaultScenario, type AppearanceOption } from '@isekai/protocol';
+import { AppearanceOptions, PersonalityOptions, defaultScenario, type AppearanceOption, type PersonalityOption } from '@isekai/protocol';
 import { realNamesInProfiles, VOICE_FILE, VoiceAsset } from './voice.ts';
 
 export const DEFAULT_ASSETS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'assets');
 
 /** Hand-written data sets (not sheet tabs): a missing file stops start-up with no import hint. */
-const HAND_WRITTEN = ['Server_Lines', 'Voice', 'Appearance_Options', 'Player_Memory', 'Status'] as const;
+const HAND_WRITTEN = ['Server_Lines', 'Voice', 'Appearance_Options', 'Personality_Options', 'Player_Memory', 'Status'] as const;
 /** Every data set: the sheet tabs + GEN-150's server-line templates + GEN-176's voice + ISK-006's appearance chips + ISK-098's memory limits. The DB keys its rows by these names. */
 export const DATA_SETS = [...ALL_TABS, ...HAND_WRITTEN] as const;
 export type DataSetName = (typeof DATA_SETS)[number];
@@ -46,6 +46,7 @@ export const DATA_SET_FILES: Readonly<Record<DataSetName, string>> = {
   Server_Lines: SERVER_LINES_FILE,
   Voice: VOICE_FILE,
   Appearance_Options: 'appearance-options.json',
+  Personality_Options: 'personality-options.json',
   Player_Memory: 'player-memory.json',
   Status: 'status.json',
 };
@@ -104,6 +105,8 @@ export interface GameAssets {
   readonly voice: VoiceAsset;
   /** ISK-006: the appearance chip values (appearance-options.json), hidden ones included. */
   readonly appearanceOptions: readonly AppearanceOption[];
+  /** ISK-189: the random-personality phrases (personality-options.json), hidden ones included. */
+  readonly personalityOptions: readonly PersonalityOption[];
   /** ISK-098: the limits of each player's memory (player-memory.json). */
   readonly playerMemory: PlayerMemorySettings;
 }
@@ -117,10 +120,11 @@ const SCHEMAS: Readonly<Record<DataSetName, z.ZodType>> = {
   Server_Lines: ServerLines,
   Voice: VoiceAsset,
   Appearance_Options: AppearanceOptions,
+  Personality_Options: PersonalityOptions,
   Player_Memory: PlayerMemorySettings,
   Status: StatusSet,
 };
-const SCHEMA_LABEL: Partial<Record<DataSetName, string>> = { Server_Lines: 'server lines', Voice: 'voice', Appearance_Options: 'appearance options', Player_Memory: 'player memory', Status: 'status' };
+const SCHEMA_LABEL: Partial<Record<DataSetName, string>> = { Server_Lines: 'server lines', Voice: 'voice', Appearance_Options: 'appearance options', Personality_Options: 'personality options', Player_Memory: 'player memory', Status: 'status' };
 
 /** `where`: how an error names the source ("asset file /…/npc.json", "game data set NPC"). */
 function parseSet<T extends DataSetName>(raw: unknown, set: T, where: string): unknown {
@@ -193,6 +197,9 @@ export function buildGameAssets(raw: RawDataSets, where: (set: DataSetName) => s
   if (raw.Appearance_Options === undefined) throw new AssetLoadError(`${where('Appearance_Options')} is missing`, { '(root)': 'ไม่มีข้อมูล' });
   const appearanceOptions = parseSet(raw.Appearance_Options, 'Appearance_Options', where('Appearance_Options')) as AppearanceOption[];
 
+  if (raw.Personality_Options === undefined) throw new AssetLoadError(`${where('Personality_Options')} is missing`, { '(root)': 'ไม่มีข้อมูล' });
+  const personalityOptions = parseSet(raw.Personality_Options, 'Personality_Options', where('Personality_Options')) as PersonalityOption[];
+
   if (raw.Player_Memory === undefined) throw new AssetLoadError(`${where('Player_Memory')} is missing`, { '(root)': 'ไม่มีข้อมูล' });
   const playerMemory = parseSet(raw.Player_Memory, 'Player_Memory', where('Player_Memory')) as PlayerMemorySettings;
 
@@ -228,6 +235,7 @@ export function buildGameAssets(raw: RawDataSets, where: (set: DataSetName) => s
     serverLines,
     voice,
     appearanceOptions,
+    personalityOptions,
     playerMemory,
     worldTimeline: tab('World_Timeline')!,
     ...(npcSchedule ? { npcSchedule } : {}),

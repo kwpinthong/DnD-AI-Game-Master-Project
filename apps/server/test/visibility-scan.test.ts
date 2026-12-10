@@ -42,6 +42,8 @@ function playerRequests(t: Table, me: Seat, merchantRef?: string): Record<string
     'GET /api/game/scenario': { method: 'GET', path: '/api/game/scenario' },
     // ISK-006: the appearance chips a new character may pick (no login).
     'GET /api/appearance-options': { method: 'GET', path: '/api/appearance-options' },
+    // ISK-189: the random-personality phrases (no login).
+    'GET /api/personality-options': { method: 'GET', path: '/api/personality-options' },
     // ISK-017: the lobby's ready (the game here has started: the 409 is scanned).
     'POST /api/game/ready': { method: 'POST', path: '/api/game/ready', body: { ready: true } },
     // ISK-023: the new round after the end (the game here is being played: the 409 is scanned) and its session.

@@ -2,6 +2,8 @@ import {
   APPEARANCE_CATEGORIES,
   ApiError,
   AppearanceOptionsResponse,
+  PersonalityOptionsResponse,
+  type PersonalityChoices,
   type AppearanceCategory,
   type AppearanceLabels,
   CharacterResponse,
@@ -188,6 +190,13 @@ export async function appearanceOptionsCall(baseUrl: string): Promise<{ kind: 'o
   const answer = await send(apiUrl(baseUrl, '/api/appearance-options'), {});
   const parsed = answer?.res.ok ? AppearanceOptionsResponse.safeParse(answer.json) : null;
   return parsed?.success ? { kind: 'ok', labels: parsed.data.categories } : { kind: 'error', message: UNREACHABLE };
+}
+
+/** GET /api/personality-options (ISK-189, no login): the phrases the personality button draws from, or a Thai error. */
+export async function personalityOptionsCall(baseUrl: string): Promise<{ kind: 'ok'; categories: PersonalityChoices } | { kind: 'error'; message: string }> {
+  const answer = await send(apiUrl(baseUrl, '/api/personality-options'), {});
+  const parsed = answer?.res.ok ? PersonalityOptionsResponse.safeParse(answer.json) : null;
+  return parsed?.success ? { kind: 'ok', categories: parsed.data.categories } : { kind: 'error', message: UNREACHABLE };
 }
 
 /** A loot call's result (GEN-048): the step's state, or a Thai error (first field error when refused). */
