@@ -140,7 +140,7 @@ describe('C2 every scenario shows its state', () => {
 
   it('secret-used: Secret cannot be picked today', async () => {
     playRoom('secret-used');
-    const secret = (await screen.findByRole('checkbox', { name: 'ลับ' })) as HTMLInputElement;
+    const secret = (await screen.findByRole('button', { name: 'การกระทำลับ' })) as HTMLButtonElement;
     expect(secret.disabled).toBe(true);
     expect(screen.getByText(/^ใช้ลับวันนี้แล้ว/)).toBeTruthy();
   });

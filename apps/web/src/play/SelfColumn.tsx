@@ -138,7 +138,7 @@ export function Companions({ companions, onRelease, problem }: { companions: Com
   );
 }
 
-const isActive = (e: InventoryEntry) => /active/i.test(e.triggerType ?? '') && e.usesLeftToday !== 0;
+export const isActive = (e: InventoryEntry) => /active/i.test(e.triggerType ?? '') && e.usesLeftToday !== 0;
 
 export function Entry({ entry, onUse }: { entry: InventoryEntry; onUse: ((name: string) => void) | null }) {
   return (
@@ -156,6 +156,21 @@ export function Entry({ entry, onUse }: { entry: InventoryEntry; onUse: ((name: 
         </Button>
       )}
     </li>
+  );
+}
+
+/** What one skill sheet says: rank / kind / uses left, the words, and [ใช้ <สกิล>] (only for an Active skill with a use left, and only when not locked). */
+export function SkillDetail({ skill, onUse, close }: { skill: InventoryEntry; onUse: ((name: string) => void) | null; close: () => void }) {
+  return (
+    <div className="skill-grid__detail">
+      <p className="skill-grid__meta">{[skill.rank ? t.inventory.rank(skill.rank) : null, skill.triggerType, skill.usesLeftToday != null ? t.inventory.usesLeft(skill.usesLeftToday) : null].filter(Boolean).join(' · ')}</p>
+      <p>{skill.description}</p>
+      {onUse && isActive(skill) && (
+        <Button variant="primary" className="skill-grid__use" aria-label={t.inventory.useName(skill.name)} onClick={() => { onUse(skill.name); close(); }}>
+          {t.inventory.use}
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -177,15 +192,7 @@ export function SkillSheetBody({ skills, onUse, close }: { skills: readonly Inve
         ))}
       </ul>
       {chosen ? (
-        <div className="skill-grid__detail">
-          <p className="skill-grid__meta">{[chosen.rank ? t.inventory.rank(chosen.rank) : null, chosen.triggerType, chosen.usesLeftToday != null ? t.inventory.usesLeft(chosen.usesLeftToday) : null].filter(Boolean).join(' · ')}</p>
-          <p>{chosen.description}</p>
-          {onUse && isActive(chosen) && (
-            <Button variant="primary" className="skill-grid__use" aria-label={t.inventory.useName(chosen.name)} onClick={() => { onUse(chosen.name); close(); }}>
-              {t.inventory.use}
-            </Button>
-          )}
-        </div>
+        <SkillDetail skill={chosen} onUse={onUse} close={close} />
       ) : (
         <p className="muted">{t.skillSheet.hint}</p>
       )}

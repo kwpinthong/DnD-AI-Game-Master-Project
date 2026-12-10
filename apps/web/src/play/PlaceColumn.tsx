@@ -36,7 +36,7 @@ export function PlaceTitle({ room, onTravel, onMap }: { room: RoomState; onTrave
   const { you } = room;
   const astral = Boolean(you.astral);
   return (
-    <header className="play-place__head" aria-label={t.place.label}>
+    <div className="play-place__head" role="group" aria-label={t.place.label}>
       <div className="play-place__title">
         <h3 className="display play-place__name">{astral ? t.lock.astral_spirit : (you.place?.name ?? t.place.nowhere)}</h3>
         {!astral && you.place?.zone && <span className="muted">{you.place.zone.name}</span>}
@@ -54,7 +54,7 @@ export function PlaceTitle({ room, onTravel, onMap }: { room: RoomState; onTrave
           </Button>
         )}
       </div>
-    </header>
+    </div>
   );
 }
 

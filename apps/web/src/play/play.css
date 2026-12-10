@@ -463,12 +463,6 @@
 }
 
 /* ISK-143: the phone's skill sheet (P2) and status detail sheet (M2). Every tap target is at least 44 px; the name is never cut. */
-.play .v3m-skills {
-  display: block;
-  min-height: 44px;
-  margin-bottom: var(--space-2);
-  padding: 0 var(--space-4);
-}
 
 .skill-grid {
   display: grid;

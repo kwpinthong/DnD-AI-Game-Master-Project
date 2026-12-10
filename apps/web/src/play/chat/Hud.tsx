@@ -1,13 +1,13 @@
-import { PHASES, weatherText, type CharacterView, type RoomState } from '@isekai/protocol';
-import type { ReactNode } from 'react';
+import { PHASES, fallbackIcon, weatherText, type CharacterView, type RoomState, type StatusView } from '@isekai/protocol';
+import type { CSSProperties, ReactNode, RefObject } from 'react';
 import coinIcon from '../../assets/icons/status-coin.svg';
 import hpIcon from '../../assets/icons/status-hp.svg';
 import staminaIcon from '../../assets/icons/status-stamina.svg';
 import { injuryWord, staminaWord, topBar } from '../../screen-models.ts';
 import { Button, MaskIcon, playText } from '../../ui/index.ts';
+import { StatusChip } from '../SelfColumn.tsx';
 import { Avatar } from './Bubbles.tsx';
 import { PERIOD_WORD, dialAngle, dialLabel } from './chat-model.ts';
-import { ClockHud } from './ClockHud.tsx';
 
 const t = playText.chat.hud;
 
@@ -83,49 +83,103 @@ export function PeriodDial({ room }: { room: Pick<RoomState, 'day' | 'phase' | '
   );
 }
 
-/** The whole top bar: who you are, your values, the time, and the way to the menu / history. `character` is null for the Human GM. */
-export function HudBar({ room, character, menuOpen, onMenu, onHistory }: { room: RoomState; character: CharacterView | null | undefined; menuOpen: boolean; onMenu: () => void; onHistory: () => void }) {
-  const t2 = playText.top;
+/** The ☰ of mockup P1: three lines, drawn here so the bar has no picture file to load. */
+const BURGER = (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </svg>
+);
+
+/**
+ * The thin top bar of mockup P1 (ISK-174): the game's name on the left, the day / period / turn pill in the middle, [☰]
+ * on the right. Your values live in the character card; History is in the menu.
+ */
+export function HudBar({ room, gameName, menuOpen, onMenu }: { room: RoomState; gameName?: string | undefined; menuOpen: boolean; onMenu: () => void }) {
+  const bar = topBar(room);
   return (
-    <div className="hud">
-      {character !== null && <CharacterTag character={character} />}
-      {character !== null && <StatusHud character={character} />}
-      <ClockHud room={room}>
-        <div className="hud-menu">
-          <Button onClick={onHistory}>{t2.history}</Button>
-          <Button aria-expanded={menuOpen} onClick={onMenu}>
-            {t2.menu}
-          </Button>
-        </div>
-      </ClockHud>
+    <div className="hud hud--p1" role="group" aria-label={playText.top.label}>
+      <h3 className="display hud-game">{gameName ?? playText.room}</h3>
+      <div className="hud-time hud-time--pill">
+        <span className="hud-pill">{`${bar.day} · ${PERIOD_WORD[room.phase]} · ${playText.top.turn(room.turn)}`}</span>
+        <span className="hud-time__weather">
+          <span className="sr-only">{playText.top.weather} </span>
+          {room.weather ? weatherText(room.weather) : bar.weather}
+        </span>
+        {bar.submitted && <span className="hud-sent">{bar.submitted}</span>}
+      </div>
+      <Button className="hud-burger" aria-label={playText.top.menu} aria-expanded={menuOpen} data-menu-trigger="" onClick={onMenu}>
+        {BURGER}
+      </Button>
     </div>
   );
 }
 
-/**
- * The phone's top bar (GEN-123), two lines: the place + a small dial with the period / [เมนู], then HP, Stamina, coins +
- * "ส่งแล้ว x/y". Same dial, same labels as the desktop bar; History lives in the menu here.
- */
-export function CompactHudBar({ room, character, menuOpen, onMenu }: { room: RoomState; character: CharacterView | null | undefined; menuOpen: boolean; onMenu: () => void }) {
-  const bar = topBar(room);
-  const place = room.you.astral ? playText.lock.astral_spirit : (room.you.place?.name ?? playText.place.nowhere);
+/** A small bar for one of your own values in the phone's header: "label now/max" over a thin bar; the screen reader gets a meter. */
+function MiniMeter({ label, shown, meterLabel, gauge }: { label: string; shown: string; meterLabel: string; gauge: { current: number; max: number } }) {
+  const share = Math.max(0, Math.min(1, gauge.max > 0 ? gauge.current / gauge.max : 0));
+  const tone = gauge.current <= 0 ? 'spent' : gauge.current * 4 < gauge.max ? 'low' : 'ok';
   return (
-    <div className="hud hud--compact">
-      <div className="hud-line">
-        <h3 className="display hud-place">{place}</h3>
-        <div className="hud-time" role="group" aria-label={playText.top.label}>
-          <PeriodDial room={room} />
-          <span className="hud-time__now">
-            {bar.day} · {PERIOD_WORD[room.phase]} · {playText.top.turn(room.turn)}
-          </span>
+    <span className="hud-mini">
+      <span className="hud-mini__text" aria-hidden="true">
+        {label} {shown}
+      </span>
+      <span className={`meter meter--${tone}`} role="meter" aria-label={meterLabel} aria-valuemin={0} aria-valuenow={gauge.current} aria-valuemax={gauge.max}>
+        <span className="meter__fill" style={{ '--fill': `${Math.round(share * 100)}%` } as CSSProperties} />
+      </span>
+    </span>
+  );
+}
+
+/**
+ * The phone's top bar (mockup M1, ISK-178): your face, your name and a small HP / Stamina bar each, [☰]; under it your
+ * status chips (a tap opens the why, M2) and the day / period / turn pill. No dial: the numbers live with the character.
+ * The tabs and "ส่งแล้ว x/y" are in the menu.
+ */
+export function CompactHudBar({
+  room,
+  character,
+  menuOpen,
+  onMenu,
+  menuRef,
+}: {
+  room: RoomState;
+  character: CharacterView | null | undefined;
+  menuOpen: boolean;
+  onMenu: () => void;
+  menuRef?: RefObject<HTMLButtonElement | null>;
+}) {
+  const bar = topBar(room);
+  const card = playText.chat.card;
+  const drowsy: StatusView = room.you.drowsyStatus ?? { label: playText.self.drowsy, kind: 'debuff', description: '', icon: fallbackIcon({ status: 'debuff' }) };
+  const statuses = character ? (room.you.drowsy && !character.statuses.some((s) => s.label === drowsy.label) ? [...character.statuses, drowsy] : character.statuses) : [];
+  return (
+    <div className="hud hud--m1">
+      <div className="hud-m1__top">
+        <div className="hud-m1__who" role="group" aria-label={t.label}>
+          <Avatar name={character?.name ?? '?'} own avatarId={character?.avatarId} />
+          <div className="hud-m1__id">
+            <div className="hud-m1__name display">{character?.name ?? t.loading}</div>
+            {character && (
+              <div className="hud-m1__vitals">
+                <MiniMeter label={t.hp} shown={`${character.hp.current}/${character.hp.max}`} meterLabel={card.hpMeter} gauge={character.hp} />
+                <MiniMeter label={t.stamina} shown={`${character.stamina.current}/${character.stamina.max}`} meterLabel={card.staminaMeter} gauge={character.stamina} />
+              </div>
+            )}
+          </div>
         </div>
-        <Button aria-expanded={menuOpen} onClick={onMenu}>
-          {playText.top.menu}
-        </Button>
+        <button ref={menuRef} type="button" className="btn btn--secondary hud-burger" aria-label={playText.top.menu} aria-haspopup="dialog" aria-expanded={menuOpen} data-menu-trigger="" onClick={onMenu}>
+          {BURGER}
+        </button>
       </div>
-      <div className="hud-line">
-        {character !== null && <StatusHud character={character} />}
-        {bar.submitted && <span className="hud-sent">{bar.submitted}</span>}
+      <div className="hud-m1__row">
+        {statuses.length > 0 && (
+          <ul className="play-chips hud-m1__chips" aria-label={playText.self.statuses}>
+            {statuses.map((s) => (
+              <StatusChip key={s.label} status={s} />
+            ))}
+          </ul>
+        )}
+        <span className="hud-pill hud-m1__time" role="group" aria-label={playText.top.label}>{`${bar.day} · ${PERIOD_WORD[room.phase]} · ${playText.top.turn(room.turn)}`}</span>
       </div>
     </div>
   );

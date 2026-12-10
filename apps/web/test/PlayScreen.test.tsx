@@ -66,7 +66,7 @@ describe('C1 every kind of message, each on its side', () => {
       expect(line.closest('.chat-row')).toBeNull();
     }
     // centre badges: the roll and each changed value (coins gained in the amber tone)
-    expect(feed.getByText('ทอย 14 · สำเร็จ').closest('.chat-center')).toBeTruthy();
+    expect(feed.getByText('ทอย 14').closest('.chat-center')).toBeTruthy();
     expect(feed.getByText('แรง −3 · เดินทางข้ามโซน')).toBeTruthy();
     expect(feed.getByText('เหรียญ −5 · ค่าที่พักโรงเตี๊ยม').className).not.toContain('gain');
     expect(feed.getAllByText(/^— .* · เทิร์น \d/).length).toBeGreaterThan(0);
@@ -134,14 +134,12 @@ describe('C2 the dial follows the period', () => {
     playRoom('period-change');
     await region('ห้องเล่น');
     const bar = await waitFor(topBar);
-    expect(within(bar).getByText('วันที่ 3/12')).toBeTruthy();
-    expect(within(bar).getByText('บ่าย · เทิร์น 1/2')).toBeTruthy();
+    expect(within(bar).getByText('วันที่ 3/12 · บ่าย · เทิร์น 1/2')).toBeTruthy();
     expect(within(bar).getByText('ฝนตก')).toBeTruthy();
-    expect(within(bar).getByRole('img', { name: /ช่วงบ่าย/ })).toBeTruthy();
-    expect(within(bar).getByRole('img', { name: 'ฝนตก' }).getAttribute('src')).toContain('weather-rain'); // GEN-132
+    // ISK-174: no sun dial / weather painting on the bar any more; the words carry it
 
-    await waitFor(() => expect(within(bar).getByText('บ่าย · เทิร์น 2/2')).toBeTruthy(), { timeout: 3000 });
-    await waitFor(() => expect(within(bar).getByText('ค่ำ · เทิร์น 1/2')).toBeTruthy(), { timeout: 3000 });
+    await waitFor(() => expect(within(bar).getByText('วันที่ 3/12 · บ่าย · เทิร์น 2/2')).toBeTruthy(), { timeout: 3000 });
+    await waitFor(() => expect(within(bar).getByText('วันที่ 3/12 · ค่ำ · เทิร์น 1/2')).toBeTruthy(), { timeout: 3000 });
     expect(within(bar).queryByText('ฝนตก')).toBeNull();
     expect(within(bar).getByText('หมอกจัด')).toBeTruthy();
   });
@@ -151,7 +149,7 @@ describe('C2 the dial follows the period', () => {
     const bar = await waitFor(topBar);
     const server = mockRoom(baseUrl);
     for (let i = 0; i < 14; i++) server.nextTurn();
-    await waitFor(() => expect(within(bar).getByText('วันที่ 5/12')).toBeTruthy());
+    await waitFor(() => expect(within(bar).getByText(/^วันที่ 5\/12 · /)).toBeTruthy());
     expect(within(bar).getByText(/· ภัยพิบัติ$/)).toBeTruthy();
   });
 
@@ -176,9 +174,11 @@ describe('C3 / C4 the action bar', () => {
     const input = (await screen.findByLabelText(/^พิมพ์สิ่งที่จะทำ/)) as HTMLInputElement;
     await screen.findByText('เชื่อมต่อแล้ว');
     receive.mockClear();
-    fireEvent.click(screen.getByRole('button', { name: 'สังเกต' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'สังเกต' }));
     expect(input.value).toBe('สังเกต');
-    fireEvent.click(screen.getByRole('button', { name: 'โจมตี' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'โจมตี' }));
     expect(input.value).toBe('โจมตี ');
     fireEvent.change(input, { target: { value: 'โจมตี โจรขโมย' } });
     expect(receive).not.toHaveBeenCalled();
@@ -188,14 +188,15 @@ describe('C3 / C4 the action bar', () => {
 
   it('the eight words are there, each a button of its own', async () => {
     playRoom('normal');
-    const group = await screen.findByRole('group', { name: 'แถบ action' });
-    expect(within(group).getAllByRole('button').slice(0, 8).map((b) => b.textContent)).toEqual(['พูดคุย', 'สังเกต', 'สืบค้น', 'โจมตี', 'ป้องกัน', 'สวด', 'ลอบเร้น', 'พัก']);
+    fireEvent.click(await screen.findByRole('button', { name: 'ประเภท' }));
+    const group = screen.getByRole('menu', { name: 'แถบ action' });
+    expect(within(group).getAllByRole('menuitem').slice(0, 8).map((b) => b.textContent)).toEqual(['พูดคุย', 'สังเกต', 'สืบค้น', 'โจมตี', 'ป้องกัน', 'สวด', 'ลอบเร้น', 'พัก']);
   });
 
   it('ticking ลับ and sending: our box says ลับ in words', async () => {
     playRoom('normal');
     fireEvent.change(await screen.findByLabelText(/^พิมพ์สิ่งที่จะทำ/), { target: { value: 'ลอบตามนักบวชไป' } });
-    fireEvent.click(screen.getByRole('checkbox', { name: 'ลับ' }));
+    fireEvent.click(screen.getByRole('button', { name: 'การกระทำลับ' }));
     fireEvent.click(screen.getByRole('button', { name: 'ส่ง action' }));
     const own = (await (await feedRegion()).findByText('ลอบตามนักบวชไป')).closest('.chat-row--own') as HTMLElement;
     expect(within(own).getByText('ลับ')).toBeTruthy();
@@ -203,37 +204,34 @@ describe('C3 / C4 the action bar', () => {
 });
 
 describe('C5 the info panel tabs', () => {
-  it('switches content, and the arrow keys move between tabs (role=tab)', async () => {
+  it('opens and folds the panels (ISK-175), and the arrow keys move the focus between the heads (role=tab)', async () => {
     playRoom('normal');
     await screen.findByRole('tab', { name: 'สถานที่' });
     const names = () => screen.getAllByRole('tab').map((t) => t.textContent);
-    expect(names()).toEqual(['สถานที่', 'ตัวฉัน', 'กระเป๋า', 'คนรอบตัว']);
+    expect(names()).toEqual(['สถานที่', 'กระเป๋า', 'คนรอบตัว']);
     expect(screen.getByRole('tab', { name: 'สถานที่' }).getAttribute('aria-selected')).toBe('true');
     expect(await screen.findByRole('heading', { name: 'น้ำพุกลางเมือง' })).toBeTruthy();
 
-    await tab('ตัวฉัน');
-    expect(await screen.findByRole('region', { name: 'สถานะของคุณ' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'น้ำพุกลางเมือง' })).toBeNull();
-    // details fold: traits, skills, the log of changed values
+    // what the "ตัวฉัน" tab held is in the card: the details fold has the log of changed values
+    expect(screen.queryByText('บันทึกค่าที่เปลี่ยน')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'รายละเอียดตัวละคร' }));
     expect(screen.getByText('บันทึกค่าที่เปลี่ยน').closest('details')).toBeTruthy();
-    expect(screen.getByText(/^สกิล \(/).closest('details')).toBeTruthy();
     await tab('กระเป๋า');
     expect(await screen.findByText(/^เหรียญ: /)).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'น้ำพุกลางเมือง' })).toBeNull();
     await tab('คนรอบตัว');
     expect(await screen.findByRole('region', { name: 'คู่หู' })).toBeTruthy();
 
-    const second = screen.getByRole('tab', { name: 'ตัวฉัน' });
-    screen.getByRole('tab', { name: 'สถานที่' }).focus();
-    fireEvent.keyDown(screen.getByRole('tab', { name: 'คนรอบตัว' }), { key: 'ArrowRight' });
-    expect(screen.getByRole('tab', { name: 'สถานที่' }).getAttribute('aria-selected')).toBe('true');
-    fireEvent.keyDown(screen.getByRole('tab', { name: 'สถานที่' }), { key: 'ArrowRight' });
-    expect(second.getAttribute('aria-selected')).toBe('true');
-    expect(document.activeElement).toBe(second);
-    fireEvent.keyDown(second, { key: 'ArrowLeft' });
-    expect(screen.getByRole('tab', { name: 'สถานที่' }).getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByRole('tab', { name: 'สถานที่' }).getAttribute('tabindex')).toBe('0');
-    expect(second.getAttribute('tabindex')).toBe('-1');
-    expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(screen.getByRole('tab', { name: 'สถานที่' }).id);
+    const first = screen.getByRole('tab', { name: 'สถานที่' });
+    const bag = screen.getByRole('tab', { name: 'กระเป๋า' });
+    first.focus();
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(bag);
+    fireEvent.keyDown(bag, { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'คนรอบตัว' }));
+    expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(screen.getByRole('tab', { name: 'คนรอบตัว' }).id);
   });
 });
 
@@ -249,8 +247,8 @@ describe('C6 locked states: disabled, with the reason in words', () => {
     const bar = screen.getByRole('form', { name: 'ส่ง action' });
     expect((within(bar).getByRole('textbox') as HTMLInputElement).disabled).toBe(true);
     expect((within(bar).getByRole('button', { name: /^ส่ง/ }) as HTMLButtonElement).disabled).toBe(true);
-    expect((within(bar).getByRole('button', { name: 'สังเกต' }) as HTMLButtonElement).disabled).toBe(true);
-    expect((within(bar).getByRole('checkbox') as HTMLInputElement).disabled).toBe(true);
+    expect((within(bar).getByRole('button', { name: 'ประเภท' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(bar).getByRole('button', { name: 'การกระทำลับ' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('waiting for the turn: the sent action is shown, the box is closed, and it says who we wait for', { timeout: 10_000 }, async () => {
@@ -273,7 +271,7 @@ describe('C6 locked states: disabled, with the reason in words', () => {
     playRoom('secret-used');
     await screen.findByText('เชื่อมต่อแล้ว');
     const box = screen.getByRole('form', { name: 'ส่ง action' });
-    expect((within(box).getByRole('checkbox', { name: 'ลับ' }) as HTMLInputElement).disabled).toBe(true);
+    expect((within(box).getByRole('button', { name: 'การกระทำลับ' }) as HTMLButtonElement).disabled).toBe(true);
     expect(within(box).getByText('ใช้ลับวันนี้แล้ว รีเซ็ตเช้าวันที่ 4')).toBeTruthy();
     expect((within(box).getByRole('textbox') as HTMLInputElement).disabled).toBe(false);
   });
@@ -281,7 +279,7 @@ describe('C6 locked states: disabled, with the reason in words', () => {
   it('Single mode has no counter at all', async () => {
     playRoom('single');
     const bar = await waitFor(topBar);
-    await within(bar).findByText('วันที่ 3/12');
+    await within(bar).findByText(/^วันที่ 3\/12 · /);
     expect((await region('ห้องเล่น')).textContent).not.toMatch(/ส่งแล้ว \d+\/\d+/);
   });
 });
@@ -290,10 +288,10 @@ describe('C7 / C8 layout, contrast and tap targets (measured in Chrome too; jsdo
   const chat = css('chat/chat.css');
   const play = css('play.css');
 
-  it('feed at most 900 wide centred, info panel 340, the texture on the whole middle area', () => {
+  it('feed at most 900 wide centred, party 280 / character 300, the texture on the whole middle area', () => {
     expect(rule(play, '.play')).not.toMatch(/position:\s*fixed/);
     expect(rule(play, '.play')).toMatch(/height:\s*100dvh/);
-    expect(rule(chat, '.v3-main')).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s+340px/);
+    expect(rule(chat, '.v3-main')).toMatch(/grid-template-columns:\s*280px\s+minmax\(0,\s*1fr\)\s+300px/);
     expect(rule(chat, '.chat-feed')).toMatch(/max-width:\s*900px/);
     expect(rule(chat, '.chat-feed')).toMatch(/margin:\s*0 auto/);
     expect(rule(chat, '.v3-feed')).toMatch(/radial-gradient/);
@@ -343,7 +341,7 @@ describe('C9 ถูกใจ / ไม่ถูกใจ', () => {
     const groups = feed.getAllByRole('group', { name: /AI GM/ });
     expect(groups).toHaveLength(6);
     for (const g of groups) expect(g.closest('.chat-narration, .chat-col')).toBeTruthy();
-    expect(feed.queryByText('ทอย 14 · สำเร็จ')!.closest('.chat-center')!.querySelector('.vote-buttons')).toBeNull();
+    expect(feed.queryByText('ทอย 14')!.closest('.chat-center')!.querySelector('.vote-buttons')).toBeNull();
     fireEvent.change(await screen.findByLabelText(/^พิมพ์สิ่งที่จะทำ/), { target: { value: 'เดินดู' } });
     fireEvent.click(screen.getByRole('button', { name: 'ส่ง action' }));
     const own = (await feed.findByText('เดินดู')).closest('li')!;
@@ -404,8 +402,9 @@ describe('C9 ถูกใจ / ไม่ถูกใจ', () => {
 describe('C3 words, never the hidden numbers', () => {
   it('own status shows karma and reputation as words; bonds and difficulty as words', async () => {
     playRoom('normal');
-    await tab('ตัวฉัน');
+    // ISK-175: the values are in the character card; title, conduct and the rest open with "รายละเอียดตัวละคร"
     const status = await region('สถานะของคุณ');
+    fireEvent.click(await within(status).findByRole('button', { name: 'รายละเอียดตัวละคร' }));
     const row = (label: string) => within(status).getByText(label).closest('div')!.textContent ?? '';
     await within(status).findByText('ลิน');
     expect(row('กรรม')).toBe('กรรมเป็นกลาง');
@@ -474,7 +473,7 @@ describe('the hit card, the socket, travel and skills', () => {
     expect(card.textContent).toContain('ไม่รู้ว่าใครทำ');
     expect(card.closest('.play-pin')!.compareDocumentPosition(screen.getByRole('region', { name: 'เหตุการณ์ที่นี่' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     mockRoom(baseUrl).nextTurn();
-    await waitFor(() => expect(within(topBar()).getByText('บ่าย · เทิร์น 2/2')).toBeTruthy());
+    await waitFor(() => expect(within(topBar()).getByText('วันที่ 3/12 · บ่าย · เทิร์น 2/2')).toBeTruthy());
     expect(screen.getByRole('heading', { name: 'เกิดกับคุณ' })).toBeTruthy();
     fireEvent.click(within(card).getByRole('button', { name: 'รับทราบ' }));
     expect(screen.queryByRole('heading', { name: 'เกิดกับคุณ' })).toBeNull();
@@ -543,12 +542,11 @@ describe('the hit card, the socket, travel and skills', () => {
 
   it('[ใช้] on a skill puts it into the action box', async () => {
     playRoom('normal');
-    await tab('ตัวฉัน');
-    const panel = await region('ความสามารถและของ');
-    const skill = (await within(panel).findByText('Glare of Truth')).closest('li')!;
-    expect(skill.textContent).toContain('Rank B');
-    expect(skill.textContent).toContain('วันนี้เหลือ 1');
-    fireEvent.click(within(skill).getByRole('button', { name: 'ใช้ Glare of Truth' }));
+    // ISK-175: the skill is a button of the grid; its title keeps the rank and the uses left
+    const skill = await within(await screen.findByRole('group', { name: 'สกิล' })).findByRole('button', { name: 'Glare of Truth' });
+    expect(skill.getAttribute('title')).toContain('Rank B');
+    expect(skill.getAttribute('title')).toContain('วันนี้เหลือ 1');
+    fireEvent.click(skill);
     expect((screen.getByLabelText(/^พิมพ์สิ่งที่จะทำ/) as HTMLInputElement).value).toBe('ใช้ Glare of Truth: ');
   });
 });

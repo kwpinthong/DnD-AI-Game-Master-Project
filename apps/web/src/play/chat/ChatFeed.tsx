@@ -3,7 +3,7 @@ import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 're
 import { hitChangeText } from '../../screen-models.ts';
 import investigateIcon from '../../assets/icons/action-investigate.svg';
 import { MaskIcon, VoteButtons, playText } from '../../ui/index.ts';
-import { FeedDivider, NarrationLine, NpcBubble, OwnBubble, PlayerBubble, ResultBadge, RollBadge, TypingBubble } from './Bubbles.tsx';
+import { FeedDivider, NarrationLine, NpcBubble, OwnBubble, PlayerBubble, ResultBadge, RollBadge, TypingBubble, type Under } from './Bubbles.tsx';
 import { changeBadges, dividerText, entryLook, shownVote } from './chat-model.ts';
 import { awaitingDialogue, npcSlots, revealBubbles, revealPhase, revealPlan, revealShare, splitBubbles, useReducedMotion, type Reveal, type RevealPhase } from './stream.ts';
 
@@ -83,12 +83,15 @@ export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledge
     if (el && atBottom.current) el.scrollTop = el.scrollHeight;
   }, [last]);
 
-  const vote = (entry: RoomEntry) => {
+  // ISK-176: the small vote icons show while the bubble is hovered / focused / tapped, and stay once a vote is made.
+  const vote = (entry: RoomEntry): Under | null => {
     if (!voting || entry.myVote === undefined) return null;
     const onReasons = voting.onReasons;
-    return (
+    const value = shownVote(entry, voting.local) ?? null;
+    return (active: boolean) => (
       <VoteButtons
-        value={shownVote(entry, voting.local) ?? null}
+        compact={{ shown: active || value !== null }}
+        value={value}
         disabled={voting.busy.has(entry.seq)}
         onVote={(next) => voting.onVote(entry, next)}
         reasons={voting.reasons?.get(entry.seq) ?? entry.myReasons ?? []}
@@ -175,7 +178,7 @@ export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledge
   );
 }
 
-function entryView(e: RoomEntry, look: ReturnType<typeof entryLook>, vote: (entry: RoomEntry) => ReactNode, placeId: string | null, astral: boolean, view: Shown): ReactNode {
+function entryView(e: RoomEntry, look: ReturnType<typeof entryLook>, vote: (entry: RoomEntry) => Under | null, placeId: string | null, astral: boolean, view: Shown): ReactNode {
   // Something said or seen at another place (or by the whole town): a word says where, not only the divider.
   const tag = e.kind === 'omen' ? t.chat.omen : !e.place && e.kind === 'feed' ? t.feed.town : e.place && e.place.id !== placeId && astral ? t.feed.at(e.place.name) : undefined;
   const done = view.phase === 'done';
@@ -187,8 +190,7 @@ function entryView(e: RoomEntry, look: ReturnType<typeof entryLook>, vote: (entr
     case 'omen':
       return (
         <>
-          <NarrationLine text={text} tag={tag}>
-            {fallback}
+          <NarrationLine text={text} tag={tag} note={fallback}>
             {vote(e)}
           </NarrationLine>
           {e.roll && done && <RollBadge roll={e.roll} />}

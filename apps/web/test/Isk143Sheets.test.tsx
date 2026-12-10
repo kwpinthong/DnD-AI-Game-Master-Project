@@ -47,36 +47,36 @@ describe('ISK-143', () => {
   it('ISK-143_C1_skill_sheet_pick_use', async () => {
     withSkills(['The First Light', 'Ward of Light']);
     playRoom('normal');
-    fireEvent.click(await screen.findByRole('button', { name: 'สกิล' }));
-    const sheet = await screen.findByRole('dialog', { name: 'สกิลของเจ้า' });
-    expect(sheet.getAttribute('aria-modal')).toBe('true');
+    // ISK-178: the skills are a row of icons above the box; a tap opens that skill's sheet
+    const row = await screen.findByRole('group', { name: 'สกิล' });
     for (const name of ['The First Light', 'Ward of Light']) {
-      const btn = within(sheet).getByRole('button', { name });
+      const btn = await within(row).findByRole('button', { name });
       expect(btn.querySelector('img, svg, [role="img"]')).toBeTruthy();
-      expect(btn.textContent).toContain(name);
     }
-    expect(within(sheet).queryByRole('button', { name: /^ใช้ / })).toBeNull();
-    fireEvent.click(within(sheet).getByRole('button', { name: 'The First Light' }));
+    expect(screen.queryByRole('button', { name: /^ใช้ / })).toBeNull();
+    fireEvent.click(within(row).getByRole('button', { name: 'The First Light' }));
+    const sheet = await screen.findByRole('dialog', { name: 'The First Light' });
+    expect(sheet.getAttribute('aria-modal')).toBe('true');
     expect(within(sheet).getByText('The First Light ช่วยให้ผ่านด่านได้')).toBeTruthy();
     fireEvent.click(within(sheet).getByRole('button', { name: 'ใช้ The First Light' }));
     expect((screen.getByLabelText('พิมพ์สิ่งที่จะทำ') as HTMLInputElement).value).toContain('The First Light');
-    expect(screen.queryByRole('dialog', { name: 'สกิลของเจ้า' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'The First Light' })).toBeNull();
   });
 
   it('ISK-143_C2_sheet_esc_backdrop_focus', async () => {
     withSkills(['The First Light']);
     playRoom('normal');
-    const opener = await screen.findByRole('button', { name: 'สกิล' });
+    const opener = await within(await screen.findByRole('group', { name: 'สกิล' })).findByRole('button', { name: 'The First Light' });
     opener.focus();
     fireEvent.click(opener);
-    await screen.findByRole('dialog', { name: 'สกิลของเจ้า' });
+    await screen.findByRole('dialog', { name: 'The First Light' });
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: 'สกิลของเจ้า' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'The First Light' })).toBeNull();
     expect(document.activeElement).toBe(opener);
     fireEvent.click(opener);
-    await screen.findByRole('dialog', { name: 'สกิลของเจ้า' });
+    await screen.findByRole('dialog', { name: 'The First Light' });
     fireEvent.click(document.querySelector('.bsheet__backdrop')!);
-    expect(screen.queryByRole('dialog', { name: 'สกิลของเจ้า' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'The First Light' })).toBeNull();
 
     // the component alone: the close button, Esc and the backdrop each call onClose once
     const onClose = vi.fn();
@@ -98,7 +98,7 @@ describe('ISK-143', () => {
 
   it('ISK-143_C3_status_detail_sheet', async () => {
     playRoom('statuses');
-    fireEvent.click(await screen.findByRole('button', { name: 'ตัวฉัน' }));
+    // ISK-178: the status chips sit in the header
     const chip = await within(await screen.findByRole('list', { name: 'สถานะ' })).findByRole('button', { name: 'หวาดกลัว' });
     fireEvent.click(chip);
     const sheet = await screen.findByRole('dialog', { name: 'หวาดกลัว' });
@@ -111,15 +111,15 @@ describe('ISK-143', () => {
   it('ISK-143_C4_no_skills_empty_state', async () => {
     withSkills([]);
     playRoom('normal');
-    fireEvent.click(await screen.findByRole('button', { name: 'สกิล' }));
-    const sheet = await screen.findByRole('dialog', { name: 'สกิลของเจ้า' });
-    expect(within(sheet).getByText('ยังไม่มีสกิล')).toBeTruthy();
-    expect(within(sheet).queryByRole('button', { name: /^ใช้/ })).toBeNull();
+    expect(await screen.findByText('ยังไม่มีสกิล')).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'สกิล' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^ใช้ / })).toBeNull();
   });
 
   it('ISK-143_C5_scene_sheet_follows_place_and_travel_is_seen', async () => {
     const url = playRoom('normal');
-    fireEvent.click(await screen.findByRole('button', { name: 'ฉาก' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'เมนู' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'สถานที่' }));
     const art = () => document.querySelector<HTMLImageElement>('.place-art__img:not(.place-art__img--before)')?.getAttribute('src');
     const server = mockRoom(url) as unknown as { state: { phase: string; you: { place: { id: string; name: string } } }; broadcastState: () => void };
     await waitFor(() => expect(art()).toBe(placeArt('fountain', server.state.phase)));

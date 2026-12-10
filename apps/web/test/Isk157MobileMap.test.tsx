@@ -49,8 +49,10 @@ function playRoom(mapBody: MapView) {
 describe('ISK-157', () => {
   it('ISK-157_C1_map_tab_in_phone_tabs', async () => {
     playRoom(F[0]!);
-    const nav = await screen.findByRole('navigation', { name: 'แผงข้อมูล' });
-    for (const name of ['ฉาก', 'ตัวฉัน', 'กระเป๋า', 'คนรอบตัว', 'แผนที่']) expect(within(nav).getByRole('button', { name })).toBeTruthy();
+    // ISK-178: the tabs moved into the ☰ menu
+    fireEvent.click(await screen.findByRole('button', { name: 'เมนู' }));
+    const nav = await screen.findByRole('navigation', { name: 'เมนู' });
+    for (const name of ['สถานที่', 'กระเป๋า', 'คนรอบตัว', 'แผนที่']) expect(within(nav).getByRole('button', { name })).toBeTruthy();
     fireEvent.click(within(nav).getByRole('button', { name: 'แผนที่' }));
     const map = await screen.findByRole('dialog', { name: 'แผนที่' });
     expect(await within(map).findByRole('img', { name: /แผนที่เมือง/ })).toBeTruthy();
@@ -58,6 +60,7 @@ describe('ISK-157', () => {
 
   it('ISK-157_C2_pin_opens_sheet_esc_returns_focus', async () => {
     playRoom(F[0]!);
+    fireEvent.click(await screen.findByRole('button', { name: 'เมนู' }));
     fireEvent.click(await screen.findByRole('button', { name: 'แผนที่' }));
     const map = await screen.findByRole('dialog', { name: 'แผนที่' });
     const pin = await within(map).findByRole('button', { name: INN });

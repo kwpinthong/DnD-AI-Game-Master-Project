@@ -8,7 +8,10 @@ import { ActionBar, EMPTY_DRAFT, type ActionDraft } from './play/chat/ActionBar.
 import { ChatFeed } from './play/chat/ChatFeed.tsx';
 import { DesktopLayout } from './play/chat/DesktopLayout.tsx';
 import { HitPin } from './play/chat/HitPin.tsx';
+import { CharacterCard } from './play/chat/CharacterCard.tsx';
 import { CompactHudBar, HudBar } from './play/chat/Hud.tsx';
+import { SkillGrid } from './play/chat/SkillGrid.tsx';
+import { PartyColumn } from './play/chat/PartyColumn.tsx';
 import { InfoPanel, InfoTabBody, type InfoData } from './play/chat/InfoPanel.tsx';
 import { MobileLayout } from './play/chat/MobileLayout.tsx';
 import { NpcChatBox, httpNpcChatApi } from './play/chat/NpcChat.tsx';
@@ -19,8 +22,8 @@ import { hitAcknowledged, rememberHitAcknowledged } from './play/hit-ack.ts';
 import { changeCompanion, usePlayData } from './play/play-api.ts';
 import { MapPanel } from './play/map/MapPanel.tsx';
 import { PrivateColumn } from './play/PrivateColumn.tsx';
-import { SkillSheetBody } from './play/SelfColumn.tsx';
 import { RoomMenu } from './play/TopBar.tsx';
+import { getGame } from './game-api.ts';
 import { connectRoom, type RoomConnection, type RoomConnectionStatus } from './room-api.ts';
 import { secretQuota } from './screen-models.ts';
 import { FeedbackDialog } from './ui/FeedbackDialog.tsx';
@@ -83,6 +86,8 @@ export function PlayRoom({
   const [moves, setMoves] = useState(0);
   const [acknowledged, setAcknowledged] = useState<ReadonlySet<number>>(new Set());
   const [menuOpen, setMenuOpen] = useState(false);
+  /** ISK-178: the phone's [☰], where the menu sheet gives the focus back. */
+  const menuBtn = useRef<HTMLButtonElement>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   /** ISK-011: the report box, opened from the menu; mounted here so a draft outlives the menu and the layout. */
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -96,6 +101,29 @@ export function PlayRoom({
   const conn = useRef<RoomConnection | undefined>(undefined);
   const isOnline = useRef(false);
   const live = useRef(new Map<number, number>());
+  const root = useRef<HTMLElement>(null);
+  /** ISK-174: the game's name for the top bar (the room itself does not carry it). */
+  const [gameName, setGameName] = useState<string>();
+  useEffect(() => {
+    let alive = true;
+    void getGame(apiBaseUrl, token).then((r) => {
+      if (alive && r.kind === 'ok') setGameName(r.game.name);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [apiBaseUrl, token]);
+  // ISK-174: Escape closes the menu and gives the focus back to [☰]. (On a phone the menu is a sheet that does this itself.)
+  useEffect(() => {
+    if (!menuOpen || compact) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      setMenuOpen(false);
+      root.current?.querySelector<HTMLElement>('[data-menu-trigger]')?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen, compact]);
 
   useEffect(() => {
     const c = connectRoom(apiBaseUrl, token, {
@@ -210,7 +238,7 @@ export function PlayRoom({
 
   const notices = (
     <>
-      {room && menuOpen && (
+      {room && menuOpen && !compact && (
         <RoomMenu
           room={room}
           onBack={() => {
@@ -225,14 +253,10 @@ export function PlayRoom({
             setMenuOpen(false);
             setFeedbackOpen(true);
           }}
-          {...(compact && isPlayer
-            ? {
-                onHistory: () => {
-                  setMenuOpen(false);
-                  setHistoryOpen(true);
-                },
-              }
-            : {})}
+          onHistory={() => {
+            setMenuOpen(false);
+            setHistoryOpen(true);
+          }}
         />
       )}
       <p role="status" aria-label={t.connectionLabel} data-connection={connection} className={online ? 'sr-only' : 'play-conn'}>
@@ -256,7 +280,7 @@ export function PlayRoom({
   );
 
   return (
-    <section className={you?.astral ? 'play play--astral' : 'play'} aria-label={t.room}>
+    <section ref={root} className={you?.astral ? 'play play--astral' : 'play'} aria-label={t.room}>
       <h2 className="sr-only">
         {t.room}
         {room && ` · ${timeLabel(room)}`}
@@ -337,35 +361,53 @@ export function PlayRoom({
             }}
           />
         ) : (
-          <ActionBar room={room} seenBy={data.seenBy} draft={draft} setDraft={setDraft} problem={problem} sending={waitingReply} onSend={sendAction} onRetry={() => conn.current?.sendRetry()} compact={compact} />
+          <ActionBar room={room} seenBy={data.seenBy} draft={draft} setDraft={setDraft} problem={problem} sending={waitingReply} onSend={sendAction} onRetry={() => conn.current?.sendRetry()} compact={compact} skills={data.inventory?.skills} onUseSkill={info.onUse} />
         );
         return (
         <>
           <div className="play-frame" hidden={historyOpen}>
             {compact ? (
               <MobileLayout
-                hud={<CompactHudBar room={room} character={data.character} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} />}
+                hud={<CompactHudBar room={room} character={data.character} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} menuRef={menuBtn} />}
+                menu={{
+                  open: menuOpen,
+                  onClose: () => setMenuOpen(false),
+                  trigger: menuBtn,
+                  actions: { onHistory: () => setHistoryOpen(true), onBack, onGameList, onFeedback: () => setFeedbackOpen(true) },
+                }}
                 notices={notices}
                 feed={feed}
                 onMap={info.onMap ?? null}
                 // ISK-143: [เดินทาง] / [คุย] open their box in the feed, under this sheet: the sheet steps aside first.
                 panel={(tab, close) => (
-                  <InfoTabBody
-                    tab={tab}
-                    {...info}
-                    onTravel={info.onTravel && (() => { close(); info.onTravel?.(); })}
-                    onChat={info.onChat ? (npc) => { close(); info.onChat?.(npc); } : null}
-                  />
+                  <>
+                    {/* ISK-178: who is in the party and how many have sent, which the phone's header no longer carries */}
+                    {tab === 'people' && <PartyColumn room={room} selfAvatarId={data.character?.avatarId} />}
+                    <InfoTabBody
+                      tab={tab}
+                      {...info}
+                      onTravel={info.onTravel && (() => { close(); info.onTravel?.(); })}
+                      onChat={info.onChat ? (npc) => { close(); info.onChat?.(npc); } : null}
+                    />
+                  </>
                 )}
-                skills={data.inventory ? (close) => <SkillSheetBody skills={data.inventory!.skills} onUse={info.onUse} close={close} /> : undefined}
+                inventory={data.inventory}
+                onUseSkill={info.onUse}
                 actions={actions}
               />
             ) : (
               <DesktopLayout
-                hud={<HudBar room={room} character={data.character} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} onHistory={() => setHistoryOpen(true)} />}
+                hud={<HudBar room={room} gameName={gameName} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} />}
                 notices={notices}
+                party={<PartyColumn room={room} selfAvatarId={data.character?.avatarId} />}
                 feed={feed}
-                side={<InfoPanel {...info} />}
+                side={
+                  <>
+                    <CharacterCard character={data.character} info={info} />
+                    <SkillGrid inventory={data.inventory} onUse={info.onUse} />
+                    <InfoPanel {...info} />
+                  </>
+                }
                 actions={actions}
               />
             )}
@@ -378,9 +420,9 @@ export function PlayRoom({
       {/* GEN-058: the Human GM has no character: the console (it reloads whenever the turn or the GM status moves), then the room's entries. */}
       {room && you && !isPlayer && (
         <div className="play-frame">
-          <div className="v3-hud">
-            <HudBar room={room} character={null} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} onHistory={() => setHistoryOpen(true)} />
-          </div>
+          <header role="banner" className="v3-hud">
+            <HudBar room={room} gameName={gameName} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} />
+          </header>
           {notices}
           {history}
           <div className="play-gm" hidden={historyOpen}>

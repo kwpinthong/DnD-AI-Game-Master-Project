@@ -215,7 +215,7 @@ describe('GEN-056 play room (web)', () => {
     expect(list.textContent).not.toMatch(/ส่งแล้ว|ยังไม่ส่ง/);
 
     fireEvent.change(actionText(), { target: { value: 'แอบตามชายเสื้อคลุมดำ' } });
-    fireEvent.click(screen.getByRole('checkbox', { name: 'ลับ' }));
+    fireEvent.click(screen.getByRole('button', { name: 'การกระทำลับ' }));
     fireEvent.click(screen.getByRole('button', { name: 'ส่ง action' }));
     expect(socket.sent.at(-1)).toEqual({ type: 'action', text: 'แอบตามชายเสื้อคลุมดำ', visibility: 'secret', rest: false });
     socket.receive({ type: 'action_accepted' });
@@ -455,10 +455,9 @@ describe('GEN-055 skills and items (web)', () => {
     socket.open();
     socket.receive(roomState());
 
-    // skills under ตัวฉัน, items + clues under กระเป๋า; both load by themselves
-    tab('ตัวฉัน');
-    const skills = await screen.findByRole('region', { name: 'ความสามารถและของ' });
-    expect((await within(skills).findByText('Ward of Light')).closest('li')!.textContent).toContain('Rank B · Passive');
+    // skills in the skill grid (ISK-175), items + clues under กระเป๋า; both load by themselves
+    const skills = await screen.findByRole('group', { name: 'สกิล' });
+    expect((await within(skills).findByRole('button', { name: 'Ward of Light' })).getAttribute('title')).toContain('Rank B · Passive');
     tab('กระเป๋า');
     const panel = await screen.findByRole('region', { name: 'ความสามารถและของ' });
     expect((await within(panel).findByText('Silver Rosary of Hearth')).closest('li')!.textContent).toContain('Rank B');
@@ -500,8 +499,9 @@ describe('GEN-155 the bag reloads when your own turn log says an item moved', ()
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === COMPACT_QUERY, addEventListener() {}, removeEventListener() {} }));
     const held = { items: [] as (typeof prism)[] };
     const socket = await open(held);
+    fireEvent.click(await screen.findByRole('button', { name: 'เมนู' }));
     fireEvent.click(await screen.findByRole('button', { name: 'กระเป๋า' }));
-    const sheet = await screen.findByRole('dialog');
+    const sheet = await screen.findByRole('dialog', { name: 'แผงข้อมูล' });
     await within(sheet).findByText('ยังไม่มีของติดตัว');
     held.items = [prism];
     socket.receive(changes(8, { stat: 'item_gained', name: 'Prism of Truth', reason: 'ได้จาก NPC' }));
@@ -571,7 +571,7 @@ describe('GEN-063 time system (web)', () => {
     const socket = await enterRoom();
     socket.receive(roomState({ phase: 'NOCTHERION', turn: 2 }, { secretUsed: true }));
     expect(screen.getByText(/คืนนี้ลับฟรี 1 เทิร์น/)).toBeTruthy();
-    const secret = screen.getByRole('checkbox', { name: 'ลับ' }) as HTMLInputElement;
+    const secret = screen.getByRole('button', { name: 'การกระทำลับ' }) as HTMLButtonElement;
     expect(secret.disabled).toBe(true);
     expect(screen.getByText('ใช้ลับฟรีของคืนนี้แล้ว รีเซ็ตเช้าวันที่ 2')).toBeTruthy();
   });
@@ -582,7 +582,8 @@ describe('GEN-063 time system (web)', () => {
     // the penalty in words: players never get the d20 change as a number (GEN-088 C3)
     expect(screen.getByRole('note').textContent).toBe('ง่วงซึมทั้งวัน: ทอยยากขึ้น เหนื่อยขึ้นทุก action');
     fireEvent.change(actionText(), { target: { value: 'นอนที่โรงเตี๊ยม' } });
-    fireEvent.click(screen.getByRole('button', { name: 'พัก' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'พัก' }));
     expect(actionText().value).toBe('พัก นอนที่โรงเตี๊ยม');
     fireEvent.click(screen.getByRole('button', { name: 'ส่ง action' }));
     // GEN-137 (Q-301 B): the button only fills the word; the server reads REST from the text (GEN-113).
@@ -596,14 +597,18 @@ describe('GEN-063 time system (web)', () => {
     const socket = await enterRoom();
     socket.receive(roomState());
     const before = socket.sent.length;
-    fireEvent.click(screen.getByRole('button', { name: 'สังเกต' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'สังเกต' }));
     expect(actionText().value).toBe('สังเกต');
     expect(socket.sent.length).toBe(before);
     fireEvent.change(actionText(), { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: 'พัก' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'พัก' }));
     expect(actionText().value).toBe('พัก');
     expect(socket.sent.length).toBe(before);
-    expect(screen.getByRole('button', { name: 'พัก' }).getAttribute('aria-pressed')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
+    expect(screen.getByRole('menuitem', { name: 'พัก' }).getAttribute('aria-pressed')).toBeNull();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
     fireEvent.click(screen.getByRole('button', { name: 'ส่ง action' }));
     expect(socket.sent.at(-1)).toEqual({ type: 'action', text: 'พัก', visibility: 'public', rest: false });
   });
@@ -613,11 +618,15 @@ describe('GEN-069 TRAIN at the guild (web)', () => {
   it('TRAIN is sent with the action (not with REST), the refusal is shown, and the sent action says TRAIN', async () => {
     const socket = await enterRoom();
     socket.receive(roomState({}));
-    fireEvent.click(screen.getByRole('button', { name: 'พัก' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'พัก' }));
     fireEvent.change(actionText(), { target: { value: 'ฝึกซ้อมที่ลานกิลด์' } });
-    fireEvent.click(screen.getByRole('button', { name: 'ฝึก TRAIN' }));
-    expect(screen.getByRole('button', { name: 'พัก' }).getAttribute('aria-pressed')).toBeNull();
-    expect(screen.getByRole('button', { name: 'ฝึก TRAIN' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'ฝึก TRAIN' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
+    expect(screen.getByRole('menuitem', { name: 'พัก' }).getAttribute('aria-pressed')).toBeNull();
+    expect(screen.getByRole('menuitemcheckbox', { name: 'ฝึก TRAIN' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
     fireEvent.click(screen.getByRole('button', { name: 'ส่ง action' }));
     expect(socket.sent.at(-1)).toEqual({ type: 'action', text: 'ฝึกซ้อมที่ลานกิลด์', visibility: 'public', rest: false, train: true });
     socket.receive({ type: 'action_rejected', code: 'train_used', message: 'วันนี้ฝึกที่กิลด์ไปแล้ว ฝึกได้วันละ 1 ครั้ง' });
@@ -728,7 +737,8 @@ describe('GEN-101 history, companions, arrival line (Q-268)', () => {
     });
     render(<App apiBaseUrl="" />);
     await openRoom();
-    fireEvent.click(within(topBar()).getByRole('button', { name: 'ประวัติ' }));
+    fireEvent.click(within(topBar()).getByRole('button', { name: 'เมนู' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ประวัติ' }));
     const back = await screen.findByRole('button', { name: /กลับ/ });
     expect(asked).toEqual(['log']);
     fireEvent.click(back);
@@ -742,7 +752,8 @@ describe('GEN-101 history, companions, arrival line (Q-268)', () => {
     });
     render(<App apiBaseUrl="" />);
     await openRoom();
-    fireEvent.click(within(topBar()).getByRole('button', { name: 'ประวัติ' }));
+    fireEvent.click(within(topBar()).getByRole('button', { name: 'เมนู' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ประวัติ' }));
     const panel = within(await screen.findByRole('region', { name: 'เล่นรอบใหม่' }));
     expect(panel.getByRole('button', { name: 'เล่นรอบใหม่' })).toBeTruthy();
     expect(await panel.findByText(/^พร้อมเล่นรอบใหม่ 0\/\d+$/)).toBeTruthy();
