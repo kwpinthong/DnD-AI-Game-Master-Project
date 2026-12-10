@@ -33,7 +33,7 @@ test('ISK_149_C7_close_game_journey', async ({ browser, request }) => {
   await admin.goto('/admin');
   await admin.getByLabel('admin code').fill(ADMIN_CODE);
   await admin.getByRole('button', { name: 'เข้า dashboard' }).click();
-  await admin.getByRole('link', { name: 'เกม', exact: true }).or(admin.getByRole('button', { name: 'เกม', exact: true })).first().click();
+  await admin.getByRole('link', { name: 'เกมทั้งหมด', exact: true }).or(admin.getByRole('button', { name: 'เกมทั้งหมด', exact: true })).first().click();
   await admin.getByRole('button', { name: `ปิดเกม ${GAME}` }).click();
 
   const dialog = admin.getByRole('dialog').or(admin.getByRole('alertdialog'));

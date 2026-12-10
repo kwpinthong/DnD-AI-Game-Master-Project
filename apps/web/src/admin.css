@@ -47,18 +47,128 @@
   margin: 0;
 }
 
+/* ISK-172 (UI-A2): full-width top bar; menu 230px on the left; the page takes the rest. A phone (< 768) keeps the scrolling tab bar of ISK-167. */
 .admin-shell__top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding-block: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: var(--line-w) solid var(--line);
+  background: var(--bg);
 }
 
 .admin-shell__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   font-family: var(--font-display);
   font-size: var(--text-lg);
+  color: var(--highlight);
   margin: 0;
+  white-space: nowrap;
+}
+
+.admin-shell__brand svg {
+  color: var(--ornament);
+  flex-shrink: 0;
+}
+
+.admin-shell__me {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--muted);
+}
+
+.admin-shell__me .chip,
+.admin-shell__me button {
+  white-space: nowrap;
+}
+
+.admin-shell__nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.admin-shell__nav .icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.admin.admin-shell__main {
+  max-width: none;
+  margin-inline: 0;
+  min-width: 0;
+  padding: var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .admin-shell__body {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .admin__nav.admin-shell__nav {
+    flex-direction: column;
+    gap: 2px;
+    overflow-x: visible;
+    margin-bottom: 0;
+    padding: var(--space-3);
+    border-bottom: 0;
+    border-right: var(--line-w) solid var(--line);
+    min-height: calc(100vh - 64px);
+    position: sticky;
+    top: 0;
+  }
+
+  .admin-shell__nav button {
+    justify-content: flex-start;
+    width: 100%;
+    text-align: left;
+    border-color: transparent;
+    background: transparent;
+    color: var(--muted);
+    border-radius: var(--radius-md);
+  }
+
+  .admin-shell__nav button:hover {
+    color: var(--text);
+  }
+
+  .admin__nav.admin-shell__nav button[aria-current='page'] {
+    background: var(--panel2);
+    color: var(--text);
+    border: var(--line-w) solid var(--highlight);
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .admin-shell__top {
+    padding-inline: var(--space-3);
+  }
+
+  .admin-shell__me {
+    gap: var(--space-2);
+  }
+
+  .admin-shell__brand {
+    font-size: var(--text-md);
+  }
+
+  .admin-shell__nav {
+    margin-inline: var(--space-3);
+    margin-top: var(--space-3);
+  }
+
+  .admin.admin-shell__main {
+    padding: var(--space-3);
+  }
 }
 
 .admin__nav button[aria-current='page'] {

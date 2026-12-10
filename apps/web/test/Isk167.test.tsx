@@ -21,7 +21,7 @@ const OVERVIEW: AiUsageOverviewResponse = {
   games: [{ game: GAME, totals: T, ceiling: { spentUsdMicros: 0, ceilingUsdMicros: 20_000_000, percent: 0, status: 'ok' }, lastCallAt: null }],
 };
 const EMPTY: AiUsageOverviewResponse = { ...OVERVIEW, totals: totals(), games: [] };
-const NAV = ['การใช้ AI', 'เกม', 'Learning library', 'ข้อมูลเกม', 'ข้อความที่ถูก 👎', 'ทบทวนสำนวน', 'ฟีดแบ็ก'];
+const NAV = ['การใช้ AI', 'เกมทั้งหมด', 'ข้อมูลเกม', 'คลังความรู้', 'คลังบทพูด NPC', 'ข้อความที่ถูกกดไม่ชอบ', 'ทบทวนสำนวน', 'ฟีดแบ็ก'];
 
 function fakeServer(overview: () => Response) {
   const f = vi.fn(async (input: RequestInfo | URL) => {
