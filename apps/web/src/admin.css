@@ -255,6 +255,25 @@
   font-size: 1.25rem;
 }
 
+/* ISK-182 (A2): summary line, then two cards side by side from 768px, stacked under it */
+.admin-usage__bar {
+  font-size: 1.125rem;
+}
+.admin-usage__pair {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  align-items: start;
+}
+.admin .admin-usage__pair > .panel.panel {
+  margin-top: 0;
+}
+@media (min-width: 768px) {
+  .admin-usage__pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 /* ISK-166: ทบทวนสำนวน in two columns on a wide screen (signals + proposals | voice + rounds + NPC lines) */
 @media (min-width: 1024px) {
   .style-review__cols {

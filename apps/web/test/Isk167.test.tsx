@@ -70,6 +70,7 @@ describe('ISK-167', () => {
     windowWidth(1366);
     fakeServer(() => Response.json(OVERVIEW));
     await signIn();
+    fireEvent.click(await screen.findByRole('button', { name: 'รายละเอียด token' }));
     const table = await screen.findByRole('table', { name: 'ยอดรวมทุกเกม (ตาราง)' });
     within(table).getByText('2,800');
     const pTot = table.closest('section.panel');

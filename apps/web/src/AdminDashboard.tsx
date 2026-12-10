@@ -289,10 +289,12 @@ function Dashboard({
       ) : (
         <>
           <Panel title="ยอดรวมทุกเกม" audience="private">
-            {overview.totals.calls === 0 ? <EmptyState title="ยังไม่มีการเรียก AI" /> : <TotalsTable label="ยอดรวมทุกเกม (ตาราง)" totals={overview.totals} />}
+            {overview.totals.calls === 0 ? <EmptyState title="ยังไม่มีการเรียก AI" /> : <UsageSummary totals={overview.totals} />}
             <p>อัปเดตล่าสุด {new Date(overview.generatedAt).toLocaleTimeString('th-TH', { hour12: false })} (อัปเดตเองทุก {USAGE_POLL_MS / 1000} วินาที)</p>
           </Panel>
-          <Panel title="การใช้ AI แยกรายเกม" audience="private">
+          <div className="admin-usage__pair">
+          <Panel title="ต่อเกม" audience="private">
+          <h3>ต่อเกม</h3>
           <ResponsiveTable
             label="รายเกม"
             empty="ยังไม่มีเกม"
@@ -324,6 +326,19 @@ function Dashboard({
             }))}
           />
           </Panel>
+          <Panel title="การเรียกที่ล้มเหลว" audience="private">
+            <h3>การเรียกที่ล้มเหลว</h3>
+            <ResponsiveTable
+              label="ชนิดที่ล้มเหลว"
+              empty="ยังไม่มีการเรียกที่ล้มเหลว"
+              columns={[
+                { key: 'kind', header: 'ชนิด', rowHeader: true },
+                { key: 'count', header: 'จำนวน' },
+              ]}
+              rows={overview.failures.map((f) => ({ kind: FAILURE_LABEL[f.kind] ?? f.kind, count: n(f.count) }))}
+            />
+          </Panel>
+          </div>
         </>
       )}
       {selected && detail && <GameUsage usage={detail} onClose={() => setSelected(undefined)} />}
@@ -379,7 +394,21 @@ function Ceiling({ ceiling }: { ceiling: UsageCeiling }) {
   );
 }
 
-function TotalsTable({ label, totals }: { label: string; totals: UsageTotals }) {
+/** A2: one summary line; the token numbers sit behind a button (rendered only when open). */
+function UsageSummary({ totals }: { totals: UsageTotals }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <p className="admin-usage__bar">{`เรียก AI ${n(totals.calls)} ครั้ง · สำเร็จ ${n(totals.okCalls)} · ล้มเหลว ${n(totals.failedCalls)} · ค่าใช้จ่าย ${costText(totals)}`}</p>
+      <Button aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        รายละเอียด token
+      </Button>
+      {open && <TotalsTable label="ยอดรวมทุกเกม (ตาราง)" totals={totals} tokensOnly />}
+    </>
+  );
+}
+
+function TotalsTable({ label, totals, tokensOnly }: { label: string; totals: UsageTotals; tokensOnly?: boolean }) {
   const rows: [string, string][] = [
     ['call ทั้งหมด', n(totals.calls)],
     ['สำเร็จ', n(totals.okCalls)],
@@ -389,7 +418,7 @@ function TotalsTable({ label, totals }: { label: string; totals: UsageTotals }) 
     ['cache write', n(totals.cacheWriteTokens)],
     ['output', n(totals.outputTokens)],
     ['ค่าใช้จ่ายประมาณ', costText(totals)],
-  ];
+  ].slice(tokensOnly ? 3 : 0, tokensOnly ? 7 : undefined) as [string, string][];
   return (
     <table aria-label={label}>
       <tbody>
