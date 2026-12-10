@@ -299,6 +299,10 @@
   cursor: pointer;
 }
 
+.admin-usage__pair .agames__name {
+  white-space: nowrap;
+}
+
 .agames__name:hover:not(:disabled) {
   background: transparent;
   text-decoration: underline;

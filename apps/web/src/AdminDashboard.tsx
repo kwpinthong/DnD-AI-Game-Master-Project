@@ -310,6 +310,7 @@ function Dashboard({
               game: (
                 <button
                   type="button"
+                  className="agames__name"
                   onClick={() => {
                     setDetail(undefined);
                     setSelected(game.id);

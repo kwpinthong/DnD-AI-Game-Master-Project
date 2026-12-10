@@ -44,6 +44,27 @@ describe('ISK-182', () => {
     expect(await screen.findByRole('region', { name: 'เกม เกมที่ลบแล้ว (g-0001)' })).toBeTruthy();
   });
 
+  it('ISK-187_C1_usage_name_plain', async () => {
+    open('normal');
+    const card = await screen.findByRole('region', { name: 'ต่อเกม' });
+    const btn = within(card).getByRole('button', { name: 'เมืองก่อนอุกกาบาต' });
+    expect(btn.className).toMatch(/\bagames__name\b/);
+    expect(btn.className).not.toMatch(/\bbtn\b/);
+    fireEvent.click(btn);
+    expect(await screen.findByRole('region', { name: 'เกม เกมที่ลบแล้ว (g-0001)' })).toBeTruthy();
+  });
+
+  it('ISK-187_C2_games_name_unchanged', async () => {
+    cleanup();
+    render(<AdminDashboard apiBaseUrl={mockBaseUrl('admin-games', `u${++cell}`)} />);
+    fireEvent.click(screen.getByRole('button', { name: 'เกมทั้งหมด' }));
+    const btn = await screen.findByRole('button', { name: 'เมืองก่อนอุกกาบาต' });
+    expect(btn.className).toMatch(/\bagames__name\b/);
+    expect(btn.className).not.toMatch(/\bbtn\b/);
+    fireEvent.click(btn);
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+  });
+
   it('ISK-182_C3_failures_card_and_empty', async () => {
     open('normal');
     const card = await screen.findByRole('region', { name: 'การเรียกที่ล้มเหลว' });
