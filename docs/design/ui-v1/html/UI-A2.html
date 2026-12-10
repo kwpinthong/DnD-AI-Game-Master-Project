@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><title>ผู้ดูแล · การใช้ AI</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&amp;family=Trirong:wght@500;600&amp;display=swap">
+<style>
+
+*{box-sizing:border-box}body{margin:0}
+:root{--bg:#0F1A2B;--bg2:#0B1422;--panel:#16243A;--panel2:#1D2C45;--line:#2B3F5A;--text:#E8EEF5;--muted:#9FB0C3;--accent:#3CCFC0;--onacc:#0B1422;--hl:#F0B44C;--gold:#C9A45C;
+--buff:#8FD18B;--debuff:#F4877A;--curse:#C3B1F5;--off:#F3A55B;--def:#3CCFC0;--mind:#C3B1F5;--own:#2E2A1C;--line-strong:#4A6280;--accent-hover:#5BE0D3;--hl-hi:#FFD58A;--placeholder:#8597AC;--text-soft:var(--text-soft);--r:10px;--body:'Anuphan',sans-serif;--disp:'Trirong',serif}
+.app{font-family:var(--body);color:var(--text);background:var(--bg);font-size:15px;line-height:1.6;position:relative;overflow:hidden}
+.app ::selection{background:color-mix(in srgb,var(--hl) 40%,transparent);color:var(--text)}
+.app h3{font-size:17px}
+.app h1,.app h2,.app h3{font-family:var(--disp);margin:0;font-weight:600;line-height:1.3;text-wrap:balance}
+.app p{margin:0}
+.app :focus-visible{outline:2px solid var(--hl);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.muted{color:var(--muted)}.num{font-variant-numeric:tabular-nums}
+.stars{background:radial-gradient(1200px 600px at 80% -10%,rgba(240,180,76,.10),transparent 60%),radial-gradient(900px 500px at 0% 100%,rgba(60,207,192,.08),transparent 60%),var(--bg)}
+/* shell */
+.top{display:flex;align-items:center;gap:20px;height:64px;padding:0 28px;border-bottom:1px solid var(--line);background:rgba(11,20,34,.85);position:relative;z-index:2}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-weight:600;font-size:19px;color:var(--hl);white-space:nowrap}
+.brand svg{color:var(--gold)}
+.nav{display:flex;gap:4px;margin-left:12px}
+.nav a{color:var(--muted);text-decoration:none;padding:8px 14px;border-radius:8px;font-weight:500}
+.nav a[aria-current=page]{color:var(--text);background:var(--panel2);outline:1px solid color-mix(in srgb,var(--hl) 55%,transparent);outline-offset:-1px}
+.me{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+/* panels */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;min-width:0;position:relative}
+.panel>h2{font-size:20px;margin-bottom:12px}
+.frame{border:34px solid transparent;border-image:url(img/kit-panel.webp) 40 fill / 34px stretch;padding:6px 10px;position:relative}
+.frame.tight{border-width:26px;border-image-width:26px}
+.divider{height:26px;background:url(img/kit-divider.webp) center/contain no-repeat;margin:4px 0}
+.banner{height:64px;display:grid;place-items:center;border:20px solid transparent;border-image:url(img/kit-banner.webp) 30 fill / 20px stretch;font-family:var(--disp);font-size:22px;color:var(--hl)}
+/* controls */
+.btn{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn:hover{border-color:var(--gold)}
+.btn.primary{background:var(--accent);color:var(--onacc);border-color:var(--accent)}
+.btn.primary:hover{background:var(--accent-hover)}
+.btn.ghost{background:transparent}
+.btn.danger{background:transparent;color:var(--debuff);border-color:color-mix(in srgb,var(--debuff) 55%,transparent)}
+.btn.sm{min-height:40px;padding:0 12px;font-size:14px}
+.btn.icon{width:44px;padding:0}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.ornate{font:inherit;font-family:var(--disp);font-size:19px;font-weight:600;color:var(--hl);min-height:60px;padding:0 34px;border:18px solid transparent;border-image:url(img/kit-btn.webp) 24 fill / 18px stretch;background:none;display:inline-flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;white-space:nowrap}
+.ornate.on{border-image-source:url(img/kit-btn-hover.webp);color:var(--hl-hi)}
+.ornate[disabled]{opacity:.45;filter:saturate(.4);cursor:not-allowed}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label,.lbl{font-size:13px;color:var(--muted);font-weight:500}
+.input{font:inherit;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg2);color:var(--text);width:100%;caret-color:var(--hl)}
+.input::placeholder{color:var(--placeholder)}
+textarea.input{padding:10px 12px;resize:none;line-height:1.6}
+.input.err{border-color:var(--debuff)}
+.errtxt{font-size:13px;color:var(--debuff);display:flex;gap:6px;align-items:center}
+.help{font-size:13px;color:var(--muted)}
+.seg{display:flex;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;flex:1;min-height:44px;cursor:pointer;border:0;background:transparent;color:var(--muted);padding:0 12px}
+.seg button[aria-checked=true]{background:color-mix(in srgb,var(--hl) 16%,var(--panel2));color:var(--text);font-weight:600}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;min-height:44px;padding:0 16px;border:0;background:none;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--hl);font-weight:600}
+.switch{display:inline-flex;align-items:center;gap:10px;font:inherit;font-size:14px;color:var(--text);background:none;border:0;padding:0;min-height:44px;cursor:pointer}
+.switch i{width:42px;height:24px;border-radius:99px;background:var(--line);position:relative;flex:none}
+.switch i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--muted)}
+.switch.on i{background:color-mix(in srgb,var(--accent) 45%,var(--line))}.switch.on i::after{left:21px;background:var(--accent)}
+/* identity */
+.av{border-radius:50%;flex:none;object-fit:cover;border:2px solid var(--gold);box-shadow:0 0 0 2px var(--bg2),0 4px 12px rgba(0,0,0,.4);background:var(--panel2)}
+.ico{border-radius:8px;flex:none;display:block;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px 2px 3px;font-family:inherit;border-radius:99px;font-size:13px;font-weight:500;border:1px solid currentColor;white-space:nowrap;line-height:1.5}
+.chip img{width:22px;height:22px;border-radius:50%}
+.chip.buff{color:var(--buff);background:color-mix(in srgb,var(--buff) 12%,transparent)}
+.chip.debuff{color:var(--debuff);background:color-mix(in srgb,var(--debuff) 12%,transparent)}
+.chip.curse{color:var(--curse);background:color-mix(in srgb,var(--curse) 14%,transparent);border-style:dashed}
+.chip.meta{color:var(--muted);border-color:var(--line);padding-left:10px}
+.chip.ok{color:var(--buff);border-color:color-mix(in srgb,var(--buff) 50%,transparent);padding-left:10px}
+.chip.warn{color:var(--hl);border-color:color-mix(in srgb,var(--hl) 50%,transparent);padding-left:10px}
+.chip.bad{color:var(--debuff);border-color:color-mix(in srgb,var(--debuff) 50%,transparent);padding-left:10px}
+.cat{font-size:13px;font-weight:600;padding:1px 8px;border-radius:99px;border:1px solid currentColor}
+.cat.buff{color:var(--buff)}.cat.debuff{color:var(--debuff)}.cat.off{color:var(--off)}.cat.def{color:var(--def)}.cat.mind{color:var(--mind);border-style:dashed}
+.rank{font-family:var(--disp);font-weight:600;color:var(--hl)}
+.bar{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.bar>div{display:flex;justify-content:space-between}
+.bar>span{display:block;height:8px;border-radius:99px;background:var(--bg2);overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;border-radius:99px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:13px;color:var(--muted);font-weight:600;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);vertical-align:middle}
+tr.sel td{background:color-mix(in srgb,var(--hl) 7%,transparent)}
+code{font-family:ui-monospace,monospace;font-size:12px;color:var(--muted)}
+.scrim{position:absolute;inset:0;background:rgba(6,11,20,.72);backdrop-filter:blur(2px);display:grid;place-items:center;z-index:5}
+.toast{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--gold);padding:10px 18px;border-radius:99px;display:flex;gap:8px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:6}
+.skel{background:linear-gradient(90deg,var(--panel2),#24365280,var(--panel2));border-radius:6px}
+.empty{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;color:var(--muted);padding:28px}
+.state{font-size:13px;font-weight:600;color:var(--muted)}
+.dtabs{display:flex;gap:8px;flex-wrap:wrap}.dtabs button{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line-strong);background:transparent;color:var(--muted);cursor:pointer}.dtabs button[aria-selected=true]{color:var(--hl);border-color:var(--hl);background:color-mix(in srgb,var(--hl) 10%,transparent)}
+.turn{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:10px;border:1px solid var(--line-strong);background:var(--bg2)}
+
+</style></head><body>
+<div class="app stars" style="width:1366px;min-height:900px">
+<header class="top"><div class="brand"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 10a4 4 0 1 0-1.2 2.8L20 20M17 17l2-2"></path></svg><span>Isekai · ผู้ดูแล</span></div><div class="me"><span class="chip meta"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 10a4 4 0 1 0-1.2 2.8L20 20M17 17l2-2"></path></svg>&nbsp;เหลือ 11 ชม.</span><button class="btn sm ghost" type="button">ออกจากระบบ</button></div></header>
+<div style="display:grid;grid-template-columns:230px minmax(0,1fr);height:836px"><nav aria-label="ผู้ดูแล" style="border-right:1px solid var(--line);padding:16px 12px;background:rgba(11,20,34,.6)"><ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px"><li><a href="#" aria-current=page style="display:flex;gap:10px;align-items:center;min-height:42px;padding:0 12px;border-radius:8px;text-decoration:none;color:var(--text);background:var(--panel2);outline:1px solid color-mix(in srgb,var(--hl) 55%,transparent);outline-offset:-1px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21c0-4 3-6 7-6s7 2 7 6 M16 3.5a4 4 0 0 1 0 7.5 M22 21c0-3-1.5-5-4-5.7"></path></svg>การใช้ AI</a></li><li><a href="#"  style="display:flex;gap:10px;align-items:center;min-height:42px;padding:0 12px;border-radius:8px;text-decoration:none;color:var(--muted);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 21V5"></path></svg>เกมทั้งหมด</a></li><li><a href="#"  style="display:flex;gap:10px;align-items:center;min-height:42px;padding:0 12px;border-radius:8px;text-decoration:none;color:var(--muted);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4"></path></svg>ข้อมูลเกม</a></li><li><a href="#"  style="display:flex;gap:10px;align-items:center;min-height:42px;padding:0 12px;border-radius:8px;text-decoration:none;color:var(--muted);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 21V5"></path></svg>คลังความรู้</a></li><li><a href="#"  style="display:flex;gap:10px;align-items:center;min-height:42px;padding:0 12px;border-radius:8px;text-decoration:none;color:var(--muted);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21c0-4 3-6 7-6s7 2 7 6 M16 3.5a4 4 0 0 1 0 7.5 M22 21c0-3-1.5-5-4-5.7"></path></svg>คลังบทพูด NPC</a></li><li><a href="#"  style="display:flex;gap:10px;align-items:center;min-height:42px;padding:0 12px;border-radius:8px;text-decoration:none;color:var(--muted);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V3H5.7a2 2 0 0 0-2 1.7l-1.4 9A2 2 0 0 0 4.3 16H10z M17 3h3v10h-3"></path></svg>ข้อความที่ถูกกดไม่ชอบ</a></li><li><a href="#"  style="display:flex;gap:10px;align-items:center;min-height:42px;padding:0 12px;border-radius:8px;text-decoration:none;color:var(--muted);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"></path></svg>ทบทวนสำนวน</a></li></ul></nav>
+<main style="padding:24px 28px;display:flex;flex-direction:column;gap:18px;min-width:0;overflow:hidden"><h1 style="font-size:30px">การใช้ AI</h1><p class="panel" style="display:flex;gap:28px;align-items:center;padding:14px 18px;font-size:15px"><span>วันนี้ใช้ <strong class="num" style="color:var(--hl)">฿184</strong> จากงบ ฿300</span><span>เรียก AI <strong class="num">2,418</strong> ครั้งใน 24 ชม.</span><span>ถูกตีกลับ <strong class="num" style="color:var(--debuff)">37</strong> ครั้ง (1.5%)</span></p>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px"><section class="panel"><h2>ต่อเกม</h2><table><thead><tr><th>เกม</th><th>เรียก</th><th>token</th><th>ค่าใช้จ่าย</th><th></th></tr></thead><tbody><tr><td><strong>หุบเขาเถ้าถ่าน</strong></td><td class="num">1,204</td><td class="num">1.9M</td><td class="num">฿92</td><td><a href="#" style="color:var(--accent)">ดู</a></td></tr><tr><td><strong>หอระฆังเงียบ</strong></td><td class="num">688</td><td class="num">1.1M</td><td class="num">฿51</td><td><a href="#" style="color:var(--accent)">ดู</a></td></tr><tr><td><strong>ทะเลสาบกระจก</strong></td><td class="num">526</td><td class="num">0.8M</td><td class="num">฿41</td><td><a href="#" style="color:var(--accent)">ดู</a></td></tr></tbody></table></section>
+<section class="panel"><h2>AI ตอบที่ถูกตีกลับ</h2><table><thead><tr><th>เวลา</th><th>เกม</th><th>เหตุผล</th><th>รหัส</th></tr></thead><tbody><tr><td class="num">16:02</td><td>หุบเขาเถ้าถ่าน</td><td>JSON ไม่ครบ</td><td><code>schema_invalid</code></td></tr><tr><td class="num">15:47</td><td>หอระฆังเงียบ</td><td>เปิดเผยค่าที่ซ่อน</td><td><code>leak_hidden</code></td></tr><tr><td class="num">15:31</td><td>หุบเขาเถ้าถ่าน</td><td>ยาวเกิน 200 ตัว</td><td><code>too_long</code></td></tr></tbody></table></section></div></main></div>
+</div></body></html>

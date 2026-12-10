@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><title>มือถือ · GM และผู้ดูแล</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&amp;family=Trirong:wght@500;600&amp;display=swap">
+<style>
+
+*{box-sizing:border-box}body{margin:0}
+:root{--bg:#0F1A2B;--bg2:#0B1422;--panel:#16243A;--panel2:#1D2C45;--line:#2B3F5A;--text:#E8EEF5;--muted:#9FB0C3;--accent:#3CCFC0;--onacc:#0B1422;--hl:#F0B44C;--gold:#C9A45C;
+--buff:#8FD18B;--debuff:#F4877A;--curse:#C3B1F5;--off:#F3A55B;--def:#3CCFC0;--mind:#C3B1F5;--own:#2E2A1C;--line-strong:#4A6280;--accent-hover:#5BE0D3;--hl-hi:#FFD58A;--placeholder:#8597AC;--text-soft:var(--text-soft);--r:10px;--body:'Anuphan',sans-serif;--disp:'Trirong',serif}
+.app{font-family:var(--body);color:var(--text);background:var(--bg);font-size:15px;line-height:1.6;position:relative;overflow:hidden}
+.app ::selection{background:color-mix(in srgb,var(--hl) 40%,transparent);color:var(--text)}
+.app h3{font-size:17px}
+.app h1,.app h2,.app h3{font-family:var(--disp);margin:0;font-weight:600;line-height:1.3;text-wrap:balance}
+.app p{margin:0}
+.app :focus-visible{outline:2px solid var(--hl);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.muted{color:var(--muted)}.num{font-variant-numeric:tabular-nums}
+.stars{background:radial-gradient(1200px 600px at 80% -10%,rgba(240,180,76,.10),transparent 60%),radial-gradient(900px 500px at 0% 100%,rgba(60,207,192,.08),transparent 60%),var(--bg)}
+/* shell */
+.top{display:flex;align-items:center;gap:20px;height:64px;padding:0 28px;border-bottom:1px solid var(--line);background:rgba(11,20,34,.85);position:relative;z-index:2}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-weight:600;font-size:19px;color:var(--hl);white-space:nowrap}
+.brand svg{color:var(--gold)}
+.nav{display:flex;gap:4px;margin-left:12px}
+.nav a{color:var(--muted);text-decoration:none;padding:8px 14px;border-radius:8px;font-weight:500}
+.nav a[aria-current=page]{color:var(--text);background:var(--panel2);outline:1px solid color-mix(in srgb,var(--hl) 55%,transparent);outline-offset:-1px}
+.me{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+/* panels */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;min-width:0;position:relative}
+.panel>h2{font-size:20px;margin-bottom:12px}
+.frame{border:34px solid transparent;border-image:url(img/kit-panel.webp) 40 fill / 34px stretch;padding:6px 10px;position:relative}
+.frame.tight{border-width:26px;border-image-width:26px}
+.divider{height:26px;background:url(img/kit-divider.webp) center/contain no-repeat;margin:4px 0}
+.banner{height:64px;display:grid;place-items:center;border:20px solid transparent;border-image:url(img/kit-banner.webp) 30 fill / 20px stretch;font-family:var(--disp);font-size:22px;color:var(--hl)}
+/* controls */
+.btn{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn:hover{border-color:var(--gold)}
+.btn.primary{background:var(--accent);color:var(--onacc);border-color:var(--accent)}
+.btn.primary:hover{background:var(--accent-hover)}
+.btn.ghost{background:transparent}
+.btn.danger{background:transparent;color:var(--debuff);border-color:color-mix(in srgb,var(--debuff) 55%,transparent)}
+.btn.sm{min-height:40px;padding:0 12px;font-size:14px}
+.btn.icon{width:44px;padding:0}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.ornate{font:inherit;font-family:var(--disp);font-size:19px;font-weight:600;color:var(--hl);min-height:60px;padding:0 34px;border:18px solid transparent;border-image:url(img/kit-btn.webp) 24 fill / 18px stretch;background:none;display:inline-flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;white-space:nowrap}
+.ornate.on{border-image-source:url(img/kit-btn-hover.webp);color:var(--hl-hi)}
+.ornate[disabled]{opacity:.45;filter:saturate(.4);cursor:not-allowed}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label,.lbl{font-size:13px;color:var(--muted);font-weight:500}
+.input{font:inherit;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg2);color:var(--text);width:100%;caret-color:var(--hl)}
+.input::placeholder{color:var(--placeholder)}
+textarea.input{padding:10px 12px;resize:none;line-height:1.6}
+.input.err{border-color:var(--debuff)}
+.errtxt{font-size:13px;color:var(--debuff);display:flex;gap:6px;align-items:center}
+.help{font-size:13px;color:var(--muted)}
+.seg{display:flex;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;flex:1;min-height:44px;cursor:pointer;border:0;background:transparent;color:var(--muted);padding:0 12px}
+.seg button[aria-checked=true]{background:color-mix(in srgb,var(--hl) 16%,var(--panel2));color:var(--text);font-weight:600}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;min-height:44px;padding:0 16px;border:0;background:none;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--hl);font-weight:600}
+.switch{display:inline-flex;align-items:center;gap:10px;font:inherit;font-size:14px;color:var(--text);background:none;border:0;padding:0;min-height:44px;cursor:pointer}
+.switch i{width:42px;height:24px;border-radius:99px;background:var(--line);position:relative;flex:none}
+.switch i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--muted)}
+.switch.on i{background:color-mix(in srgb,var(--accent) 45%,var(--line))}.switch.on i::after{left:21px;background:var(--accent)}
+/* identity */
+.av{border-radius:50%;flex:none;object-fit:cover;border:2px solid var(--gold);box-shadow:0 0 0 2px var(--bg2),0 4px 12px rgba(0,0,0,.4);background:var(--panel2)}
+.ico{border-radius:8px;flex:none;display:block;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px 2px 3px;font-family:inherit;border-radius:99px;font-size:13px;font-weight:500;border:1px solid currentColor;white-space:nowrap;line-height:1.5}
+.chip img{width:22px;height:22px;border-radius:50%}
+.chip.buff{color:var(--buff);background:color-mix(in srgb,var(--buff) 12%,transparent)}
+.chip.debuff{color:var(--debuff);background:color-mix(in srgb,var(--debuff) 12%,transparent)}
+.chip.curse{color:var(--curse);background:color-mix(in srgb,var(--curse) 14%,transparent);border-style:dashed}
+.chip.meta{color:var(--muted);border-color:var(--line);padding-left:10px}
+.chip.ok{color:var(--buff);border-color:color-mix(in srgb,var(--buff) 50%,transparent);padding-left:10px}
+.chip.warn{color:var(--hl);border-color:color-mix(in srgb,var(--hl) 50%,transparent);padding-left:10px}
+.chip.bad{color:var(--debuff);border-color:color-mix(in srgb,var(--debuff) 50%,transparent);padding-left:10px}
+.cat{font-size:13px;font-weight:600;padding:1px 8px;border-radius:99px;border:1px solid currentColor}
+.cat.buff{color:var(--buff)}.cat.debuff{color:var(--debuff)}.cat.off{color:var(--off)}.cat.def{color:var(--def)}.cat.mind{color:var(--mind);border-style:dashed}
+.rank{font-family:var(--disp);font-weight:600;color:var(--hl)}
+.bar{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.bar>div{display:flex;justify-content:space-between}
+.bar>span{display:block;height:8px;border-radius:99px;background:var(--bg2);overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;border-radius:99px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:13px;color:var(--muted);font-weight:600;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);vertical-align:middle}
+tr.sel td{background:color-mix(in srgb,var(--hl) 7%,transparent)}
+code{font-family:ui-monospace,monospace;font-size:12px;color:var(--muted)}
+.scrim{position:absolute;inset:0;background:rgba(6,11,20,.72);backdrop-filter:blur(2px);display:grid;place-items:center;z-index:5}
+.toast{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--gold);padding:10px 18px;border-radius:99px;display:flex;gap:8px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:6}
+.skel{background:linear-gradient(90deg,var(--panel2),#24365280,var(--panel2));border-radius:6px}
+.empty{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;color:var(--muted);padding:28px}
+.state{font-size:13px;font-weight:600;color:var(--muted)}
+.dtabs{display:flex;gap:8px;flex-wrap:wrap}.dtabs button{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line-strong);background:transparent;color:var(--muted);cursor:pointer}.dtabs button[aria-selected=true]{color:var(--hl);border-color:var(--hl);background:color-mix(in srgb,var(--hl) 10%,transparent)}
+.turn{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:10px;border:1px solid var(--line-strong);background:var(--bg2)}
+.phones{display:flex;gap:44px;padding:40px 48px;height:100%;align-items:flex-start}
+.pcol{display:flex;flex-direction:column;gap:12px}.cap{font-weight:600;color:var(--muted);font-size:14px}
+.phone{width:390px;height:844px;overflow:hidden;border-radius:30px;border:1px solid var(--line);position:relative;display:flex;flex-direction:column;background:var(--bg);box-shadow:0 30px 60px rgba(0,0,0,.45)}
+.phone .top{height:56px;padding:0 16px}.phone .nav{display:none}.phone .btn.sm{min-height:44px}
+</style></head><body>
+<div class="app stars" style="width:1366px;min-height:1000px">
+<div class="phones"><div class="pcol"><div class="cap">GM console · 390</div><div class="phone"><header class="top"><span class="chip warn">GM</span><h1 style="font-size:15px;font-family:var(--body)">หุบเขาเถ้าถ่าน</h1><span class="num" style="margin-left:auto;color:var(--hl);font-size:13px;font-weight:600">รอต้น · 0:48</span></header><div class="tabs" role="tablist" style="padding:0 8px"><button role="tab" aria-selected="true">บทพูด</button><button role="tab" aria-selected="false">สถานะ</button><button role="tab" aria-selected="false">เหตุการณ์</button></div>
+<div style="padding:12px 16px;display:flex;flex-direction:column;gap:10px"><button type="button" role="switch" aria-checked="false" class="switch "><i></i>อนุมัติอัตโนมัติ</button><div style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);display:flex;flex-direction:column;gap:8px"><div style="display:flex;gap:10px;align-items:center"><img class="av" src="img/avatar-07.webp" alt="" width="34" height="34"/><strong style="font-size:14px">อาจารย์เซเรน</strong></div><p style="font-size:14px">อย่าเพิ่งเข้าไป ข้าได้ยินเสียงบางอย่างขยับอยู่ในความมืด</p><div style="display:flex;gap:8px"><button class="btn sm primary" type="button" style="flex:1">ส่ง</button><button class="btn sm" type="button" style="flex:1">แก้</button></div></div><div style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);display:flex;flex-direction:column;gap:8px"><div style="display:flex;gap:10px;align-items:center"><img class="av" src="img/avatar-08.webp" alt="" width="34" height="34"/><strong style="font-size:14px">นายหญิงโรซา</strong></div><p style="font-size:14px">ราคานี้รวมคำแนะนำจากข้าแล้ว จะรับไหมล่ะ</p><div style="display:flex;gap:8px"><button class="btn sm primary" type="button" style="flex:1">ส่ง</button><button class="btn sm" type="button" style="flex:1">แก้</button></div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="chip curse"><img src="img/status-fear.webp" alt=""/>หวาดกลัว · ไค</span><span class="chip curse"><img src="img/status-soul-miasma.webp" alt=""/>ไอวิญญาณกัดกิน · ต้น</span></div></div></div></div><div class="pcol"><div class="cap">ผู้ดูแล: ข้อมูลเกม · 390</div><div class="phone"><header class="top"><h1 class="brand" style="font-size:16px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 10a4 4 0 1 0-1.2 2.8L20 20M17 17l2-2"></path></svg>ข้อมูลเกม</h1><button class="btn icon ghost" type="button" aria-label="เมนู" style="margin-left:auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button></header>
+<div style="padding:12px 16px;display:flex;flex-direction:column;gap:10px;overflow:hidden"><select class="input" aria-label="ชุดข้อมูล"><option>ความสามารถ (33)</option></select><input class="input" placeholder="ค้นหาชื่อ" aria-label="ค้นหา"/><div style="display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)"><img class="ico" src="img/skill-the-first-light.webp" alt="" width="44" height="44"/><div style="flex:1;min-width:0"><strong style="font-size:14px">The First Light</strong><div style="display:flex;gap:6px;align-items:center"><span class="cat buff">บัฟ</span><span class="rank" style="font-size:13px">SS</span></div></div></div><div style="display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)"><img class="ico" src="img/skill-grace-of-dawn.webp" alt="" width="44" height="44"/><div style="flex:1;min-width:0"><strong style="font-size:14px">Grace of Dawn</strong><div style="display:flex;gap:6px;align-items:center"><span class="cat buff">บัฟ</span><span class="rank" style="font-size:13px">S</span></div></div></div><div style="display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)"><img class="ico" src="img/skill-venom-of-despair.webp" alt="" width="44" height="44"/><div style="flex:1;min-width:0"><strong style="font-size:14px">Venom of Despair</strong><div style="display:flex;gap:6px;align-items:center"><span class="cat debuff">ดีบัฟ</span><span class="rank" style="font-size:13px">A</span></div></div></div><div style="display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)"><img class="ico" src="img/skill-abyssal-miasma.webp" alt="" width="44" height="44"/><div style="flex:1;min-width:0"><strong style="font-size:14px">Abyssal Miasma</strong><div style="display:flex;gap:6px;align-items:center"><span class="cat debuff">ดีบัฟ</span><span class="rank" style="font-size:13px">S</span></div></div></div><div style="display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)"><img class="ico" src="img/skill-stasis-anchor.webp" alt="" width="44" height="44"/><div style="flex:1;min-width:0"><strong style="font-size:14px">Stasis Anchor</strong><div style="display:flex;gap:6px;align-items:center"><span class="cat debuff">ดีบัฟ</span><span class="rank" style="font-size:13px">B</span></div></div></div><div style="display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)"><img class="ico" src="img/skill-neutral-guard.webp" alt="" width="44" height="44"/><div style="flex:1;min-width:0"><strong style="font-size:14px">Neutral Guard</strong><div style="display:flex;gap:6px;align-items:center"><span class="cat def">ป้องกัน</span><span class="rank" style="font-size:13px">B</span></div></div></div></div></div></div><div class="pcol"><div class="cap">ผู้ดูแล: เกมทั้งหมด · 390</div><div class="phone"><header class="top"><h1 class="brand" style="font-size:16px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 10a4 4 0 1 0-1.2 2.8L20 20M17 17l2-2"></path></svg>เกมทั้งหมด</h1><button class="btn icon ghost" type="button" aria-label="เมนู" style="margin-left:auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button></header><div style="padding:12px 16px;display:flex;flex-direction:column;gap:10px"><div style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:center;gap:8px"><strong>หุบเขาเถ้าถ่าน</strong><span class="chip ok" style="margin-left:auto">กำลังเล่น</span></div><div class="help num" style="font-size:13px">วัน 3/10 · 4 คน · ฿92</div><button class="btn sm danger" type="button">ปิดเกม</button></div><div style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:center;gap:8px"><strong>หอระฆังเงียบ</strong><span class="chip warn" style="margin-left:auto">เตรียมตัว</span></div><div class="help num" style="font-size:13px">วัน — · 2 คน · ฿51</div><button class="btn sm danger" type="button">ปิดเกม</button></div><div style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:center;gap:8px"><strong>ทะเลสาบกระจก</strong><span class="chip meta" style="margin-left:auto">จบแล้ว</span></div><div class="help num" style="font-size:13px">วัน 10/10 · 5 คน · ฿41</div></div></div></div></div></div>
+</div></body></html>
