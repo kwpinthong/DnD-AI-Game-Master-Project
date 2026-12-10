@@ -402,10 +402,10 @@ export const TABLE_SETS: Readonly<Record<string, TableSet>> = {
   },
   Personality_Options: {
     fields: [
-      { key: 'category', label: 'หมวด', kind: 'enum', options: PERSONALITY_CATEGORIES },
+      { key: 'category', label: 'หมวด (trait=นิสัยหลัก fear=สิ่งที่กลัว goal=เป้าหมาย quirk=นิสัยแปลก)', kind: 'enum', options: PERSONALITY_CATEGORIES },
       { key: 'id', label: 'id (a-z 0-9 -)', kind: 'text' },
-      { key: 'text', label: 'ข้อความ (ไม่เกิน 120 ตัว)', kind: 'text' },
-      { key: 'hidden', label: 'ซ่อน (ไม่ให้ปุ่มสุ่มใช้)', kind: 'bool' },
+      { key: 'text', label: 'ข้อความ (≤120 ตัว)', kind: 'textarea' },
+      { key: 'hidden', label: 'ซ่อน (ไม่ให้สุ่ม)', kind: 'bool' },
     ],
     columns: [
       { key: 'title', label: 'ข้อความ' },
