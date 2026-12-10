@@ -63,7 +63,7 @@ function fakeServer() {
 
 async function openVoice() {
   render(<GameDataEditor apiBaseUrl="" token="adm-1" onForbidden={() => {}} />);
-  fireEvent.click(await screen.findByRole('button', { name: /^Voice \(/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /^เสียง NPC / }));
   return screen.findByRole('group', { name: 'NPC beggar' });
 }
 const rule = (n: number) => screen.getByRole('group', { name: new RegExp(`^กฎ ${n}:`) });
@@ -79,8 +79,8 @@ describe('Voice form (GEN-192)', () => {
   it('C1: the list and the form show how many rules and NPC profiles the Voice set has', async () => {
     fakeServer();
     render(<GameDataEditor apiBaseUrl="" token="adm-1" onForbidden={() => {}} />);
-    expect(await screen.findByRole('button', { name: 'Voice (กฎ 2 · NPC 2)' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Voice (กฎ 2 · NPC 2)' }));
+    expect(await screen.findByRole('button', { name: 'เสียง NPC กฎ 2 · NPC 2' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'เสียง NPC กฎ 2 · NPC 2' }));
     expect(await screen.findByRole('heading', { name: 'คำต้องห้าม (2 กฎ)' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'โปรไฟล์พูด NPC (2 ตัว)' })).toBeTruthy();
   });
@@ -94,6 +94,7 @@ describe('Voice form (GEN-192)', () => {
     expect(await screen.findByText('บันทึกแล้ว')).toBeTruthy();
     expect(server.puts).toEqual([{ ...VOICE, npcs: { beggar: { ...BEGGAR, self: ['หนู', 'ผม'] }, amnesiac: AMNESIAC } }]);
     // The saved value comes back from the server: undo is offered (the server logged it).
+    fireEvent.click(screen.getByRole('button', { name: 'เครื่องมือเพิ่มเติม' }));
     expect((screen.getByRole('button', { name: 'ย้อนการแก้ล่าสุด (undo)' }) as HTMLButtonElement).disabled).toBe(false);
   });
 

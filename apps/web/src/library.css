@@ -182,8 +182,8 @@
   width: 40px;
 }
 
-.gdata-table tr[aria-current] {
-  background: var(--panel);
+.gdata-table tr:has([aria-current='true']) {
+  background: color-mix(in srgb, var(--highlight) 10%, transparent);
 }
 
 .gdata-table .gdata-table__open {
@@ -193,8 +193,11 @@
   font: inherit;
   background: none;
   border: 0;
+  padding: 0;
+  min-height: 0;
+  justify-content: flex-start;
   color: inherit;
-  text-decoration: underline;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -220,17 +223,73 @@
   gap: var(--space-1);
 }
 
-.gdata-table__form {
+.gdata-table__form,
+.gdata-table__empty {
   display: grid;
   gap: var(--space-3);
+  align-content: start;
   min-width: 0;
   box-sizing: border-box;
   padding: var(--space-3);
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  overflow-y: auto;
-  background: var(--bg);
+  border: var(--line-w) solid var(--ornament);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+}
+
+.gdata-table__empty {
+  color: var(--muted);
+  justify-items: start;
+}
+
+.gdata-table__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.gdata-table__head h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.gdata-table__foot {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+.gdata-table__sub {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.gdata-table__rank {
+  font-weight: 600;
+  color: var(--highlight);
+}
+
+/* A4/A5: the set pills, the gold one is the open set. */
+.gdata__sets button {
+  border-radius: 99px;
+  padding-inline: var(--space-3);
+}
+
+.gdata__sets button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--highlight) 16%, var(--panel2));
+  color: var(--text);
+  border-color: var(--highlight);
+}
+
+.gdata__count {
+  color: var(--muted);
+  margin-inline-start: var(--space-1);
+}
+
+.gdata__more {
+  justify-self: start;
 }
 
 .gdata-chips {
@@ -252,19 +311,25 @@
   overflow-wrap: anywhere;
 }
 
-@media (min-width: 900px) {
-  .gdata-table--open {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+/* Desktop (A4/A5): list left ~55%, form right ~45%. Phone: the open form covers the page. */
+@media (min-width: 601px) {
+  .gdata-table {
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
     align-items: start;
   }
 
+  .gdata-table td:first-child {
+    width: 56px;
+  }
+}
+
+@media (max-width: 600px) {
   .gdata-table__form {
-    position: sticky;
-    top: var(--space-3);
-    inset: auto;
-    max-height: 90vh;
-    z-index: auto;
-    background: none;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    overflow-y: auto;
+    background: var(--bg);
   }
 }
 

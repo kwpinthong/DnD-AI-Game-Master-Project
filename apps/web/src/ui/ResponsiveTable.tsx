@@ -13,7 +13,7 @@ export const CARDS_QUERY = '(max-width: 600px)';
 
 const media = () => (typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(CARDS_QUERY) : null);
 
-function useCards(): boolean {
+export function useCards(): boolean {
   return useSyncExternalStore(
     (notify) => {
       const m = media();

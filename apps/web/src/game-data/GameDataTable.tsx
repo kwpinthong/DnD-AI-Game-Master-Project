@@ -1,9 +1,9 @@
 import { ASSET_EFFECT_TYPES, ASSET_STATS, type IconRef } from '@isekai/protocol';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { asList, problemAt } from '../GameDataForm.tsx';
 import { Button, EmptyState, Field, GameIcon, IconPicker, Panel } from '../ui/index.ts';
 import { iconSource } from '../ui/GameIcon.tsx';
-import { ResponsiveTable } from '../ui/ResponsiveTable.tsx';
+import { ResponsiveTable, useCards } from '../ui/ResponsiveTable.tsx';
 import { ConfirmDialog } from '../ui/ConfirmDialog.tsx';
 import { COUNTED_UNITS, DURATION_UNITS, type Row, type TableField, type TableSet } from './table-sets.ts';
 
@@ -240,8 +240,9 @@ function FieldInput({ field, row, at, id, problems, set, connection, onChange }:
  * ISK-122: any TableSet as a searchable table; a row opens in a form (full page on a phone, a side panel on a desktop).
  * The rows live in the editor's JSON text, so the JSON tab, save, undo and import stay the editor's.
  */
-export function GameDataTable({ name, set, rows, problems, serverFields, connection, onChange }: { name: string; set: TableSet; rows: Row[]; problems: Problems; serverFields: Problems | undefined; connection: { apiBaseUrl: string; token: string }; onChange: (rows: Row[]) => void }) {
+export function GameDataTable({ name, set, rows, problems, serverFields, connection, onChange, saveButton }: { name: string; set: TableSet; rows: Row[]; problems: Problems; serverFields: Problems | undefined; connection: { apiBaseUrl: string; token: string }; onChange: (rows: Row[]) => void; /** The editor's one save button: it sits at the foot of the form, or under the hint when no row is open. */ saveButton?: ReactNode }) {
   const id = useId();
+  const cards = useCards();
   const [open, setOpen] = useState<number>();
   const [query, setQuery] = useState('');
   const [deleting, setDeleting] = useState<number>();
@@ -257,12 +258,26 @@ export function GameDataTable({ name, set, rows, problems, serverFields, connect
   // a save the server refused: show the first wrong row's form so the message sits by its field
   useEffect(() => {
     const first = serverFields && Object.keys(serverFields).map((k) => /^\[(\d+)\]/.exec(k)).find(Boolean);
-    if (first) setOpen(Number(first[1]));
+    if (first) openRow(Number(first[1]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new server answer opens a row
   }, [serverFields]);
 
+  /** What the open row looked like when its form opened (`row` undefined = it was just added), for "ยกเลิก". */
+  const snap = useRef<{ i: number; row: Row | undefined }>(undefined);
+  const openRow = (i: number) => {
+    snap.current = { i, row: structuredClone(rows[i]) };
+    setOpen(i);
+  };
   const add = () => {
     onChange([...rows, { ...set.blank }]);
+    snap.current = { i: rows.length, row: undefined };
     setOpen(rows.length);
+  };
+  const cancel = () => {
+    const s = snap.current;
+    if (open !== undefined && s?.i === open) onChange(s.row ? rows.map((r, j) => (j === open ? s.row! : r)) : rows.filter((_, j) => j !== open));
+    backTo.current = open;
+    setOpen(undefined);
   };
   const titleOf = (row: Row) => set.title?.(row) ?? nameOf(row);
   const copy = (i: number) => {
@@ -276,14 +291,19 @@ export function GameDataTable({ name, set, rows, problems, serverFields, connect
   const current = open === undefined ? undefined : rows[open];
 
   if (rows.length === 0) {
-    return <EmptyState title="ชุดนี้ยังไม่มีแถว" action={<Button variant="primary" onClick={add}>เพิ่มแถว</Button>}>กดเพิ่มแถวเพื่อเริ่มต้น</EmptyState>;
+    return (
+      <>
+        <EmptyState title="ชุดนี้ยังไม่มีแถว" action={<Button variant="primary" onClick={add}>เพิ่มแถว</Button>}>กดเพิ่มแถวเพื่อเริ่มต้น</EmptyState>
+        {saveButton}
+      </>
+    );
   }
   return (
     <div className={current ? 'gdata-table gdata-table--open' : 'gdata-table'}>
       <div className="gdata-table__list">
         <div className="gdata-table__bar">
           <input type="search" aria-label="ค้นหาชื่อ" placeholder="ค้นหาชื่อ" value={query} onChange={(e) => setQuery(e.target.value)} />
-          <Button variant="primary" onClick={add}>เพิ่มแถว</Button>
+          <Button variant="primary" aria-label="เพิ่มแถว" onClick={add}>+ เพิ่ม</Button>
         </div>
         {shown.length === 0 ? (
           <p>ไม่พบแถวที่ค้น</p>
@@ -300,13 +320,15 @@ export function GameDataTable({ name, set, rows, problems, serverFields, connect
                     <GameIcon icon={(row.icon as IconRef | undefined) ?? set.fallback(row)} label={titleOf(row)} size={28} fallback={set.fallback(row)} art={set.art?.(row) ?? undefined} />
                   ) : c.key === 'name' || c.key === 'title' ? (
                     <>
-                      <button type="button" id={`${id}-open-${i}`} className="gdata-table__open" onClick={() => setOpen(i)}>{titleOf(row)}</button>
-                      {typeof row.category === 'string' && row.category && <span className="gdata-table__badge">{row.category}</span>}
-                      <div className="gdata-table__actions">
-                        <Button aria-label={`ทำสำเนา ${titleOf(row)}`} onClick={() => copy(i)}>สำเนา</Button>
-                        <Button variant="danger" aria-label={`ลบ ${titleOf(row)}`} onClick={() => setDeleting(i)}>ลบ</Button>
-                      </div>
+                      <button type="button" id={`${id}-open-${i}`} className="gdata-table__open" aria-current={open === i ? 'true' : undefined} onClick={() => openRow(i)}>{titleOf(row)}</button>
+                      {set.sub?.(row) && <span className="gdata-table__sub">{set.sub(row)}</span>}
                     </>
+                  ) : c.key === 'category' || c.key === 'kind' ? (
+                    typeof row[c.key] === 'string' && row[c.key] ? <span className="gdata-table__badge">{String(row[c.key])}</span> : ''
+                  ) : c.key === 'rank' ? (
+                    <span className="gdata-table__rank">{String(row.rank ?? '')}</span>
+                  ) : Array.isArray(row[c.key]) ? (
+                    (row[c.key] as unknown[]).join(', ') || '-'
                   ) : (
                     String(row[c.key] ?? '')
                   ),
@@ -317,16 +339,17 @@ export function GameDataTable({ name, set, rows, problems, serverFields, connect
         )}
       </div>
       {current && open !== undefined && (
-        <Panel variant="framed" title={`แก้แถว: ${titleOf(current).replace(/^ @ $/, '') || '(แถวใหม่)'}`} className="gdata-table__form">
+        <Panel title={`แก้แถว: ${titleOf(current).replace(/^ @ $/, '') || '(แถวใหม่)'}`} className="gdata-table__form">
+          {cards && <Button onClick={() => { backTo.current = open; setOpen(undefined); }}>กลับ</Button>}
           <div className="gdata-table__head">
-            <Button
-              onClick={() => {
-                backTo.current = open;
-                setOpen(undefined);
-              }}
-            >
-              กลับ
-            </Button>
+            <span aria-hidden="true">
+              <GameIcon icon={(current.icon as IconRef | undefined) ?? set.fallback(current)} label={titleOf(current)} size={44} fallback={set.fallback(current)} art={set.art?.(current) ?? undefined} />
+            </span>
+            <h3>{titleOf(current).replace(/^ @ $/, '') || '(แถวใหม่)'}</h3>
+            <div className="gdata-table__actions">
+              <Button aria-label={`ทำสำเนา ${titleOf(current)}`} onClick={() => copy(open)}>สำเนา</Button>
+              <Button variant="danger" aria-label={`ลบ ${titleOf(current)}`} onClick={() => setDeleting(open)}>ลบ</Button>
+            </div>
           </div>
           {set.fields.map((field) => (
             <FieldInput
@@ -341,7 +364,17 @@ export function GameDataTable({ name, set, rows, problems, serverFields, connect
               onChange={(v) => onChange(rows.map((r, j) => (j === open ? (v === undefined ? omit(r, field.key) : { ...r, [field.key]: v }) : r)))}
             />
           ))}
+          <div className="gdata-table__foot">
+            {saveButton}
+            <Button onClick={cancel}>ยกเลิก</Button>
+          </div>
         </Panel>
+      )}
+      {!current && (
+        <div className="gdata-table__empty">
+          <p>เลือกแถวทางซ้ายเพื่อแก้</p>
+          {saveButton}
+        </div>
       )}
       {deleting !== undefined && rows[deleting] && (
         <ConfirmDialog

@@ -1,3 +1,4 @@
+import { SET_LABELS } from '../src/game-data/table-sets.ts';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_TOKEN_KEY, AdminDashboard } from '../src/AdminDashboard.tsx';
@@ -39,7 +40,7 @@ function fakeServer(sets: Record<string, Row[]>) {
 }
 const mount = () => render(<GameDataEditor apiBaseUrl="" token="adm-1" onForbidden={() => {}} />);
 async function openSet(name: string) {
-  fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${name} \\(`) }));
+  fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^(${name}|${SET_LABELS[name] ?? name}) `) }));
   return screen.findByRole('table', { name: `ตาราง ${name}` });
 }
 const source = () => screen.getByTestId('icon-source').textContent;
@@ -99,6 +100,7 @@ describe('game-data editor look (ISK-150)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'บันทึก' }));
     await waitFor(() => expect(server.puts).toHaveLength(1));
     expect(server.puts[0]).toEqual({ name: 'Status', value: [{ ...STATUS, name: 'พิษร้าย' }] });
+    fireEvent.click(screen.getByRole('button', { name: 'เครื่องมือเพิ่มเติม' }));
     const undo = await screen.findByRole('button', { name: 'ย้อนการแก้ล่าสุด (undo)' });
     await waitFor(() => expect((undo as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(undo);
@@ -109,7 +111,7 @@ describe('game-data editor look (ISK-150)', () => {
     fakeServer({ Ability: [ABILITY, TEST_SKILL] });
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {} }));
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: /^Ability \(/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^ความสามารถ / }));
     const list = await screen.findByRole('list', { name: 'ตาราง Ability' });
     fireEvent.click(within(list).getByRole('button', { name: 'สกิลทดสอบ' }));
     expect(screen.getByRole('region', { name: /แก้แถว/ })).toBeTruthy();
@@ -127,6 +129,6 @@ describe('game-data editor look (ISK-150)', () => {
     expect(within(nav).getAllByRole('button')).toHaveLength(8);
     fireEvent.click(within(nav).getByRole('button', { name: 'ข้อมูลเกม' }));
     expect(within(nav).getByRole('button', { name: 'ข้อมูลเกม' }).getAttribute('aria-current')).toBe('page');
-    expect(await screen.findByRole('button', { name: /^Status \(/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^สถานะ / })).toBeTruthy();
   });
 });

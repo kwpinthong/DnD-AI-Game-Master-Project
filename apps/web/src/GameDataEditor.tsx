@@ -11,7 +11,7 @@ import {
   type AdminResult,
 } from './admin-api.ts';
 import { GameDataTable } from './game-data/GameDataTable.tsx';
-import { durationProblems, TABLE_SETS } from './game-data/table-sets.ts';
+import { durationProblems, SET_LABELS, TABLE_SETS } from './game-data/table-sets.ts';
 import { memoryOf, memoryProblems, PlayerMemoryForm } from './PlayerMemoryForm.tsx';
 import { ConfirmDialog } from './ui/ConfirmDialog.tsx';
 import { Button } from './ui/index.ts';
@@ -47,7 +47,7 @@ const countOf = (s: GameDataSetSummary) =>
     ? Object.entries(s.parts)
         .map(([k, n]) => `${PART_LABELS[k] ?? k} ${n}`)
         .join(' · ')
-    : `${s.records} แถว`;
+    : String(s.records);
 const when = (iso: string) => new Date(iso).toLocaleString('th-TH', { hour12: false });
 
 type Problem = { message: string; fields?: Record<string, string> };
@@ -77,6 +77,7 @@ export function GameDataEditor({ apiBaseUrl, token, onForbidden }: { apiBaseUrl:
   const [problem, setProblem] = useState<Problem>();
   const [status, setStatus] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [tools, setTools] = useState(false);
   /** GEN-173: the asset file waiting for the admin's confirm. */
   const [incoming, setIncoming] = useState<GameDataImportPreviewResponse>();
   const onForbiddenRef = useRef(onForbidden);
@@ -209,22 +210,26 @@ export function GameDataEditor({ apiBaseUrl, token, onForbidden }: { apiBaseUrl:
     </label>
   );
 
+  const saveInTable = !!tableSet && tab === 'table' && !!formRows;
+  const saveButton = (
+    <button type="button" disabled={busy || (tab === 'table' && Object.keys(clientProblems).length > 0)} onClick={save}>
+      บันทึก
+    </button>
+  );
+
   return (
     <div className="gdata">
       <p className="lib__owner">
         ข้อมูลเกมทั้งหมดอยู่ใน DB: แก้แล้วมีผลกับเกมใหม่ทันทีและเกมที่เล่นอยู่ตั้งแต่เทิร์นถัดไป ทุกการบันทึกมี backup และบันทึกประวัติ
         (ไฟล์ใน apps/server/assets ใช้แค่ตั้งต้นครั้งแรก)
       </p>
-      <button type="button" onClick={() => void exportAll()}>
-        export JSON (backup)
-      </button>
       {sets === undefined ? (
         <p role="status">{retry ? 'โหลดข้อมูลไม่ได้' : 'กำลังโหลด…'}</p>
       ) : (
         <nav className="gdata__sets" aria-label="ชุดข้อมูลเกม">
           {sets.map((s) => (
             <button key={s.name} type="button" aria-pressed={selected?.name === s.name} onClick={() => choose(s.name)}>
-              {s.name} ({countOf(s)})
+              {SET_LABELS[s.name] ?? s.name} <span className="gdata__count">{countOf(s)}</span>
             </button>
           ))}
         </nav>
@@ -292,6 +297,7 @@ export function GameDataEditor({ apiBaseUrl, token, onForbidden }: { apiBaseUrl:
                   serverFields={problem?.fields}
                   connection={{ apiBaseUrl, token }}
                   onChange={(rows) => setText(pretty(rows))}
+                  saveButton={saveButton}
                 />
               ) : (
                 <p>JSON ดิบอ่านเป็นรายการ record ไม่ได้ แก้ JSON ให้ถูกก่อนจึงจะใช้ตารางได้</p>
@@ -314,17 +320,7 @@ export function GameDataEditor({ apiBaseUrl, token, onForbidden }: { apiBaseUrl:
           ) : (
             jsonBox
           )}
-          <div className="gdata__actions">
-            <button type="button" disabled={busy || (tab === 'table' && Object.keys(clientProblems).length > 0)} onClick={save}>
-              บันทึก
-            </button>
-            <button type="button" disabled={busy || !selected.canUndo} onClick={undo}>
-              ย้อนการแก้ล่าสุด (undo)
-            </button>
-            <button type="button" disabled={busy} onClick={() => void previewImport()}>
-              นำเข้าจากไฟล์
-            </button>
-          </div>
+          {!saveInTable && <div className="gdata__actions">{saveButton}</div>}
         </section>
       )}
       {incoming && (
@@ -344,26 +340,48 @@ export function GameDataEditor({ apiBaseUrl, token, onForbidden }: { apiBaseUrl:
           </div>
         </section>
       )}
-      <section aria-label="ประวัติการแก้">
-        <h3>ประวัติการแก้</h3>
-        {audit.length === 0 ? (
-          <p>ยังไม่มีการแก้</p>
-        ) : (
-          <ul className="gdata__audit">
-            {audit.map((e) => (
-              <li key={e.id}>
-                <details>
-                  <summary>
-                    {when(e.at)} · {e.name} · {e.action === 'edit' ? 'แก้' : 'ย้อน'} · {e.changes.length} แถวที่เปลี่ยน
-                  </summary>
-                  <Changes changes={e.changes} />
-                  <p>backup: {e.backupFile}</p>
-                </details>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <button type="button" className="gdata__more" aria-expanded={tools} onClick={() => setTools(!tools)}>
+        เครื่องมือเพิ่มเติม
+      </button>
+      {tools && (
+        <>
+          <div className="gdata__actions">
+            <button type="button" onClick={() => void exportAll()}>
+              export JSON (backup)
+            </button>
+            {selected && (
+              <>
+                <button type="button" disabled={busy || !selected.canUndo} onClick={undo}>
+                  ย้อนการแก้ล่าสุด (undo)
+                </button>
+                <button type="button" disabled={busy} onClick={() => void previewImport()}>
+                  นำเข้าจากไฟล์
+                </button>
+              </>
+            )}
+          </div>
+          <section aria-label="ประวัติการแก้">
+            <h3>ประวัติการแก้</h3>
+            {audit.length === 0 ? (
+              <p>ยังไม่มีการแก้</p>
+            ) : (
+              <ul className="gdata__audit">
+                {audit.map((e) => (
+                  <li key={e.id}>
+                    <details>
+                      <summary>
+                        {when(e.at)} · {e.name} · {e.action === 'edit' ? 'แก้' : 'ย้อน'} · {e.changes.length} แถวที่เปลี่ยน
+                      </summary>
+                      <Changes changes={e.changes} />
+                      <p>backup: {e.backupFile}</p>
+                    </details>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
     </div>
   );
 }
