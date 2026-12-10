@@ -201,37 +201,34 @@ describe('C3 / C4 the action bar', () => {
 });
 
 describe('C5 the info panel tabs', () => {
-  it('switches content, and the arrow keys move between tabs (role=tab)', async () => {
+  it('opens and folds the panels (ISK-175), and the arrow keys move the focus between the heads (role=tab)', async () => {
     playRoom('normal');
     await screen.findByRole('tab', { name: 'สถานที่' });
     const names = () => screen.getAllByRole('tab').map((t) => t.textContent);
-    expect(names()).toEqual(['สถานที่', 'ตัวฉัน', 'กระเป๋า', 'คนรอบตัว']);
+    expect(names()).toEqual(['สถานที่', 'กระเป๋า', 'คนรอบตัว']);
     expect(screen.getByRole('tab', { name: 'สถานที่' }).getAttribute('aria-selected')).toBe('true');
     expect(await screen.findByRole('heading', { name: 'น้ำพุกลางเมือง' })).toBeTruthy();
 
-    await tab('ตัวฉัน');
-    expect(await screen.findByRole('region', { name: 'สถานะของคุณ' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'น้ำพุกลางเมือง' })).toBeNull();
-    // details fold: traits, skills, the log of changed values
+    // what the "ตัวฉัน" tab held is in the card: the details fold has the log of changed values
+    expect(screen.queryByText('บันทึกค่าที่เปลี่ยน')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'รายละเอียดตัวละคร' }));
     expect(screen.getByText('บันทึกค่าที่เปลี่ยน').closest('details')).toBeTruthy();
-    expect(screen.getByText(/^สกิล \(/).closest('details')).toBeTruthy();
     await tab('กระเป๋า');
     expect(await screen.findByText(/^เหรียญ: /)).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'น้ำพุกลางเมือง' })).toBeNull();
     await tab('คนรอบตัว');
     expect(await screen.findByRole('region', { name: 'คู่หู' })).toBeTruthy();
 
-    const second = screen.getByRole('tab', { name: 'ตัวฉัน' });
-    screen.getByRole('tab', { name: 'สถานที่' }).focus();
-    fireEvent.keyDown(screen.getByRole('tab', { name: 'คนรอบตัว' }), { key: 'ArrowRight' });
-    expect(screen.getByRole('tab', { name: 'สถานที่' }).getAttribute('aria-selected')).toBe('true');
-    fireEvent.keyDown(screen.getByRole('tab', { name: 'สถานที่' }), { key: 'ArrowRight' });
-    expect(second.getAttribute('aria-selected')).toBe('true');
-    expect(document.activeElement).toBe(second);
-    fireEvent.keyDown(second, { key: 'ArrowLeft' });
-    expect(screen.getByRole('tab', { name: 'สถานที่' }).getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByRole('tab', { name: 'สถานที่' }).getAttribute('tabindex')).toBe('0');
-    expect(second.getAttribute('tabindex')).toBe('-1');
-    expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(screen.getByRole('tab', { name: 'สถานที่' }).id);
+    const first = screen.getByRole('tab', { name: 'สถานที่' });
+    const bag = screen.getByRole('tab', { name: 'กระเป๋า' });
+    first.focus();
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(bag);
+    fireEvent.keyDown(bag, { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'คนรอบตัว' }));
+    expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(screen.getByRole('tab', { name: 'คนรอบตัว' }).id);
   });
 });
 
@@ -402,8 +399,9 @@ describe('C9 ถูกใจ / ไม่ถูกใจ', () => {
 describe('C3 words, never the hidden numbers', () => {
   it('own status shows karma and reputation as words; bonds and difficulty as words', async () => {
     playRoom('normal');
-    await tab('ตัวฉัน');
+    // ISK-175: the values are in the character card; title, conduct and the rest open with "รายละเอียดตัวละคร"
     const status = await region('สถานะของคุณ');
+    fireEvent.click(await within(status).findByRole('button', { name: 'รายละเอียดตัวละคร' }));
     const row = (label: string) => within(status).getByText(label).closest('div')!.textContent ?? '';
     await within(status).findByText('ลิน');
     expect(row('กรรม')).toBe('กรรมเป็นกลาง');
@@ -541,12 +539,11 @@ describe('the hit card, the socket, travel and skills', () => {
 
   it('[ใช้] on a skill puts it into the action box', async () => {
     playRoom('normal');
-    await tab('ตัวฉัน');
-    const panel = await region('ความสามารถและของ');
-    const skill = (await within(panel).findByText('Glare of Truth')).closest('li')!;
-    expect(skill.textContent).toContain('Rank B');
-    expect(skill.textContent).toContain('วันนี้เหลือ 1');
-    fireEvent.click(within(skill).getByRole('button', { name: 'ใช้ Glare of Truth' }));
+    // ISK-175: the skill is a button of the grid; its title keeps the rank and the uses left
+    const skill = await within(await screen.findByRole('group', { name: 'สกิล' })).findByRole('button', { name: 'Glare of Truth' });
+    expect(skill.getAttribute('title')).toContain('Rank B');
+    expect(skill.getAttribute('title')).toContain('วันนี้เหลือ 1');
+    fireEvent.click(skill);
     expect((screen.getByLabelText(/^พิมพ์สิ่งที่จะทำ/) as HTMLInputElement).value).toBe('ใช้ Glare of Truth: ');
   });
 });

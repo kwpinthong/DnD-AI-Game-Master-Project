@@ -22,8 +22,8 @@ afterEach(() => {
 function playRoom(scenario: string) {
   render(<PlayRoom apiBaseUrl={mockBaseUrl(scenario, `k${++cell}`)} token={MOCK_TOKEN} onBack={noop} onGameList={noop} onNeedCharacter={noop} onSessionLost={noop} />);
 }
+// ISK-175: the chips are in the character card (the "ตัวฉัน" tab is gone on a desktop screen).
 const chip = async () => {
-  fireEvent.click(await screen.findByRole('tab', { name: 'ตัวฉัน' }));
   return within(await screen.findByRole('list', { name: 'สถานะ' })).findByRole('button', { name: 'หวาดกลัว' });
 };
 

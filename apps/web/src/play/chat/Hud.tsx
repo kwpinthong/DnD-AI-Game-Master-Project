@@ -113,16 +113,6 @@ export function HudBar({ room, gameName, menuOpen, onMenu }: { room: RoomState; 
   );
 }
 
-/** The top of the right column: who you are and your values (they left the top bar in ISK-174). */
-export function CharacterCard({ character }: { character: CharacterView | null | undefined }) {
-  return (
-    <div className="panel char-card">
-      <CharacterTag character={character} />
-      <StatusHud character={character} />
-    </div>
-  );
-}
-
 /**
  * The phone's top bar (GEN-123), two lines: the place + a small dial with the period / [เมนู], then HP, Stamina, coins +
  * "ส่งแล้ว x/y". Same dial, same labels as the desktop bar; History lives in the menu here.

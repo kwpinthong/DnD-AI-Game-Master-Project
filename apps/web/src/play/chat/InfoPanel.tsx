@@ -1,5 +1,5 @@
-import type { RoomEntry, RoomState } from '@isekai/protocol';
-import { useState, type ReactNode } from 'react';
+import type { CharacterView, RoomEntry, RoomState } from '@isekai/protocol';
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { playText } from '../../ui/index.ts';
 import { HereList, PlaceTitle } from '../PlaceColumn.tsx';
 import { Whispers, type WhisperText } from '../PrivateColumn.tsx';
@@ -40,12 +40,33 @@ export interface InfoData {
   onChat?: ((npc: { ref: string; name: string }) => void) | null;
 }
 
-function Fold({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
+export function Fold({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
   return (
     <details className="info-fold" open={open}>
       <summary>{title}</summary>
       <div className="info-fold__body">{children}</div>
     </details>
+  );
+}
+
+/** The kept strength / weakness (GEN-130); a character made before them shows its personality. */
+export function Traits({ character }: { character: Pick<CharacterView, 'strength' | 'weakness' | 'personality'> }) {
+  return character.strength || character.weakness ? (
+    <dl className="info-traits">
+      {([[t.strength, character.strength], [t.weakness, character.weakness]] as const).map(([label, trait]) =>
+        trait && (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>
+              <strong>{trait.label}</strong>
+              <p>{trait.description}</p>
+            </dd>
+          </div>
+        ),
+      )}
+    </dl>
+  ) : (
+    <p>{character.personality || playText.loadFailed}</p>
   );
 }
 
@@ -61,9 +82,26 @@ export function PlacePanel({ room, data, onTravel, onMap, onSave, onChat }: Pick
   );
 }
 
+/** The log of values that changed, a fold. */
+export function ChangeLog({ entries }: { entries: readonly RoomEntry[] }) {
+  const log = entries.filter((e) => e.kind === 'changes' && (e.changes?.length ?? 0) > 0);
+  return (
+    <Fold title={t.log}>
+      {log.length === 0 ? (
+        <p className="muted">{t.logNone}</p>
+      ) : (
+        <ul className="play-list">
+          {log.map((e) => (
+            <li key={e.seq}>{`${playText.dayTurnName(e.day, e.phase, e.turn)}: ${changeBadges(e.changes ?? []).map((b) => b.text).join(', ')}`}</li>
+          ))}
+        </ul>
+      )}
+    </Fold>
+  );
+}
+
 /** ตัวฉัน: status, then folds: traits, skills, the log of changed values. */
 export function SelfPanel({ data, entries, secret, room, onUse }: Pick<InfoData, 'data' | 'entries' | 'secret' | 'room' | 'onUse'>) {
-  const log = entries.filter((e) => e.kind === 'changes' && (e.changes?.length ?? 0) > 0);
   return (
     <div className="info-body">
       <Part label={playText.self.status} value={data.character}>
@@ -71,23 +109,7 @@ export function SelfPanel({ data, entries, secret, room, onUse }: Pick<InfoData,
           <>
             <SelfStatus character={character} secret={secret} drowsy={room.you.drowsy} drowsyStatus={room.you.drowsyStatus} />
             <Fold title={t.traits} open>
-              {character.strength || character.weakness ? (
-                <dl className="info-traits">
-                  {([[t.strength, character.strength], [t.weakness, character.weakness]] as const).map(([label, trait]) =>
-                    trait && (
-                      <div key={label}>
-                        <dt>{label}</dt>
-                        <dd>
-                          <strong>{trait.label}</strong>
-                          <p>{trait.description}</p>
-                        </dd>
-                      </div>
-                    ),
-                  )}
-                </dl>
-              ) : (
-                <p>{character.personality || playText.loadFailed}</p>
-              )}
+              <Traits character={character} />
             </Fold>
           </>
         )}
@@ -107,17 +129,7 @@ export function SelfPanel({ data, entries, secret, room, onUse }: Pick<InfoData,
           </Fold>
         )}
       </Part>
-      <Fold title={t.log}>
-        {log.length === 0 ? (
-          <p className="muted">{t.logNone}</p>
-        ) : (
-          <ul className="play-list">
-            {log.map((e) => (
-              <li key={e.seq}>{`${playText.dayTurnName(e.day, e.phase, e.turn)}: ${changeBadges(e.changes ?? []).map((b) => b.text).join(', ')}`}</li>
-            ))}
-          </ul>
-        )}
-      </Fold>
+      <ChangeLog entries={entries} />
     </div>
   );
 }
@@ -202,14 +214,50 @@ export function InfoTabBody({ tab, ...props }: InfoData & { tab: InfoTab }) {
   );
 }
 
-/** The right panel of the desktop page (340): four tabs and the one that is open. */
-export function InfoPanel(props: InfoData & { initial?: InfoTab }) {
-  const [tab, setTab] = useState<InfoTab>(props.initial ?? 'place');
+export const SIDE_TABS = ['place', 'bag', 'people'] as const;
+export type SideTab = (typeof SIDE_TABS)[number];
+
+/**
+ * The tabs under the skill grid on the desktop page (mockup P1, ISK-175): สถานที่ / กระเป๋า / คนรอบตัว. A tab head both
+ * opens its panel and folds it again (`aria-expanded`); "ตัวฉัน" is gone: the card above holds it. The arrow keys move between the heads.
+ */
+export function InfoPanel(props: InfoData & { initial?: SideTab | null }) {
+  const [open, setOpen] = useState<SideTab | null>(props.initial === undefined ? 'place' : props.initial);
+  const heads = useRef<(HTMLButtonElement | null)[]>([]);
+  const move = (event: KeyboardEvent, index: number) => {
+    const to = event.key === 'ArrowRight' ? index + 1 : event.key === 'ArrowLeft' ? index - 1 : event.key === 'Home' ? 0 : event.key === 'End' ? SIDE_TABS.length - 1 : null;
+    if (to === null) return;
+    event.preventDefault();
+    heads.current[(to + SIDE_TABS.length) % SIDE_TABS.length]?.focus();
+  };
   return (
-    <aside className="info-panel panel framed"aria-label={t.label}>
-      <InfoTabs tab={tab} onPick={setTab}>
-        <InfoTabBody tab={tab} {...props} />
-      </InfoTabs>
+    <aside className="info-panel panel framed" aria-label={t.label}>
+      <div role="tablist" aria-label={t.label} className="chat-tabs chat-tabs--fold">
+        {SIDE_TABS.map((id, i) => (
+          <button
+            key={id}
+            ref={(el) => {
+              heads.current[i] = el;
+            }}
+            type="button"
+            role="tab"
+            id={tabId(PREFIX, id)}
+            aria-selected={open === id}
+            aria-expanded={open === id}
+            aria-controls={open === id ? panelId(PREFIX, id) : undefined}
+            className="chat-tabs__tab"
+            onClick={() => setOpen((now) => (now === id ? null : id))}
+            onKeyDown={(e) => move(e, i)}
+          >
+            {t[id]}
+          </button>
+        ))}
+      </div>
+      {open && (
+        <div role="tabpanel" id={panelId(PREFIX, open)} aria-labelledby={tabId(PREFIX, open)} className="info-scroll" tabIndex={0}>
+          <InfoTabBody tab={open} {...props} />
+        </div>
+      )}
     </aside>
   );
 }

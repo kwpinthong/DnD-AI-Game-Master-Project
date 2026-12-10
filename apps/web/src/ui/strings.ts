@@ -538,6 +538,8 @@ export const playText = {
     feedMain: 'บทสนทนาในฉาก',
     /** ISK-174: the three columns of the desktop Play page (mockup P1). */
     cols: { party: 'ปาร์ตี้', story: 'เนื้อเรื่อง', character: 'ตัวละคร', partyList: 'สมาชิกปาร์ตี้' },
+    /** ISK-175: the character card and its skill grid on the right of the desktop page (mockup P1). */
+    card: { details: 'รายละเอียดตัวละคร', skills: 'สกิล', hpMeter: 'HP', staminaMeter: 'Stamina แรง', temporary: 'สถานะชั่วคราว', own: 'คุณ' },
     you: 'คุณ',
     secret: 'ลับ',
     privateLine: 'พูดกับคุณคนเดียว',

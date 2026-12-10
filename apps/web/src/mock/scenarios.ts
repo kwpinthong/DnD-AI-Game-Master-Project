@@ -164,6 +164,11 @@ function surroundingsWith(you: Partial<CharacterView>): Readonly<Record<string, 
   if (base.view !== 'player' || !base.you) throw new Error('the first SurroundingsResponse fixture is the player view');
   return { 'GET /api/game/surroundings': ok({ ...base, you: { ...base.you, ...you } }) };
 }
+/** GET /api/game/inventory with these Active skills (and no items), for the skill grid scenarios (ISK-175). */
+function inventoryWith(names: readonly string[]) {
+  const base = F.InventoryResponse[0]!.inventory.skills[0]!;
+  return { inventory: { skills: names.map((name, i) => ({ ...base, id: `own-s${i + 1}`, name, usesLeftToday: 1 })), items: [], discoveries: [] } };
+}
 const SPENT = surroundingsWith({ stamina: { current: 0, max: 30 } });
 const DOWN = surroundingsWith({ hp: { current: 0, max: 30 } });
 
@@ -643,6 +648,25 @@ export const SCENARIOS: readonly MockScenario[] = [
       { afterMs: 3500, op: 'closeTurn' },
       { afterMs: 6000, op: 'nextTurn' },
     ]),
+  },
+  // ISK-175: the skill grid of the desktop Play page (mockup P1): six Active skills fill two rows; none shows the empty card.
+  {
+    id: 'many-skills',
+    title: 'มีสกิล 6 อย่าง',
+    note: 'ตัวละครมีสกิล Active 6 อย่าง ตารางสกิลวางหลายแถว',
+    session: 'player',
+    screens: ['play-self'],
+    http: { 'GET /api/game/inventory': ok(inventoryWith(['Glare of Truth', 'Blessing of Hearth', 'Luminous Blade', 'Shadow Step', 'Iron Will', 'Healing Hymn'])) },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'no-skills',
+    title: 'ไม่มีสกิล',
+    note: 'ตัวละครไม่มีสกิลเลย การ์ดสกิลบอกว่ายังไม่มี',
+    session: 'player',
+    screens: ['play-self'],
+    http: { 'GET /api/game/inventory': ok(inventoryWith([])) },
+    room: room(BASE_ROOM),
   },
   { id: 'exhausted', title: 'หมดแรง', note: 'Stamina หมด ต้องพักเทิร์นนี้', session: 'player', screens: ['play-lock', 'play-action', 'play-self'], http: SPENT, room: room(lockState('exhausted')) },
   { id: 'unconscious', title: 'สลบ', note: 'HP 0 สลบ 1 เทิร์น', session: 'player', screens: ['play-lock', 'play-action', 'play-self'], http: DOWN, room: room(lockState('unconscious')) },

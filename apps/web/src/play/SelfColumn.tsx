@@ -138,7 +138,7 @@ export function Companions({ companions, onRelease, problem }: { companions: Com
   );
 }
 
-const isActive = (e: InventoryEntry) => /active/i.test(e.triggerType ?? '') && e.usesLeftToday !== 0;
+export const isActive = (e: InventoryEntry) => /active/i.test(e.triggerType ?? '') && e.usesLeftToday !== 0;
 
 export function Entry({ entry, onUse }: { entry: InventoryEntry; onUse: ((name: string) => void) | null }) {
   return (

@@ -55,7 +55,7 @@
 }
 
 .v3-char > .info-panel {
-  flex: 1;
+  flex: none;
 }
 
 .party__title {
@@ -83,8 +83,32 @@
   font-weight: 600;
 }
 
-.party__state {
+.party__you {
+  padding: 0 var(--space-2);
+  border: var(--line-w) solid var(--highlight);
+  border-radius: 99px;
+  color: var(--highlight);
   font-size: var(--text-xs);
+  line-height: 1.6;
+}
+
+.party__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  box-sizing: border-box;
+}
+
+.party__dot--on {
+  background: var(--success, var(--accent));
+  border-color: var(--success, var(--accent));
+}
+
+.party__sent {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
@@ -95,7 +119,7 @@
 
   .party__title,
   .party__name,
-  .party__state {
+  .party__you {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -105,14 +129,153 @@
   }
 
   .party__member {
+    position: relative;
     justify-content: center;
   }
+
+  .party__dot {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    border-color: var(--panel);
+  }
+
+  .party__sent {
+    text-align: center;
+    font-size: var(--text-xs);
+  }
+}
+
+.v3-char > .char-card,
+.v3-char > .skill-card {
+  flex: none;
 }
 
 .char-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+.char-card .hud-who {
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.char-card__vitals {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.vital {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+}
+
+.vital__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.vital__label .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.vital__num {
+  font-size: var(--text-md);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.vital__word {
+  min-width: 3.2em;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.vital__bar {
+  grid-column: 1 / -1;
+  margin-top: var(--space-1);
+}
+
+.vital--coins {
+  grid-template-columns: 1fr auto;
+}
+
+.char-card__fold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.char-card__fold::after {
+  content: '▾';
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .char-card__fold::after {
+    transition: none;
+  }
+}
+
+.char-card__fold[aria-expanded='true']::after {
+  transform: rotate(180deg);
+}
+
+.char-card__details {
+  display: grid;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.char-card__details h4 {
+  margin: 0;
+}
+
+.char-card .panel.play-panel {
+  border-image: none;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+}
+
+.skill-card {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.skill-card h3 {
+  margin: 0;
+}
+
+/* three or four to a row in the 300 px column; the name is under the icon and never cut */
+.skill-grid--card {
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  margin: 0;
+}
+
+.skill-grid__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* The texture fills the whole middle area (stars from tokens: --star at low strength); the feed sits centred on it, 900 at most. */
@@ -966,6 +1129,10 @@
   color: var(--muted);
   font-size: 13px;
   font-weight: 500;
+}
+
+.chat-tabs--fold {
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .play .chat-tabs__tab[aria-selected='true'] {

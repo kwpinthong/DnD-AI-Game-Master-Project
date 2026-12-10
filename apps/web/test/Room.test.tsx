@@ -455,10 +455,9 @@ describe('GEN-055 skills and items (web)', () => {
     socket.open();
     socket.receive(roomState());
 
-    // skills under ตัวฉัน, items + clues under กระเป๋า; both load by themselves
-    tab('ตัวฉัน');
-    const skills = await screen.findByRole('region', { name: 'ความสามารถและของ' });
-    expect((await within(skills).findByText('Ward of Light')).closest('li')!.textContent).toContain('Rank B · Passive');
+    // skills in the skill grid (ISK-175), items + clues under กระเป๋า; both load by themselves
+    const skills = await screen.findByRole('group', { name: 'สกิล' });
+    expect((await within(skills).findByRole('button', { name: 'Ward of Light' })).getAttribute('title')).toContain('Rank B · Passive');
     tab('กระเป๋า');
     const panel = await screen.findByRole('region', { name: 'ความสามารถและของ' });
     expect((await within(panel).findByText('Silver Rosary of Hearth')).closest('li')!.textContent).toContain('Rank B');

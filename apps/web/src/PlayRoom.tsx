@@ -8,7 +8,9 @@ import { ActionBar, EMPTY_DRAFT, type ActionDraft } from './play/chat/ActionBar.
 import { ChatFeed } from './play/chat/ChatFeed.tsx';
 import { DesktopLayout } from './play/chat/DesktopLayout.tsx';
 import { HitPin } from './play/chat/HitPin.tsx';
-import { CharacterCard, CompactHudBar, HudBar } from './play/chat/Hud.tsx';
+import { CharacterCard } from './play/chat/CharacterCard.tsx';
+import { CompactHudBar, HudBar } from './play/chat/Hud.tsx';
+import { SkillGrid } from './play/chat/SkillGrid.tsx';
 import { PartyColumn } from './play/chat/PartyColumn.tsx';
 import { InfoPanel, InfoTabBody, type InfoData } from './play/chat/InfoPanel.tsx';
 import { MobileLayout } from './play/chat/MobileLayout.tsx';
@@ -385,11 +387,12 @@ export function PlayRoom({
               <DesktopLayout
                 hud={<HudBar room={room} gameName={gameName} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} />}
                 notices={notices}
-                party={<PartyColumn room={room} />}
+                party={<PartyColumn room={room} selfAvatarId={data.character?.avatarId} />}
                 feed={feed}
                 side={
                   <>
-                    <CharacterCard character={data.character} />
+                    <CharacterCard character={data.character} info={info} />
+                    <SkillGrid inventory={data.inventory} onUse={info.onUse} />
                     <InfoPanel {...info} />
                   </>
                 }
