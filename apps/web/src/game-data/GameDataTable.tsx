@@ -3,7 +3,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { asList, problemAt } from '../GameDataForm.tsx';
 import { Button, EmptyState, Field, GameIcon, IconPicker, Panel } from '../ui/index.ts';
 import { iconSource } from '../ui/GameIcon.tsx';
-import { ResponsiveTable, useCards } from '../ui/ResponsiveTable.tsx';
+import { useCompact } from '../play/chat/useCompact.ts';
+import { ResponsiveTable } from '../ui/ResponsiveTable.tsx';
 import { ConfirmDialog } from '../ui/ConfirmDialog.tsx';
 import { COUNTED_UNITS, DURATION_UNITS, type Row, type TableField, type TableSet } from './table-sets.ts';
 
@@ -242,7 +243,7 @@ function FieldInput({ field, row, at, id, problems, set, connection, onChange }:
  */
 export function GameDataTable({ name, set, rows, problems, serverFields, connection, onChange, saveButton }: { name: string; set: TableSet; rows: Row[]; problems: Problems; serverFields: Problems | undefined; connection: { apiBaseUrl: string; token: string }; onChange: (rows: Row[]) => void; /** The editor's one save button: it sits at the foot of the form, or under the hint when no row is open. */ saveButton?: ReactNode }) {
   const id = useId();
-  const cards = useCards();
+  const cards = useCompact();
   const [open, setOpen] = useState<number>();
   const [query, setQuery] = useState('');
   const [deleting, setDeleting] = useState<number>();
@@ -300,6 +301,7 @@ export function GameDataTable({ name, set, rows, problems, serverFields, connect
   }
   return (
     <div className={current ? 'gdata-table gdata-table--open' : 'gdata-table'}>
+      {!(cards && current) && (
       <div className="gdata-table__list">
         <div className="gdata-table__bar">
           <input type="search" aria-label="ค้นหาชื่อ" placeholder="ค้นหาชื่อ" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -307,6 +309,23 @@ export function GameDataTable({ name, set, rows, problems, serverFields, connect
         </div>
         {shown.length === 0 ? (
           <p>ไม่พบแถวที่ค้น</p>
+        ) : cards ? (
+          // M3: one button per row (icon, name, kind, rank); copy and delete live in the form head
+          <ul className="gdata-cards" aria-label={`ตาราง ${name}`}>
+            {shown.map(({ row, i }) => {
+              const kind = row.category ?? row.kind;
+              return (
+                <li key={i}>
+                  <button type="button" id={`${id}-open-${i}`} className="gdata-cards__item" aria-label={titleOf(row)} onClick={() => openRow(i)}>
+                    <GameIcon icon={(row.icon as IconRef | undefined) ?? set.fallback(row)} label={titleOf(row)} size={44} fallback={set.fallback(row)} art={set.art?.(row) ?? undefined} />
+                    <span className="gdata-cards__name">{titleOf(row)}</span>
+                    {typeof kind === 'string' && kind && <span className="gdata-table__badge">{kind}</span>}
+                    {row.rank !== undefined && row.rank !== '' && <span className="gdata-table__rank">{String(row.rank)}</span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         ) : (
           <ResponsiveTable
             label={`ตาราง ${name}`}
@@ -338,6 +357,7 @@ export function GameDataTable({ name, set, rows, problems, serverFields, connect
           />
         )}
       </div>
+      )}
       {current && open !== undefined && (
         <Panel title={`แก้แถว: ${titleOf(current).replace(/^ @ $/, '') || '(แถวใหม่)'}`} className="gdata-table__form">
           {cards && <Button onClick={() => { backTo.current = open; setOpen(undefined); }}>กลับ</Button>}
@@ -372,7 +392,7 @@ export function GameDataTable({ name, set, rows, problems, serverFields, connect
       )}
       {!current && (
         <div className="gdata-table__empty">
-          <p>เลือกแถวทางซ้ายเพื่อแก้</p>
+          <p>{cards ? 'แตะแถวเพื่อแก้' : 'เลือกแถวทางซ้ายเพื่อแก้'}</p>
           {saveButton}
         </div>
       )}

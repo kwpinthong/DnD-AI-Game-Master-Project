@@ -312,7 +312,7 @@
 }
 
 /* Desktop (A4/A5): list left ~55%, form right ~45%. Phone: the open form covers the page. */
-@media (min-width: 601px) {
+@media (min-width: 768px) {
   .gdata-table {
     grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
     align-items: start;
@@ -323,7 +323,8 @@
   }
 }
 
-@media (max-width: 600px) {
+/* M3: under 768 (COMPACT_QUERY) the list is cards and the open form covers the page, save/cancel stuck to the bottom. */
+@media (max-width: 767.98px) {
   .gdata-table__form {
     position: fixed;
     inset: 0;
@@ -331,6 +332,63 @@
     overflow-y: auto;
     background: var(--bg);
   }
+
+  .gdata-table__foot {
+    position: sticky;
+    bottom: calc(-1 * var(--space-3));
+    margin: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-3));
+    padding: var(--space-2) var(--space-3);
+    background: var(--bg);
+    border-top: var(--line-w) solid var(--ornament);
+  }
+
+  .gdata-table__form button,
+  .gdata__select {
+    min-height: 44px;
+  }
+}
+
+.gdata__select {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  background: var(--panel);
+  color: var(--text);
+  border: var(--line-w) solid var(--line-input);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+}
+
+.gdata-cards {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gdata-cards__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  box-sizing: border-box;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--line-w) solid var(--ornament);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  cursor: pointer;
+}
+
+.gdata-cards__name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 /* ISK-151 (A6): every admin page body sits in one framed panel; the frame is thinner on a phone. */

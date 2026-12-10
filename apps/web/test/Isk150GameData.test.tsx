@@ -111,7 +111,7 @@ describe('game-data editor look (ISK-150)', () => {
     fakeServer({ Ability: [ABILITY, TEST_SKILL] });
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {} }));
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: /^ความสามารถ / }));
+    fireEvent.change(await screen.findByRole('combobox', { name: 'ชุดข้อมูลเกม' }), { target: { value: 'Ability' } });
     const list = await screen.findByRole('list', { name: 'ตาราง Ability' });
     fireEvent.click(within(list).getByRole('button', { name: 'สกิลทดสอบ' }));
     expect(screen.getByRole('region', { name: /แก้แถว/ })).toBeTruthy();
