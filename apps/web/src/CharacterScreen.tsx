@@ -4,19 +4,23 @@ import {
   CHARACTER_NAME_MAX_LENGTH,
   characterFieldErrors,
   PERSONALITY_MAX_LENGTH,
+  randomPersonality,
+  type PersonalityChoices,
   type CharacterView,
   type LootView,
 } from '@isekai/protocol';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { AppearancePicker, CATEGORY_WORD, completeTraits, missingLooks, looksSentence, NO_LOOKS, type Looks, type LooksOptions } from './AppearancePicker.tsx';
 import { useFieldErrors } from './form-state.ts';
-import { appearanceOptionsCall, characterCall, type LooksField } from './game-api.ts';
+import { appearanceOptionsCall, characterCall, personalityOptionsCall, type LooksField } from './game-api.ts';
 import { LootIcon, LootStep, lootSummary } from './LootStep.tsx';
 import { Avatar } from './play/chat/Bubbles.tsx';
 import { avatarArt } from './play/ring-art.ts';
 import { StatusChip } from './play/SelfColumn.tsx';
+import { ConfirmDialog } from './ui/ConfirmDialog.tsx';
 import { FeedbackButton } from './ui/FeedbackDialog.tsx';
 import { Banner, Button, Field, Panel, Skeleton, Stepper, VisibilityBadge, type Visibility } from './ui/index.ts';
+import { personalityRollText as roll } from './ui/strings.ts';
 import './pregame.css';
 
 const STEPS = ['ตัวตน', 'ของติดตัว', 'ตรวจทาน'] as const;
@@ -103,6 +107,10 @@ export function CharacterScreen({
   const [looks, setLooks] = useState<Looks>(draft ?? NO_LOOKS);
   const [options, setOptions] = useState<LooksOptions>({ kind: 'loading' });
   const [optionsTry, setOptionsTry] = useState(0);
+  // ISK-191: the phrase library (once per mount), the last rolled text (kept only here) and a roll waiting for an answer.
+  const [library, setLibrary] = useState<{ kind: 'loading' } | { kind: 'error' } | { kind: 'ok'; categories: PersonalityChoices }>({ kind: 'loading' });
+  const [lastRolled, setLastRolled] = useState<string | null>(null);
+  const [pendingRoll, setPendingRoll] = useState<string | null>(null);
   const [looksErrors, setLooksErrors] = useState<Partial<Record<LooksField, string>>>({});
   const [missing, setMissing] = useState<string>();
   const [loot, setLoot] = useState<LootView>();
@@ -145,6 +153,30 @@ export function CharacterScreen({
       cancelled = true;
     };
   }, [apiBaseUrl, optionsTry]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void personalityOptionsCall(apiBaseUrl).then((result) => {
+      if (!cancelled) setLibrary(result.kind === 'ok' ? { kind: 'ok', categories: result.categories } : { kind: 'error' });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [apiBaseUrl]);
+
+  function putPersonality(text: string) {
+    setValues((v) => ({ ...v, personality: text }));
+    setLastRolled(text);
+    errors.edited('personality');
+  }
+
+  /** Empty or still the last roll: fill at once; typed or edited text (or one saved before a reload): ask first. */
+  function rollPersonality() {
+    if (library.kind !== 'ok') return;
+    const text = randomPersonality(library.categories);
+    if (values.personality.trim() === '' || values.personality === lastRolled) putPersonality(text);
+    else setPendingRoll(text);
+  }
 
   function changeLooks(next: Looks, field: LooksField) {
     setLooks(next);
@@ -247,8 +279,15 @@ export function CharacterScreen({
             <Panel title="ตัวตน" className="pregame__panel">
               <form aria-label="สร้างตัวละคร" onSubmit={saveIdentity} noValidate>
                 {fields.map(({ field, label, sees, hint, max, multiline }) => (
+                  <Fragment key={field}>
+                  {field === 'personality' && (
+                    <div className="pregame__roll">
+                      <Button disabled={library.kind !== 'ok'} disabledReason={library.kind === 'error' ? roll.failed : roll.loading} onClick={rollPersonality}>
+                        {roll.button}
+                      </Button>
+                    </div>
+                  )}
                   <Field
-                    key={field}
                     id={`character-${field}`}
                     label={label}
                     error={errors.errorOf(field)}
@@ -273,7 +312,22 @@ export function CharacterScreen({
                       return multiline ? <textarea {...common} rows={4} /> : <input {...common} autoComplete="off" />;
                     }}
                   </Field>
+                  </Fragment>
                 ))}
+                {pendingRoll !== null && (
+                  <ConfirmDialog
+                    title={roll.askTitle}
+                    confirmLabel={roll.replace}
+                    cancelLabel={roll.keep}
+                    onConfirm={() => {
+                      putPersonality(pendingRoll);
+                      setPendingRoll(null);
+                    }}
+                    onCancel={() => setPendingRoll(null)}
+                  >
+                    {roll.askBody}
+                  </ConfirmDialog>
+                )}
                 <AppearancePicker looks={looks} options={options} errors={looksErrors} missing={missing} onChange={changeLooks} onRetry={() => setOptionsTry((n) => n + 1)} />
                 {character && <p className="pregame__note">แก้บุคลิกแล้วของติดตัวที่เลือกไว้จะถูกล้าง ต้องให้ AI วิเคราะห์บุคลิกใหม่</p>}
                 {formError && (

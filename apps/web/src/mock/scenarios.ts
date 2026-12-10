@@ -489,6 +489,25 @@ export const SCENARIOS: readonly MockScenario[] = [
     http: { 'GET /api/game': ok(noCharacterGame), 'GET /api/game/character': ok(F.CharacterResponse[1]), 'GET /api/appearance-options': { pending: true } },
     room: room(BASE_ROOM),
   },
+  // ISK-191: the personality library
+  {
+    id: 'personality-loading',
+    title: 'คลังบุคลิกกำลังโหลด',
+    note: 'ปุ่มสุ่มบุคลิกปิดอยู่ ช่องพิมพ์ใช้ได้',
+    session: 'player',
+    screens: ['character'],
+    http: { 'GET /api/game': ok(noCharacterGame), 'GET /api/game/character': ok(F.CharacterResponse[1]), 'GET /api/personality-options': { pending: true } },
+    room: room(BASE_ROOM),
+  },
+  {
+    id: 'personality-error',
+    title: 'คลังบุคลิกโหลดไม่ได้',
+    note: 'ปุ่มสุ่มบุคลิกปิดพร้อมเหตุผล ช่องพิมพ์ใช้ได้',
+    session: 'player',
+    screens: ['character'],
+    http: { 'GET /api/game': ok(noCharacterGame), 'GET /api/game/character': ok(F.CharacterResponse[1]), 'GET /api/personality-options': { fail: 'network' } },
+    room: room(BASE_ROOM),
+  },
   {
     id: 'looks-error',
     title: 'ตัวเลือกหน้าตาโหลดไม่ได้',
