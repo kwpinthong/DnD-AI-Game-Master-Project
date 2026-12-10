@@ -155,7 +155,9 @@ describe('C2 action bar on a phone (GEN-134: four icons from the mockup + อื
   it('the desktop bar is unchanged: words on the buttons, no อื่นๆ', () => {
     render(<ActionBar {...baseBar} />);
     expect(screen.queryByRole('button', { name: 'อื่นๆ' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'สังเกต' }).textContent).toContain('สังเกต');
+    // ISK-177: the words are in the [ประเภท] menu now
+    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
+    expect(screen.getByRole('menuitem', { name: 'สังเกต' }).textContent).toContain('สังเกต');
   });
 });
 

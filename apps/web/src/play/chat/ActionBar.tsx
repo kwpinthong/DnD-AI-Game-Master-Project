@@ -1,5 +1,5 @@
-import { PLAYER_TEXT_MAX, playerTextLength, type ActionVisibility, type PlaceActionId, type RoomState } from '@isekai/protocol';
-import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { PLAYER_TEXT_MAX, playerTextLength, type ActionVisibility, type InventoryEntry, type PlaceActionId, type RoomState } from '@isekai/protocol';
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import attackIcon from '../../assets/icons/action-attack.svg';
 import defendIcon from '../../assets/icons/action-defend.svg';
 import investigateIcon from '../../assets/icons/action-investigate.svg';
@@ -9,7 +9,8 @@ import prayIcon from '../../assets/icons/action-pray.svg';
 import restIcon from '../../assets/icons/action-rest.svg';
 import stealthIcon from '../../assets/icons/action-stealth.svg';
 import { lockDetail, lockTitle, secretQuota, sentHow } from '../../screen-models.ts';
-import { Button, MaskIcon, playText, uiText } from '../../ui/index.ts';
+import { BottomSheet, Button, MaskIcon, playText, uiText } from '../../ui/index.ts';
+import { SkillSheetBody } from '../SelfColumn.tsx';
 import { QUICK_WORDS, limitPlayerText, prefillAction, type QuickWord } from './chat-model.ts';
 
 const t = playText;
@@ -67,6 +68,9 @@ export interface ActionBarProps {
   onRetry: () => void;
   /** The phone (GEN-123): icon buttons and [อื่นๆ] instead of the row of words. */
   compact?: boolean;
+  /** ISK-177: the skills for [ใช้สกิล] (desktop) and what a press of [ใช้ <สกิล>] does; null = locked. */
+  skills?: readonly InventoryEntry[] | undefined;
+  onUseSkill?: ((name: string) => void) | null;
 }
 
 /**
@@ -74,7 +78,7 @@ export interface ActionBarProps {
  * rounded box and [ส่ง]. Nothing is sent until [ส่ง]. When it cannot be used it says why in words (a lock, a sent
  * action waiting for the turn, the AI GM stuck).
  */
-export function ActionBar({ room, seenBy, draft, setDraft, problem, sending, onSend, onRetry, compact }: ActionBarProps) {
+export function ActionBar({ room, seenBy, draft, setDraft, problem, sending, onSend, onRetry, compact, skills, onUseSkill = null }: ActionBarProps) {
   const { you } = room;
   const [more, setMore] = useState(false);
   const textId = useId();
@@ -88,6 +92,29 @@ export function ActionBar({ room, seenBy, draft, setDraft, problem, sending, onS
   const visibility: ActionVisibility = draft.visibility === 'secret' && you.secretUsed ? 'public' : draft.visibility;
   const [cut, setCut] = useState(false);
   const chips = you.placeActions;
+  const [menu, setMenu] = useState(false);
+  const [skillOpen, setSkillOpen] = useState(false);
+  const menuBtn = useRef<HTMLButtonElement>(null);
+  const skillBtn = useRef<HTMLButtonElement>(null);
+  const menuBox = useRef<HTMLDivElement>(null);
+
+  // the [ประเภท] menu closes on a press outside it
+  useEffect(() => {
+    if (!menu) return;
+    const away = (e: MouseEvent) => {
+      if (!menuBox.current?.contains(e.target as Node)) setMenu(false);
+    };
+    menuBox.current?.querySelector<HTMLElement>('[role^="menuitem"]:not(:disabled)')?.focus();
+    document.addEventListener('mousedown', away);
+    return () => document.removeEventListener('mousedown', away);
+  }, [menu]);
+
+  function closeMenuOnEscape(event: KeyboardEvent) {
+    if (event.key !== 'Escape' || !menu) return;
+    event.stopPropagation();
+    setMenu(false);
+    menuBtn.current?.focus();
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -98,6 +125,7 @@ export function ActionBar({ room, seenBy, draft, setDraft, problem, sending, onS
   function quick(word: QuickWord) {
     setDraft({ ...draft, rest: false, train: false, placeAction: null, text: prefillAction(draft.text, word) });
     setMore(false);
+    setMenu(false);
     input.current?.focus();
   }
 
@@ -112,6 +140,8 @@ export function ActionBar({ room, seenBy, draft, setDraft, problem, sending, onS
     const on = draft.placeAction !== id;
     setDraft({ ...draft, placeAction: on ? id : null, rest: on && id !== 'train', train: on && id === 'train', text: on && draft.text.trim() === '' ? label : draft.text });
     setMore(false);
+    setMenu(false);
+    input.current?.focus();
   }
 
   /** One of the eight words; `iconOnly` (the phone's row) leaves the word to the aria-label. */
@@ -148,6 +178,7 @@ export function ActionBar({ room, seenBy, draft, setDraft, problem, sending, onS
   );
 
   return (
+    <>
     <form className={visibility === 'secret' && !off ? 'chat-bar chat-bar--secret' : 'chat-bar'} onSubmit={submit} aria-label={t.action.form}>
       <GmStatus room={room} onRetry={onRetry} />
       {lock && (
@@ -182,17 +213,14 @@ export function ActionBar({ room, seenBy, draft, setDraft, problem, sending, onS
             </div>
           )}
         </>
-      ) : (
-        <div className="chat-quick" role="group" aria-label={bar.group}>
-          {QUICK_WORDS.map((word) => wordButton(word, false))}
-          {extraButtons}
-        </div>
-      )}
+      ) : null}
       <div className="chat-compose">
-        <label className="chat-secret">
-          <input type="checkbox" checked={visibility === 'secret'} disabled={off || you.secretUsed} onChange={(e) => setDraft({ ...draft, visibility: e.target.checked ? 'secret' : 'public' })} />
-          {bar.secret}
-        </label>
+        {compact && (
+          <label className="chat-secret">
+            <input type="checkbox" checked={visibility === 'secret'} disabled={off || you.secretUsed} onChange={(e) => setDraft({ ...draft, visibility: e.target.checked ? 'secret' : 'public' })} />
+            {bar.secret}
+          </label>
+        )}
         <label htmlFor={textId} className="sr-only">
           {bar.input}
         </label>
@@ -211,12 +239,52 @@ export function ActionBar({ room, seenBy, draft, setDraft, problem, sending, onS
             setDraft({ ...draft, text: next.text });
           }}
         />
-        <Button className="chat-send" variant="primary" type="submit" aria-label={sent ? bar.resend : bar.sendLabel} disabled={off} loading={sending} loadingText={t.action.sending}>
-          {bar.send}
-        </Button>
+        {compact && (
+          <Button className="chat-send" variant="primary" type="submit" aria-label={sent ? bar.resend : bar.sendLabel} disabled={off} loading={sending} loadingText={t.action.sending}>
+            {bar.send}
+          </Button>
+        )}
       </div>
       {/* ISK-012: its own line under the box (not in the row with [ส่ง], and still there when the phone keyboard hides the hint). */}
       {!off && <TextCount text={draft.text} cut={cut} />}
+      {!compact && (
+        <div className="chat-tools">
+          <div className="chat-tools__menu" ref={menuBox} onKeyDown={closeMenuOnEscape}>
+            <button ref={menuBtn} type="button" className="chat-tools__btn" aria-haspopup="menu" aria-expanded={menu} disabled={off} onClick={() => setMenu(!menu)}>
+              {bar.kind}
+            </button>
+            {menu && (
+              <div className="chat-menu" role="menu" aria-label={bar.group}>
+                {QUICK_WORDS.map((word) => (
+                  <button key={word} type="button" role="menuitem" className="chat-menu__item" onClick={() => quick(word)}>
+                    <MaskIcon src={QUICK_ICON[word]} />
+                    {bar.actions[word]}
+                  </button>
+                ))}
+                {chips === undefined && (
+                  <button type="button" role="menuitemcheckbox" aria-checked={draft.train} className="chat-menu__item" onClick={() => { setDraft({ ...draft, train: !draft.train, rest: false, placeAction: null }); setMenu(false); }}>
+                    {t.action.train}
+                  </button>
+                )}
+                {chips?.map((chip) => (
+                  <button key={chip.id} type="button" role="menuitem" className="chat-menu__item" disabled={chip.blocked !== null} title={chip.blocked ?? undefined} onClick={() => pickChip(chip.id, chip.label)}>
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <button ref={skillBtn} type="button" className="chat-tools__btn" aria-haspopup="dialog" disabled={off} onClick={() => setSkillOpen(true)}>
+            {bar.skill}
+          </button>
+          <button type="button" className="chat-tools__btn chat-tools__btn--secret" aria-label={bar.secretAction} aria-pressed={visibility === 'secret'} disabled={off || you.secretUsed} onClick={() => setDraft({ ...draft, visibility: visibility === 'secret' ? 'public' : 'secret' })}>
+            {bar.secretAction}
+          </button>
+          <Button className="chat-send" variant="primary" type="submit" aria-label={sent ? bar.resend : bar.sendLabel} disabled={off} loading={sending} loadingText={t.action.sending}>
+            {bar.send}
+          </Button>
+        </div>
+      )}
       {!off && (
         <p className="chat-bar__hint">
           {quota.blocked && <span className="play-action__quota">{quota.blocked} </span>}
@@ -232,5 +300,12 @@ export function ActionBar({ room, seenBy, draft, setDraft, problem, sending, onS
       )}
       {problem && <p role="alert">{problem}</p>}
     </form>
+    {/* outside the form: a portal still bubbles React events, and a press in the dialog must not submit it */}
+    {!compact && (
+      <BottomSheet open={skillOpen} onClose={() => setSkillOpen(false)} label={bar.skillTitle} returnTo={skillBtn}>
+        <SkillSheetBody skills={skills ?? []} onUse={onUseSkill} close={() => setSkillOpen(false)} />
+      </BottomSheet>
+    )}
+    </>
   );
 }

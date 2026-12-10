@@ -174,9 +174,11 @@ describe('C3 / C4 the action bar', () => {
     const input = (await screen.findByLabelText(/^พิมพ์สิ่งที่จะทำ/)) as HTMLInputElement;
     await screen.findByText('เชื่อมต่อแล้ว');
     receive.mockClear();
-    fireEvent.click(screen.getByRole('button', { name: 'สังเกต' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'สังเกต' }));
     expect(input.value).toBe('สังเกต');
-    fireEvent.click(screen.getByRole('button', { name: 'โจมตี' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ประเภท' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'โจมตี' }));
     expect(input.value).toBe('โจมตี ');
     fireEvent.change(input, { target: { value: 'โจมตี โจรขโมย' } });
     expect(receive).not.toHaveBeenCalled();
@@ -186,14 +188,15 @@ describe('C3 / C4 the action bar', () => {
 
   it('the eight words are there, each a button of its own', async () => {
     playRoom('normal');
-    const group = await screen.findByRole('group', { name: 'แถบ action' });
-    expect(within(group).getAllByRole('button').slice(0, 8).map((b) => b.textContent)).toEqual(['พูดคุย', 'สังเกต', 'สืบค้น', 'โจมตี', 'ป้องกัน', 'สวด', 'ลอบเร้น', 'พัก']);
+    fireEvent.click(await screen.findByRole('button', { name: 'ประเภท' }));
+    const group = screen.getByRole('menu', { name: 'แถบ action' });
+    expect(within(group).getAllByRole('menuitem').slice(0, 8).map((b) => b.textContent)).toEqual(['พูดคุย', 'สังเกต', 'สืบค้น', 'โจมตี', 'ป้องกัน', 'สวด', 'ลอบเร้น', 'พัก']);
   });
 
   it('ticking ลับ and sending: our box says ลับ in words', async () => {
     playRoom('normal');
     fireEvent.change(await screen.findByLabelText(/^พิมพ์สิ่งที่จะทำ/), { target: { value: 'ลอบตามนักบวชไป' } });
-    fireEvent.click(screen.getByRole('checkbox', { name: 'ลับ' }));
+    fireEvent.click(screen.getByRole('button', { name: 'การกระทำลับ' }));
     fireEvent.click(screen.getByRole('button', { name: 'ส่ง action' }));
     const own = (await (await feedRegion()).findByText('ลอบตามนักบวชไป')).closest('.chat-row--own') as HTMLElement;
     expect(within(own).getByText('ลับ')).toBeTruthy();
@@ -244,8 +247,8 @@ describe('C6 locked states: disabled, with the reason in words', () => {
     const bar = screen.getByRole('form', { name: 'ส่ง action' });
     expect((within(bar).getByRole('textbox') as HTMLInputElement).disabled).toBe(true);
     expect((within(bar).getByRole('button', { name: /^ส่ง/ }) as HTMLButtonElement).disabled).toBe(true);
-    expect((within(bar).getByRole('button', { name: 'สังเกต' }) as HTMLButtonElement).disabled).toBe(true);
-    expect((within(bar).getByRole('checkbox') as HTMLInputElement).disabled).toBe(true);
+    expect((within(bar).getByRole('button', { name: 'ประเภท' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(bar).getByRole('button', { name: 'การกระทำลับ' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('waiting for the turn: the sent action is shown, the box is closed, and it says who we wait for', { timeout: 10_000 }, async () => {
@@ -268,7 +271,7 @@ describe('C6 locked states: disabled, with the reason in words', () => {
     playRoom('secret-used');
     await screen.findByText('เชื่อมต่อแล้ว');
     const box = screen.getByRole('form', { name: 'ส่ง action' });
-    expect((within(box).getByRole('checkbox', { name: 'ลับ' }) as HTMLInputElement).disabled).toBe(true);
+    expect((within(box).getByRole('button', { name: 'การกระทำลับ' }) as HTMLButtonElement).disabled).toBe(true);
     expect(within(box).getByText('ใช้ลับวันนี้แล้ว รีเซ็ตเช้าวันที่ 4')).toBeTruthy();
     expect((within(box).getByRole('textbox') as HTMLInputElement).disabled).toBe(false);
   });

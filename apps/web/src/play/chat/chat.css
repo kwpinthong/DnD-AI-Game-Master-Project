@@ -43,8 +43,17 @@
   flex-direction: column;
   border: var(--line-w) solid var(--line);
   border-radius: var(--radius-lg, var(--radius));
-  overflow: hidden;
+  /* ISK-177: visible, so the [ประเภท] menu can open upward over the feed; the two ends round their own corners */
+  overflow: visible;
   background: var(--panel);
+}
+
+.v3-story > :first-child {
+  border-radius: var(--radius-lg, var(--radius)) var(--radius-lg, var(--radius)) 0 0;
+}
+
+.v3-story > .v3-bar {
+  border-radius: 0 0 var(--radius-lg, var(--radius)) var(--radius-lg, var(--radius));
 }
 
 .v3-char {
@@ -1460,4 +1469,96 @@
   .play .vote-buttons[data-shown] {
     transition: opacity 0.15s;
   }
+}
+
+/* ---------- ISK-177: desktop tools row (mockup P1): [ประเภท] [ใช้สกิล] [การกระทำลับ] ... [ส่ง] ---------- */
+.chat-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chat-tools__menu {
+  position: relative;
+}
+
+.play .chat-tools__btn {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  background: var(--bubble-npc);
+  color: var(--text);
+  border: var(--line-w) solid var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.play .chat-tools__btn[aria-expanded='true'],
+.play .chat-tools__btn[aria-pressed='true'] {
+  background: var(--bubble-own);
+  border: 2px solid var(--highlight);
+}
+
+.play .chat-tools__btn--secret[aria-pressed='true'] {
+  border-color: var(--secret);
+}
+
+.play .chat-tools__btn:disabled {
+  background: var(--panel);
+  color: var(--muted);
+  border: var(--line-w) dashed var(--muted);
+}
+
+.chat-tools .chat-send {
+  margin-left: auto;
+}
+
+.chat-menu {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: var(--space-2);
+  background: var(--panel);
+  border: 2px solid var(--highlight);
+  border-radius: 12px;
+  box-shadow: 0 -8px 24px color-mix(in srgb, var(--bg) 80%, transparent);
+}
+
+.play .chat-menu__item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  border-radius: 8px;
+  font-size: 14px;
+  text-align: left;
+}
+
+.play .chat-menu__item:hover,
+.play .chat-menu__item:focus-visible {
+  background: var(--bubble-own);
+}
+
+.play .chat-menu__item[aria-checked='true'] {
+  border: 2px solid var(--highlight);
+}
+
+.play .chat-menu__item:disabled {
+  color: var(--muted);
+}
+
+.chat-menu__item .icon {
+  width: 24px;
+  height: 24px;
+  color: var(--highlight);
 }

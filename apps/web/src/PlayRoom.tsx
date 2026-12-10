@@ -360,7 +360,7 @@ export function PlayRoom({
             }}
           />
         ) : (
-          <ActionBar room={room} seenBy={data.seenBy} draft={draft} setDraft={setDraft} problem={problem} sending={waitingReply} onSend={sendAction} onRetry={() => conn.current?.sendRetry()} compact={compact} />
+          <ActionBar room={room} seenBy={data.seenBy} draft={draft} setDraft={setDraft} problem={problem} sending={waitingReply} onSend={sendAction} onRetry={() => conn.current?.sendRetry()} compact={compact} skills={data.inventory?.skills} onUseSkill={info.onUse} />
         );
         return (
         <>

@@ -74,3 +74,22 @@
   overflow-y: auto;
   min-height: 0;
 }
+
+/* ISK-177 (mockup P2): on a desktop screen the sheet is a centred dialog, not a bottom drawer. */
+@media (min-width: 768px) {
+  .bsheet {
+    justify-content: center;
+    align-items: center;
+  }
+
+  .bsheet__panel {
+    width: min(560px, 90vw);
+    border: 2px solid var(--highlight);
+    border-radius: 16px;
+    padding-bottom: var(--space-4);
+  }
+
+  .bsheet__grab {
+    display: none;
+  }
+}
