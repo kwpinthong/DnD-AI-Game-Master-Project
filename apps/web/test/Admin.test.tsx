@@ -119,8 +119,9 @@ describe('AI usage dashboard (GEN-061)', () => {
     expect(JSON.parse(localStorage.getItem(ADMIN_TOKEN_KEY)!)).toEqual({ token: 'adm-1', expiresAt: '2026-11-22T13:00:00.000Z' });
 
     const all = screen.getByRole('region', { name: 'ยอดรวมทุกเกม' });
+    expect(within(all).getByText(/ค่าใช้จ่าย \$0\.0097/)).toBeTruthy();
+    fireEvent.click(within(all).getByRole('button', { name: 'รายละเอียด token' }));
     expect(within(all).getByText('2,800')).toBeTruthy();
-    expect(within(all).getByText('$0.0097')).toBeTruthy();
 
     const game = await openGame();
     const sum = within(game).getByRole('table', { name: 'ยอดรวม' });

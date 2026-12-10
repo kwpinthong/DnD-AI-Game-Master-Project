@@ -88,44 +88,45 @@ describe('GEN-084 Learning library', () => {
     const game = within(await screen.findByRole('region', { name: 'เกมต้นทาง คืนจันทราโลหิต' }));
     expect(calls[0]).toEqual({ method: 'GET', path: '/api/admin/learning', auth: 'Bearer adm-1' });
     expect(game.getByText(/คะแนน 8\.6/)).toBeTruthy();
-    expect(game.getAllByRole('article')).toHaveLength(5);
+    const rows = () => game.getAllByRole('listitem').filter((li) => li.classList.contains('lib-entry'));
+    expect(rows()).toHaveLength(5);
     const date = new Date(FULL.entries[0]!.createdAt).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
-    for (const article of game.getAllByRole('article')) expect(article.textContent).toContain(date);
+    for (const article of rows()) expect(article.textContent).toContain(date);
 
     const types = within(screen.getByRole('group', { name: 'ชนิดความรู้' }));
     expect(types.getAllByRole('button').map((b) => b.textContent)).toEqual(['ทั้งหมด 5', 'ตำนานโลก 1', 'ข้อเสนอจากผู้เล่น 1', 'ตัวอย่างที่ดี 1', 'สิ่งที่ควรเลี่ยง 1', 'สไตล์ผู้เล่น 1']);
     fireEvent.click(types.getByRole('button', { name: /ตัวอย่างที่ดี/ }));
-    expect(game.getAllByRole('article')).toHaveLength(1);
+    expect(rows()).toHaveLength(1);
     // a ruling example shows its roll and the votes (an admin page: numbers are fine)
-    const good = game.getByRole('article');
+    const good = rows()[0]!;
     for (const part of ['d20 12', 'ปานกลาง', '👍 3', '👎 0', 'ผู้เล่น 4', 'persuade']) expect(good.textContent).toContain(part);
 
     fireEvent.click(types.getByRole('button', { name: /สิ่งที่ควรเลี่ยง/ }));
-    const avoid = game.getByRole('article');
+    const avoid = rows()[0]!;
     for (const part of ['👍 0', '👎 3', 'ผู้เล่น 4']) expect(avoid.textContent).toContain(part);
   });
 
   it('a suspended entry (its votes no longer pass) is marked as such', async () => {
     libraryServer(FULL);
     open();
-    const style = (await screen.findByText('ชอบสังเกตก่อนลงมือ')).closest('article')!;
+    const style = (await screen.findByText('ชอบสังเกตก่อนลงมือ')).closest('li')!;
     expect(within(style).getByText(/^พักไว้/)).toBeTruthy();
-    const good = screen.getByText(GOOD_TEXT).closest('article')!;
+    const good = screen.getByText(GOOD_TEXT).closest('li')!;
     expect(within(good).queryByText(/^พักไว้/)).toBeNull();
   });
 
   it('C3: deleting one entry asks first, then deletes and shows what the server has left', async () => {
     const { calls } = libraryServer(FULL);
     open();
-    const good = (await screen.findByText(GOOD_TEXT)).closest('article')!;
-    fireEvent.click(within(good).getByRole('button', { name: 'ลบ' }));
+    const good = (await screen.findByText(GOOD_TEXT)).closest('li')!;
+    fireEvent.click(within(good).getByRole('button', { name: /^ลบ / }));
     const dialog = within(screen.getByRole('alertdialog'));
     expect(dialog.getByText(/AI GM จะไม่ใช้ความรู้นี้อีก กู้คืนไม่ได้/)).toBeTruthy();
     fireEvent.click(dialog.getByRole('button', { name: 'ยกเลิก' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(calls.filter((c) => c.method === 'DELETE')).toEqual([]);
 
-    fireEvent.click(within(good).getByRole('button', { name: 'ลบ' }));
+    fireEvent.click(within(good).getByRole('button', { name: /^ลบ / }));
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'ลบ' }));
     await waitFor(() => expect(screen.queryByText(GOOD_TEXT)).toBeNull());
     expect(calls.at(-1)).toEqual({ method: 'DELETE', path: '/api/admin/learning/le-1', auth: 'Bearer adm-1' });
@@ -152,8 +153,8 @@ describe('GEN-084 Learning library', () => {
     libraryServer('forbidden');
     open();
     await waitFor(() => expect(onForbidden).toHaveBeenCalledWith('หน้านี้สำหรับเจ้าของ server เท่านั้น'));
-    expect(screen.queryByRole('article')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'ลบ' })).toBeNull();
+    expect(document.querySelector('.lib-entry')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^ลบ / })).toBeNull();
   });
 
   it('C4: without the admin code /admin shows only the code form: no library, no delete button', () => {

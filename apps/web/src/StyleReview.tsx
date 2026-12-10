@@ -51,7 +51,7 @@ export function StyleReview({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: st
   if (!data) return error ? <ErrorState message={error} onRetry={() => void fetchStyleReview(apiBaseUrl, token).then(take)} /> : <Skeleton lines={4} label="กำลังโหลด…" />;
 
   return (
-    <Panel title="ทบทวนสำนวน" variant="framed" className="admin-panel gdata">
+    <Panel title="ทบทวนสำนวน" className="admin-panel gdata">
       {error && <ErrorState message={error} />}
       <p role="status">
         {running

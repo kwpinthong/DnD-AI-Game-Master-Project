@@ -1,3 +1,4 @@
+import { SET_LABELS } from '../src/game-data/table-sets.ts';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -52,7 +53,7 @@ function fakeServer(refuse?: (name: string, value: Row[]) => Response | undefine
 
 const mount = () => render(<GameDataEditor apiBaseUrl="" token="adm-1" onForbidden={() => {}} />);
 async function openSet(name: string) {
-  fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${name} \\(`) }));
+  fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^(${name}|${SET_LABELS[name] ?? name}) `) }));
   return screen.findByRole('table', { name: `ตาราง ${name}` });
 }
 const save = () => fireEvent.click(screen.getByRole('button', { name: 'บันทึก' }));
@@ -86,8 +87,13 @@ describe('every list data set as table + form (ISK-123)', () => {
       expect(screen.getByLabelText('ค้นหาชื่อ'), name).toBeTruthy();
       expect(screen.getByRole('button', { name: 'เพิ่มแถว' }), name).toBeTruthy();
       const first = within(table).getAllByRole('row')[1]!;
-      expect(within(first).getByRole('button', { name: /^ทำสำเนา / }), name).toBeTruthy();
-      expect(within(first).getByRole('button', { name: /^ลบ / }), name).toBeTruthy();
+      expect(within(first).queryByRole('button', { name: /^(ทำสำเนา|ลบ) / }), name).toBeNull();
+      fireEvent.click(within(first).getAllByRole('button')[0]!);
+      const form = screen.getByRole('region', { name: /^แก้แถว/ });
+      const head = form.querySelector<HTMLElement>('.gdata-table__head')!;
+      expect(within(head).getByRole('button', { name: /^ทำสำเนา / }), name).toBeTruthy();
+      expect(within(head).getByRole('button', { name: /^ลบ / }), name).toBeTruthy();
+      fireEvent.click(within(form).getByRole('button', { name: 'ยกเลิก' }));
       expect(screen.queryByLabelText(new RegExp(`^JSON ของ ${name}$`)), name).toBeNull();
     }
   });
@@ -140,6 +146,7 @@ describe('every list data set as table + form (ISK-123)', () => {
     typed(screen.getByLabelText('ค้นหาชื่อ'), '');
 
     const first = SCHEDULE[0]!;
+    fireEvent.click(within(table).getByRole('button', { name: `${String(first.npc)} @ ${String(first.location)}` }));
     fireEvent.click(screen.getByRole('button', { name: `ทำสำเนา ${String(first.npc)} @ ${String(first.location)}` }));
     save();
     await waitFor(() => expect(server.puts).toHaveLength(1));
@@ -150,7 +157,7 @@ describe('every list data set as table + form (ISK-123)', () => {
     fakeServer();
     mount();
     for (const name of ['Voice', 'Player_Memory']) {
-      fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${name} \\(`) }));
+      fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^(${name}|${SET_LABELS[name] ?? name}) `) }));
       await screen.findByRole('region', { name: `แก้ ${name}` });
       await screen.findByText('แก้เป็น JSON ดิบ');
       expect(screen.queryByRole('table', { name: `ตาราง ${name}` })).toBeNull();

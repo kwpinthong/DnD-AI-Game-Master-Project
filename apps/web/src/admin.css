@@ -255,6 +255,25 @@
   font-size: 1.25rem;
 }
 
+/* ISK-182 (A2): summary line, then two cards side by side from 768px, stacked under it */
+.admin-usage__bar {
+  font-size: 1.125rem;
+}
+.admin-usage__pair {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  align-items: start;
+}
+.admin .admin-usage__pair > .panel.panel {
+  margin-top: 0;
+}
+@media (min-width: 768px) {
+  .admin-usage__pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 /* ISK-166: ทบทวนสำนวน in two columns on a wide screen (signals + proposals | voice + rounds + NPC lines) */
 @media (min-width: 1024px) {
   .style-review__cols {
@@ -263,6 +282,75 @@
     gap: var(--space-5);
     align-items: start;
   }
+}
+
+/* ISK-183 (A3/M3): the game's name is bold text that opens its players, small row buttons on a desktop, a card per game on a phone. */
+.agames__name,
+.rtable .agames__name {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+}
+
+.admin-usage__pair .agames__name {
+  white-space: nowrap;
+}
+
+.agames__name:hover:not(:disabled) {
+  background: transparent;
+  text-decoration: underline;
+}
+
+.rtable .btn--sm {
+  min-height: 32px;
+  min-width: 0;
+  padding: var(--space-1) var(--space-3);
+}
+
+.agames-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.agames-card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+
+.agames-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.agames-card__meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.agames-card .admin-actions {
+  display: grid;
+}
+
+.agames-card .btn {
+  width: 100%;
+  min-height: 44px;
 }
 
 /* ISK-166: the row's buttons in one group, spaced the same in the table and in the card */

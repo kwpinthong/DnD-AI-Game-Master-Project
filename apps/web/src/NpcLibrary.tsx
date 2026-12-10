@@ -1,6 +1,7 @@
 import { ReviewScene, type NpcChoice, type NpcExampleAddRequest, type NpcLibraryResponse } from '@isekai/protocol';
 import { useCallback, useEffect, useState } from 'react';
 import { addNpcExample, deleteNpcExample, fetchNpcLibrary, type AdminResult } from './admin-api.ts';
+import { TrashButton } from './LearningLibrary.tsx';
 import { Button } from './ui/Button.tsx';
 import { ConfirmDialog } from './ui/ConfirmDialog.tsx';
 import { EmptyState, ErrorState, Panel, Skeleton } from './ui/parts.tsx';
@@ -109,7 +110,7 @@ export function NpcLibrary({ apiBaseUrl, token, onForbidden }: Props) {
   }
 
   return (
-    <Panel title={t.panel} variant="framed" className="admin-panel lib npc-lib">
+    <Panel title={t.panel} className="admin-panel lib npc-lib">
       <p className="lib__owner">{t.intro}</p>
       {npcs.length === 0 && <EmptyState title={t.none} />}
       {npcs.map((n) => (
@@ -117,20 +118,18 @@ export function NpcLibrary({ apiBaseUrl, token, onForbidden }: Props) {
           <header className="lib-game__head">
             <h3 className="lib-game__name">{t.npcRegion(n.npcName, n.examples.length)}</h3>
           </header>
-          <div className="lib-game__entries">
+          <ul className="lib-game__entries">
             {n.examples.map((e) => (
-              <article key={e.id} className="lib-entry">
+              <li key={e.id} className="lib-entry">
                 <p className="lib-entry__meta">
                   <span className="lib-entry__type">{reviewText.scene[e.scene]}</span>
                   <span>{t.source[e.source]}</span>
                 </p>
                 <p className="lib-entry__content">{words(e.text)}</p>
-                <Button variant="danger" className="lib-entry__delete" aria-label={t.removeLabel(words(e.text))} onClick={() => setConfirm(e.id)}>
-                  {t.remove}
-                </Button>
-              </article>
+                <TrashButton label={t.removeLabel(words(e.text))} onClick={() => setConfirm(e.id)} />
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       ))}
 

@@ -1,3 +1,4 @@
+import { SET_LABELS } from '../src/game-data/table-sets.ts';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -59,7 +60,7 @@ function fakeServer(initial: Record<string, unknown>, opts: { put?: Put; listFai
 
 const mount = () => render(<GameDataEditor apiBaseUrl="" token="adm-1" onForbidden={() => {}} />);
 async function openSet(name: string) {
-  fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${name} \\(`) }));
+  fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^(${name}|${SET_LABELS[name] ?? name}) `) }));
   return screen.findByRole('table', { name: `ตาราง ${name}` });
 }
 const rowCount = (table: HTMLElement) => within(table).getAllByRole('row').length - 1;
@@ -90,7 +91,7 @@ describe('game data table editor (ISK-122)', () => {
     expect(rowCount(table)).toBe(3);
     const row = within(table).getByRole('button', { name: 'The First Light' }).closest('tr')!;
     expect(row.textContent).toContain('SS');
-    expect(row.textContent).toContain('Active');
+    expect(row.textContent).toContain('ฝ่ายดี');
     expect(within(row).getByRole('img')).toBeTruthy();
     typed(screen.getByLabelText('ค้นหาชื่อ'), 'venom');
     expect(rowCount(table)).toBe(1);
@@ -139,6 +140,7 @@ describe('game data table editor (ISK-122)', () => {
     const server = fakeServer({ Ability: ABILITY });
     mount();
     const table = await openSet('Ability');
+    fireEvent.click(within(table).getByRole('button', { name: 'Venom of Despair' }));
     fireEvent.click(screen.getByRole('button', { name: 'ทำสำเนา Venom of Despair' }));
     expect(within(table).getByRole('button', { name: 'Venom of Despair (สำเนา)' })).toBeTruthy();
     save();
@@ -147,6 +149,7 @@ describe('game data table editor (ISK-122)', () => {
     expect(sent).toHaveLength(ABILITY.length + 1);
     expect(sent.find((r) => r.name === 'Venom of Despair (สำเนา)')).toEqual({ ...VENOM, name: 'Venom of Despair (สำเนา)' });
 
+    fireEvent.click(within(table).getByRole('button', { name: 'Venom of Despair' }));
     fireEvent.click(screen.getByRole('button', { name: 'ลบ Venom of Despair' }));
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'ยกเลิก' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
@@ -190,12 +193,12 @@ describe('game data table editor (ISK-122)', () => {
     typed(limit(await openRow('Venom of Despair')), '3');
     expect(unload()).toBe(true);
 
-    fireEvent.click(screen.getByRole('button', { name: /^Item \(/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^ไอเทม / }));
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'ยกเลิก' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(limit(screen.getByRole('region', { name: 'แก้แถว: Venom of Despair' })).value).toBe('3');
 
-    fireEvent.click(screen.getByRole('button', { name: /^Item \(/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^ไอเทม / }));
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'ทิ้งที่แก้แล้วไปต่อ' }));
     await screen.findByRole('table', { name: 'ตาราง Item' });
     expect(server.puts()).toHaveLength(0);
@@ -221,7 +224,7 @@ describe('game data table editor (ISK-122)', () => {
     mount();
     fireEvent.click(await screen.findByRole('button', { name: 'ลองใหม่' }));
     // empty Status
-    fireEvent.click(await screen.findByRole('button', { name: /^Status \(/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^สถานะ / }));
     expect(await screen.findByText('ชุดนี้ยังไม่มีแถว')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'เพิ่มแถว' })).toBeTruthy();
     expect(failing.calls.filter((c) => c.url.endsWith('/api/admin/game-data')).length).toBeGreaterThanOrEqual(2);
@@ -252,6 +255,7 @@ describe('game data table editor (ISK-122)', () => {
     save();
     await screen.findByText('บันทึกแล้ว');
     expect(server.puts()[0]!.body!.value).toEqual(edited);
+    fireEvent.click(screen.getByRole('button', { name: 'เครื่องมือเพิ่มเติม' }));
     fireEvent.click(screen.getByRole('button', { name: 'ย้อนการแก้ล่าสุด (undo)' }));
     await screen.findByText('ย้อนแล้ว');
     expect(JSON.parse((screen.getByLabelText('JSON ของ Ability') as HTMLTextAreaElement).value)).toEqual(THREE);

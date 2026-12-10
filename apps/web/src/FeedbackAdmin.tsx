@@ -64,7 +64,7 @@ export function FeedbackAdmin({ apiBaseUrl, token, onForbidden }: { apiBaseUrl: 
   const shown = rows.filter((r) => (!status || r.status === status) && (!type || r.type === type));
 
   return (
-    <Panel title={t.panel} variant="framed" className="admin-panel feedback-admin">
+    <Panel title={t.panel} className="admin-panel feedback-admin">
       <div className="admin__nav">
         <label>
           {t.filterStatus}
