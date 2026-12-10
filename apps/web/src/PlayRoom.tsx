@@ -22,7 +22,6 @@ import { hitAcknowledged, rememberHitAcknowledged } from './play/hit-ack.ts';
 import { changeCompanion, usePlayData } from './play/play-api.ts';
 import { MapPanel } from './play/map/MapPanel.tsx';
 import { PrivateColumn } from './play/PrivateColumn.tsx';
-import { SkillSheetBody } from './play/SelfColumn.tsx';
 import { RoomMenu } from './play/TopBar.tsx';
 import { getGame } from './game-api.ts';
 import { connectRoom, type RoomConnection, type RoomConnectionStatus } from './room-api.ts';
@@ -87,6 +86,8 @@ export function PlayRoom({
   const [moves, setMoves] = useState(0);
   const [acknowledged, setAcknowledged] = useState<ReadonlySet<number>>(new Set());
   const [menuOpen, setMenuOpen] = useState(false);
+  /** ISK-178: the phone's [☰], where the menu sheet gives the focus back. */
+  const menuBtn = useRef<HTMLButtonElement>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   /** ISK-011: the report box, opened from the menu; mounted here so a draft outlives the menu and the layout. */
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -112,9 +113,9 @@ export function PlayRoom({
       alive = false;
     };
   }, [apiBaseUrl, token]);
-  // ISK-174: Escape closes the menu and gives the focus back to [☰].
+  // ISK-174: Escape closes the menu and gives the focus back to [☰]. (On a phone the menu is a sheet that does this itself.)
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen || compact) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       setMenuOpen(false);
@@ -122,7 +123,7 @@ export function PlayRoom({
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [menuOpen]);
+  }, [menuOpen, compact]);
 
   useEffect(() => {
     const c = connectRoom(apiBaseUrl, token, {
@@ -237,7 +238,7 @@ export function PlayRoom({
 
   const notices = (
     <>
-      {room && menuOpen && (
+      {room && menuOpen && !compact && (
         <RoomMenu
           room={room}
           onBack={() => {
@@ -367,20 +368,31 @@ export function PlayRoom({
           <div className="play-frame" hidden={historyOpen}>
             {compact ? (
               <MobileLayout
-                hud={<CompactHudBar room={room} character={data.character} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} />}
+                hud={<CompactHudBar room={room} character={data.character} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} menuRef={menuBtn} />}
+                menu={{
+                  open: menuOpen,
+                  onClose: () => setMenuOpen(false),
+                  trigger: menuBtn,
+                  actions: { onHistory: () => setHistoryOpen(true), onBack, onGameList, onFeedback: () => setFeedbackOpen(true) },
+                }}
                 notices={notices}
                 feed={feed}
                 onMap={info.onMap ?? null}
                 // ISK-143: [เดินทาง] / [คุย] open their box in the feed, under this sheet: the sheet steps aside first.
                 panel={(tab, close) => (
-                  <InfoTabBody
-                    tab={tab}
-                    {...info}
-                    onTravel={info.onTravel && (() => { close(); info.onTravel?.(); })}
-                    onChat={info.onChat ? (npc) => { close(); info.onChat?.(npc); } : null}
-                  />
+                  <>
+                    {/* ISK-178: who is in the party and how many have sent, which the phone's header no longer carries */}
+                    {tab === 'people' && <PartyColumn room={room} selfAvatarId={data.character?.avatarId} />}
+                    <InfoTabBody
+                      tab={tab}
+                      {...info}
+                      onTravel={info.onTravel && (() => { close(); info.onTravel?.(); })}
+                      onChat={info.onChat ? (npc) => { close(); info.onChat?.(npc); } : null}
+                    />
+                  </>
                 )}
-                skills={data.inventory ? (close) => <SkillSheetBody skills={data.inventory!.skills} onUse={info.onUse} close={close} /> : undefined}
+                inventory={data.inventory}
+                onUseSkill={info.onUse}
                 actions={actions}
               />
             ) : (

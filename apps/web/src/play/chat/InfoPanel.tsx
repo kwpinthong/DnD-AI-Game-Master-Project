@@ -17,7 +17,7 @@ export type InfoTab = (typeof INFO_TABS)[number];
 export const TAB_DEFS:readonly TabDef<InfoTab>[] = INFO_TABS.map((id) => ({ id, label: t[id] }));
 
 /** The phone's names: the first tab is "ฉาก" like the bottom bar (GEN-136). */
-export const PHONE_TAB_DEFS: readonly TabDef<InfoTab>[] = INFO_TABS.map((id) => ({ id, label: id === 'place' ? t.scene : t[id] }));
+export const PHONE_TAB_DEFS: readonly TabDef<InfoTab>[] = TAB_DEFS;
 
 /** Everything the four panels read; the same object feeds the desktop side panel and the phone's tabs (GEN-123). */
 export interface InfoData {

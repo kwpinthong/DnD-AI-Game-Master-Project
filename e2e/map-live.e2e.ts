@@ -30,8 +30,12 @@ test('ISK159_C6_mobile_journey', async ({ browser }) => {
   const start = await mapOf(a);
   const stop = nextStop(start);
 
-  const tab = () => page.locator('.v3m-nav').getByRole('button', { name: 'แผนที่' });
-  await tab().click();
+  // ISK-178: the map's door is in the ☰ menu
+  const openMap = async () => {
+    await page.getByRole('button', { name: 'เมนู', exact: true }).click();
+    await page.getByRole('dialog', { name: 'เมนู', exact: true }).getByRole('button', { name: 'แผนที่' }).click();
+  };
+  await openMap();
   const map = page.getByRole('dialog', { name: 'แผนที่' });
   await expect(map.locator(`.citymap__pin--you[data-pin="${start.you!.placeId}"]`)).toBeAttached();
   await map.getByRole('button', { name: stop.name!, exact: true }).click();
@@ -42,7 +46,7 @@ test('ISK159_C6_mobile_journey', async ({ browser }) => {
   await submitAction(a).catch(() => {});
   await until(() => mapOf(a), (v) => v.you?.placeId === stop.id);
 
-  await tab().click();
+  await openMap();
   const after = page.getByRole('dialog', { name: 'แผนที่' });
   await expect(after.locator(`.citymap__pin--you[data-pin="${stop.id}"]`)).toBeAttached({ timeout: 15_000 });
   await after.getByRole('button', { name: stop.name!, exact: true }).click();

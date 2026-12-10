@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ActionBar, EMPTY_DRAFT } from '../src/play/chat/ActionBar.tsx';
 import { MobileLayout } from '../src/play/chat/MobileLayout.tsx';
@@ -93,6 +94,21 @@ describe('C3 the info sheet and the device back button', () => {
   });
 });
 
+/** ISK-178: the phone frame with its ☰ menu wired to a button, as PlayRoom does. */
+function Phone({ onMap }: { onMap?: () => void }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const none = () => {};
+  return (
+    <>
+      <button ref={trigger} type="button" onClick={() => setOpen(true)}>
+        เมนู
+      </button>
+      <MobileLayout hud={<div>HUD</div>} feed={<p>feed</p>} actions={<form aria-label="bar" />} panel={(tab) => <p>panel {tab}</p>} {...(onMap ? { onMap } : {})} menu={{ open, onClose: () => setOpen(false), trigger, actions: { onHistory: none, onBack: none, onGameList: none, onFeedback: none } }} />
+    </>
+  );
+}
+
 const room = RoomState.parse(CONTRACT_FIXTURES.RoomState[0]);
 const baseBar = { room, seenBy: 3, draft: EMPTY_DRAFT, setDraft: () => {}, problem: undefined, sending: false, onSend: () => {}, onRetry: () => {} };
 
@@ -161,34 +177,36 @@ describe('C2 action bar on a phone (GEN-134: four icons from the mockup + อื
   });
 });
 
-describe('C3 MobileLayout: bottom tabs open a sheet', () => {
-  function layout() {
-    return render(<MobileLayout hud={<div>HUD</div>} feed={<p>feed</p>} actions={<form aria-label="bar" />} panel={(tab) => <p>panel {tab}</p>} />);
-  }
+describe('C3 MobileLayout: the ☰ menu opens a sheet', () => {
+  const layout = () => render(<Phone />);
+  const menu = () => fireEvent.click(screen.getByRole('button', { name: 'เมนู' }));
 
-  it('ตัวฉัน opens the sheet with that panel; ปิด and the back button close it', async () => {
+  it('สถานที่ opens the sheet with that panel; ปิด and the back button close it', async () => {
     layout();
-    const nav = screen.getByRole('navigation', { name: 'แผงข้อมูล' });
-    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['ฉาก', 'ตัวฉัน', 'กระเป๋า', 'คนรอบตัว']);
-    expect(screen.queryByRole('dialog')).toBeNull();
+    menu();
+    const list = screen.getByRole('dialog', { name: 'เมนู' });
+    expect(within(within(list).getByRole('navigation', { name: 'เมนู' })).getAllByRole('button').map((b) => b.textContent).slice(0, 3)).toEqual(['สถานที่', 'กระเป๋า', 'คนรอบตัว']);
+    expect(screen.queryByRole('dialog', { name: 'แผงข้อมูล' })).toBeNull();
 
-    fireEvent.click(within(nav).getByRole('button', { name: 'ตัวฉัน' }));
+    fireEvent.click(within(list).getByRole('button', { name: 'สถานที่' }));
     const sheet = screen.getByRole('dialog', { name: 'แผงข้อมูล' });
-    expect(within(sheet).getByText('panel self')).toBeTruthy();
+    expect(within(sheet).getByText('panel place')).toBeTruthy();
 
     fireEvent.click(within(sheet).getByRole('button', { name: 'ปิด' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'แผงข้อมูล' })).toBeNull());
 
-    fireEvent.click(within(nav).getByRole('button', { name: 'กระเป๋า' }));
+    menu();
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'เมนู' })).getByRole('button', { name: 'กระเป๋า' }));
     expect(screen.getByText('panel bag')).toBeTruthy();
     act(() => window.history.back());
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'แผงข้อมูล' })).toBeNull());
   });
 
   it('the sheet has its own four tabs to move between panels', () => {
     layout();
-    fireEvent.click(within(screen.getByRole('navigation', { name: 'แผงข้อมูล' })).getByRole('button', { name: 'ฉาก' }));
-    const sheet = screen.getByRole('dialog');
+    menu();
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'เมนู' })).getByRole('button', { name: 'สถานที่' }));
+    const sheet = screen.getByRole('dialog', { name: 'แผงข้อมูล' });
     fireEvent.click(within(sheet).getByRole('tab', { name: 'คนรอบตัว' }));
     expect(within(sheet).getByText('panel people')).toBeTruthy();
   });
@@ -224,7 +242,7 @@ describe('C1 / C4 / C5 the phone CSS (measured in Chrome too; jsdom has no layou
   it('every phone button is at least 44 x 44; the icon buttons are exactly that', () => {
     expect(rule(chat, '.play .chat-quick__btn--icon')).toMatch(/width:\s*44px/);
     expect(rule(chat, '.play .chat-quick__btn--icon')).toMatch(/height:\s*44px/);
-    expect(rule(chat, '.play .v3m-nav__btn')).toMatch(/min-height:\s*44px/);
+    expect(rule(chat, '.v3m-menu__item')).toMatch(/min-height:\s*(4[4-9]|[5-9]\d)px/);
     expect(rule(chat, '.play .v3m-sheet__close')).toMatch(/min-height:\s*44px/);
   });
 

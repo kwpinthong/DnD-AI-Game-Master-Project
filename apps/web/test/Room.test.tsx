@@ -499,8 +499,9 @@ describe('GEN-155 the bag reloads when your own turn log says an item moved', ()
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === COMPACT_QUERY, addEventListener() {}, removeEventListener() {} }));
     const held = { items: [] as (typeof prism)[] };
     const socket = await open(held);
+    fireEvent.click(await screen.findByRole('button', { name: 'เมนู' }));
     fireEvent.click(await screen.findByRole('button', { name: 'กระเป๋า' }));
-    const sheet = await screen.findByRole('dialog');
+    const sheet = await screen.findByRole('dialog', { name: 'แผงข้อมูล' });
     await within(sheet).findByText('ยังไม่มีของติดตัว');
     held.items = [prism];
     socket.receive(changes(8, { stat: 'item_gained', name: 'Prism of Truth', reason: 'ได้จาก NPC' }));
