@@ -1,4 +1,4 @@
-import { SET_LABELS } from '../src/game-data/table-sets.ts';
+import { SET_LABELS, TABLE_SETS } from '../src/game-data/table-sets.ts';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -107,5 +107,15 @@ describe('คลังบุคลิก in the game-data editor (ISK-190)', () 
     save();
     await waitFor(() => expect(server.puts).toHaveLength(2));
     expect(server.puts[1]!.value[3]!.text).toBe('ทดสอบแก้');
+  });
+
+  it('ISK-194_C1_copy', () => {
+    const before = structuredClone(SEED[0]!);
+    const c = TABLE_SETS.Personality_Options!.copy!(SEED[0]!);
+    expect(c.id).toBe('kind-wary-copy');
+    expect(c.text).toBe(`${String(before.text)} (สำเนา)`);
+    expect(c.category).toBe(before.category);
+    expect(SEED[0]).toEqual(before);
+    expect(SEED[0]!.id).toBe('kind-wary');
   });
 });

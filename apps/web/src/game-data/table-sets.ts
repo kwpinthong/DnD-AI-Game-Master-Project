@@ -415,7 +415,7 @@ export const TABLE_SETS: Readonly<Record<string, TableSet>> = {
     blank: { category: PERSONALITY_CATEGORIES[0], id: '', text: '' },
     fallback: plain,
     title: (r) => String(r.text ?? ''),
-    copy: (r) => ({ ...structuredClone(r), id: `${String(r.id ?? '')}-copy` }),
+    copy: (r) => ({ ...structuredClone(r), id: `${String(r.id ?? '')}-copy`, text: `${String(r.text ?? '')} (สำเนา)` }),
   },
 };
 

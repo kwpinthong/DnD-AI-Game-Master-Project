@@ -33,7 +33,7 @@ describe('ISK-189 personality options', () => {
 
   it('ISK-189_C2_rejects', () => {
     expect(issues(base())).toBeNull();
-    expect(issues([...base(), row('trait', 'a')])).toEqual([{ path: [4, 'id'], message: 'id a ซ้ำในหมวด trait' }]);
+    expect(issues([row('trait', 'a'), row('trait', 'a'), row('fear', 'a'), row('goal', 'a'), row('quirk', 'a')])).toEqual([{ path: [1, 'id'], message: 'id a ซ้ำในหมวด trait' }]);
     expect(issues(base().map((r, i) => (i === 0 ? { ...r, text: '' } : r)))).not.toBeNull();
     expect(issues(base().map((r, i) => (i === 0 ? { ...r, text: 'ก'.repeat(120) } : r)))).toBeNull();
     expect(issues(base().map((r, i) => (i === 0 ? { ...r, text: 'ก'.repeat(121) } : r)))).not.toBeNull();
