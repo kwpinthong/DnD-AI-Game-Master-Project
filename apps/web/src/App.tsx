@@ -148,6 +148,7 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
   /** Leaves the screen only (GEN-112): the session and the game stay, so the game stays on the list and name + PIN still enter it. */
   function leave() {
     saveToken(null);
+    setGuestView('join'); // ISK-169: leaving from the header always lands on the join form, not on a create form left open
     setAuth({ state: 'guest' });
   }
 
@@ -155,7 +156,7 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
     // Q-265: the play room is its own page: the app header is not rendered at all while it is open (nothing left behind to tab to).
     <main className={playing ? 'app--play' : undefined}>
       {!playing && (
-        <AppShell view={view} onView={setView} />
+        <AppShell view={view} onView={setView} {...(auth.state === 'member' ? { member: { name: auth.member.name, onLeave: leave } } : {})} />
       )}
       {!playing && view === 'games' && (
         <>
@@ -219,16 +220,6 @@ export function App({ apiBaseUrl }: { apiBaseUrl: string }) {
       {auth.state === 'member' && (
         // Stays mounted (hidden) under the other views so the lobby keeps its state.
         <section aria-label="ผู้เล่น" hidden={view !== 'home' && !playing}>
-          {!playing && (
-            <>
-              <p>
-                เข้าเกมแล้ว: <strong>{auth.member.name}</strong>
-              </p>
-              <button type="button" onClick={leave}>
-                ออกจากเกม
-              </button>
-            </>
-          )}
           <Lobby
             key={auth.token}
             apiBaseUrl={apiBaseUrl}

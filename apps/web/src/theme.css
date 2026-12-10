@@ -687,7 +687,8 @@ hr {
   align-items: center;
   gap: var(--space-4);
   min-height: 64px;
-  padding: 0 var(--space-5);
+  /* right side keeps clear of the fixed report button (.feedback-corner: 44px at 8px from the corner) */
+  padding: 0 calc(var(--space-2) * 2 + 44px) 0 var(--space-5);
   border-bottom: var(--line-w) solid var(--line);
   background: color-mix(in srgb, var(--page) 85%, transparent);
   position: relative;
@@ -700,7 +701,15 @@ hr {
   font-weight: 600;
   line-height: 1.3;
   white-space: nowrap;
-  color: var(--text);
+  color: var(--highlight);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.appshell__brand svg {
+  flex: none;
+  color: var(--ornament);
 }
 
 .appshell__nav {
@@ -740,7 +749,64 @@ button.appshell__link[aria-current='page'] {
   border-color: var(--accent);
 }
 
+.appshell__me {
+  order: 2;
+  margin-left: auto;
+  position: relative;
+}
+
+button.appshell__player {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: var(--line-w) solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+button.appshell__player:hover:not(:disabled),
+button.appshell__player[aria-expanded='true'] {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+.appshell__me .chat-avatar--md {
+  width: 34px;
+  height: 34px;
+}
+
+.appshell__menu-pop {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 5;
+  min-width: 160px;
+  margin-top: var(--space-1);
+  padding: var(--space-1);
+  border: var(--line-w) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+
+button.appshell__leave {
+  width: 100%;
+  min-height: 44px;
+  justify-content: flex-start;
+  border-color: transparent;
+  background: none;
+  color: var(--text);
+}
+
+button.appshell__leave:hover:not(:disabled) {
+  border-color: var(--line-strong);
+}
+
 .appshell__right {
+  order: 1;
   margin-left: auto;
   display: flex;
   align-items: center;
@@ -755,8 +821,8 @@ button.appshell__link[aria-current='page'] {
 
 .appshell--compact {
   flex-wrap: wrap;
-  padding: var(--space-2) var(--space-4);
-  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) calc(var(--space-2) * 2 + 44px) var(--space-2) var(--space-3);
+  gap: var(--space-2);
 }
 
 .appshell--compact .appshell__brand {
@@ -768,7 +834,21 @@ button.appshell__link[aria-current='page'] {
   border-color: var(--line-strong);
 }
 
+.appshell--compact .appshell__me {
+  order: 0;
+  margin-left: 0;
+}
+
+.appshell--compact .appshell__player-name {
+  display: none;
+}
+
+.appshell--compact button.appshell__player {
+  padding: 0 var(--space-1);
+}
+
 .appshell--compact .appshell__right {
+  order: 4;
   margin-left: 0;
   flex-basis: 100%;
 }

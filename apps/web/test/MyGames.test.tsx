@@ -118,7 +118,8 @@ describe('ISK022_C1_two joins', () => {
       fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '4826' } });
       fireEvent.click(screen.getByRole('button', { name: 'เข้าร่วม' }));
       await screen.findByText(new RegExp(`${name} · Online`));
-      fireEvent.click(screen.getByRole('button', { name: 'ออกจากเกม' }));
+      fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'นก' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'ออกจากเกม' }));
     }
 
     const items = within(await myGames()).getAllByRole('listitem');

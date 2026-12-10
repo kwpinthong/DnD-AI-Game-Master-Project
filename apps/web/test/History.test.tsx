@@ -164,10 +164,11 @@ describe('C3: game list and the summary + log of a finished game', () => {
     fireEvent.change(screen.getByLabelText('ชื่อผู้เล่น'), { target: { value: 'นก' } });
     fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
     fireEvent.click(screen.getByRole('button', { name: 'เข้าร่วม' }));
-    await screen.findByText(/เข้าเกมแล้ว/);
+    await within(await screen.findByRole('banner')).findByRole('button', { name: 'นก' });
     expect(loadKnownTokens()).toEqual(['tok-new', 'tok-old']);
 
-    fireEvent.click(screen.getByRole('button', { name: 'ออกจากเกม' }));
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'นก' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'ออกจากเกม' }));
     expect(loadKnownTokens()).toEqual(['tok-new', 'tok-old']);
   });
 

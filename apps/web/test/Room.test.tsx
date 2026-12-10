@@ -644,11 +644,11 @@ describe('GEN-101 Play as its own page (Q-265)', () => {
   it('while playing, the app header is not on the page (nor tabbable); the menu leads back to the lobby, where it returns', async () => {
     const socket = await enterRoom();
     socket.receive(roomState());
-    expect(screen.queryByRole('button', { name: 'ออกจากเกม' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'นก' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'เกมของฉัน' })).toBeNull();
     fireEvent.click(within(topBar()).getByRole('button', { name: 'เมนู' }));
     fireEvent.click(screen.getByRole('button', { name: 'กลับห้องรอ' }));
-    expect(await screen.findByRole('button', { name: 'ออกจากเกม' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'นก' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'เกมของฉัน' })).toBeTruthy();
   });
 

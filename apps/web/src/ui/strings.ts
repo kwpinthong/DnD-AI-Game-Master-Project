@@ -1,5 +1,7 @@
 // Thai text of the base components (GEN-087). Public / Secret show as เปิดเผย / ลับ, English only as the tooltip.
 export const uiText = {
+  /** ISK-169: the player menu in the app header. */
+  shell: { leave: 'ออกจากเกม' },
   loading: 'กำลังดำเนินการ…',
   skeleton: 'กำลังโหลด…',
   visibility: {
