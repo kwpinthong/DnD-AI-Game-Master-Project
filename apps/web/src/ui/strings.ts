@@ -1,5 +1,7 @@
 // Thai text of the base components (GEN-087). Public / Secret show as เปิดเผย / ลับ, English only as the tooltip.
 export const uiText = {
+  /** ISK-169: the player menu in the app header. */
+  shell: { leave: 'ออกจากเกม' },
   loading: 'กำลังดำเนินการ…',
   skeleton: 'กำลังโหลด…',
   visibility: {
@@ -144,6 +146,9 @@ export const adminShellText = {
   brand: 'Isekai · ผู้ดูแล',
   nav: 'ผู้ดูแล',
   logout: 'ออกจากระบบ',
+  /** ISK-172 (A2): the left menu, in A2's order; 'คลังความรู้' and 'คลังบทพูด NPC' are the two tabs of the library page. */
+  menu: { usage: 'การใช้ AI', games: 'เกมทั้งหมด', data: 'ข้อมูลเกม', knowledge: 'คลังความรู้', npc: 'คลังบทพูด NPC', votes: 'ข้อความที่ถูกกดไม่ชอบ', style: 'ทบทวนสำนวน', feedback: 'ฟีดแบ็ก' },
+  hoursLeft: (hours: number) => (hours < 1 ? 'เหลือ <1 ชม.' : `เหลือ ${hours} ชม.`),
   login: { title: 'ผู้ดูแลระบบ', intro: 'หน้านี้สำหรับเจ้าของ server เท่านั้น', code: 'admin code', submit: 'เข้า dashboard', lasts: 'อยู่ในระบบได้ 12 ชั่วโมง' },
 } as const;
 

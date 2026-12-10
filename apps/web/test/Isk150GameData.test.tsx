@@ -124,7 +124,7 @@ describe('game-data editor look (ISK-150)', () => {
     fakeServer({ Status: [STATUS] });
     render(<AdminDashboard apiBaseUrl="" />);
     const nav = await screen.findByRole('navigation', { name: 'ผู้ดูแล' });
-    expect(within(nav).getAllByRole('button')).toHaveLength(7);
+    expect(within(nav).getAllByRole('button')).toHaveLength(8);
     fireEvent.click(within(nav).getByRole('button', { name: 'ข้อมูลเกม' }));
     expect(within(nav).getByRole('button', { name: 'ข้อมูลเกม' }).getAttribute('aria-current')).toBe('page');
     expect(await screen.findByRole('button', { name: /^Status \(/ })).toBeTruthy();

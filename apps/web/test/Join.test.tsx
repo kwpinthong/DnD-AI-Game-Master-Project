@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App.tsx';
 import { loadKnownTokens, TOKEN_KEY } from '../src/session.ts';
@@ -49,7 +49,7 @@ describe('Join page', () => {
     render(<App apiBaseUrl="" />);
     fillAndSubmit({});
 
-    expect(await screen.findByText(/เข้าเกมแล้ว/)).toBeTruthy();
+    expect(await within(await screen.findByRole('banner')).findByRole('button', { name: 'นก' })).toBeTruthy();
     expect(screen.getByText(/นก/)).toBeTruthy();
     const [call] = callsTo(fetchMock, '/api/join');
     expect(call![1]?.method).toBe('POST');
@@ -153,7 +153,7 @@ describe('Join page', () => {
     render(<App apiBaseUrl="" />);
     fillAndSubmit({ pin: '๑๒๓๔' });
 
-    expect(await screen.findByText(/เข้าเกมแล้ว/)).toBeTruthy();
+    expect(await within(await screen.findByRole('banner')).findByRole('button', { name: 'นก' })).toBeTruthy();
     expect(callsTo(fetchMock, '/api/join')).toHaveLength(1);
   });
 
@@ -188,7 +188,7 @@ describe('Join page', () => {
 
     render(<App apiBaseUrl="https://api.isekai.example" />);
 
-    expect(await screen.findByText(/เข้าเกมแล้ว/)).toBeTruthy();
+    expect(await within(await screen.findByRole('banner')).findByRole('button', { name: 'นก' })).toBeTruthy();
     const [call] = callsTo(fetchMock, '/api/me');
     expect(String(call![0])).toBe('https://api.isekai.example/api/me');
     expect(new Headers(call![1]?.headers).get('authorization')).toBe('Bearer tok-abc');
@@ -215,7 +215,8 @@ describe('Join page', () => {
     });
 
     render(<App apiBaseUrl="" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'ออกจากเกม' }));
+    fireEvent.click(await within(await screen.findByRole('banner')).findByRole('button', { name: 'นก' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'ออกจากเกม' }));
 
     expect(await screen.findByLabelText('PIN')).toBeTruthy();
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();

@@ -12,8 +12,8 @@ test('ISK_167_C5_nav_scrolls_390', async ({ page }) => {
 
   const nav = page.locator('nav.admin__nav');
   const buttons = nav.getByRole('button');
-  await expect(buttons).toHaveCount(7);
-  for (let i = 0; i < 7; i++) {
+  await expect(buttons).toHaveCount(8);
+  for (let i = 0; i < 8; i++) {
     const fits = await buttons.nth(i).evaluate((el) => el.scrollWidth <= el.clientWidth);
     expect(fits, `tab ${i} text fits`).toBe(true);
   }
@@ -25,7 +25,7 @@ test('ISK_167_C5_nav_scrolls_390', async ({ page }) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/nav-scrolled-end-390.png` });
 
   await nav.evaluate((el) => { el.scrollLeft = 0; });
-  await nav.getByRole('button', { name: 'เกม', exact: true }).click();
+  await nav.getByRole('button', { name: 'เกมทั้งหมด', exact: true }).click();
   await page.waitForTimeout(500);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/games-390.png` });
 });

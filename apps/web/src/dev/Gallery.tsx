@@ -1,7 +1,7 @@
 import { BUILTIN_ICON_NAMES, type IconRef } from '@isekai/protocol';
 import { CONTRACT, CONTRACT_SCREENS, type ScreenId } from '@isekai/protocol/contract';
 import { useState } from 'react';
-import { AppShell, Banner, Button, Divider, GameIcon, ICON_LABELS, IconPicker, Panel, type IconPickerProps, type ShellView } from '../ui/index.ts';
+import { AppShell, Banner, Button, Divider, GameIcon, ICON_LABELS, IconPicker, PageLayout, Panel, type IconPickerProps, type ShellView } from '../ui/index.ts';
 import { MOCK_TOKEN, mockBaseUrl, mockRoom } from '../mock/install.ts';
 import type { MockOp } from '../mock/scenarios.ts';
 import { SCENARIOS } from '../mock/scenarios.ts';
@@ -131,6 +131,22 @@ function UiKitSection() {
       <h3>AppShell 1366</h3>
       <div className="gallery-kit__shell gallery-kit__shell--wide">
         <AppShell view={view} onView={setView} compact={false} right={<Button variant="primary">สร้างเกมใหม่</Button>} />
+      </div>
+      <h3>PageLayout (ISK-170)</h3>
+      <div className="gallery-kit__shell" data-sample="page-layout-aside">
+        <PageLayout title="สร้างเกมใหม่" subtitle="เกมใช้เวลา 10 วัน" aside={<Panel title="สรุปเกม"><p>การ์ดข้าง 400px</p></Panel>}>
+          <Panel title="ฟอร์ม"><p>เนื้อหาหลักกว้าง</p></Panel>
+        </PageLayout>
+      </div>
+      <div className="gallery-kit__shell" data-sample="page-layout-single">
+        <PageLayout title="เกมของฉัน" subtitle="ไม่มีการ์ดข้าง เต็มความกว้าง" actions={<Button variant="secondary">ตัวกรอง</Button>}>
+          <Panel title="รายการ"><p>เนื้อหาเต็มความกว้าง</p></Panel>
+        </PageLayout>
+      </div>
+      <div className="gallery-kit__shell" data-sample="page-layout-top">
+        <PageLayout title="ตั้งค่าเกม" top={<p>ขั้น 1/3</p>} aside={<Panel title="คำแนะนำ"><p>การ์ดข้าง</p></Panel>}>
+          <Panel title="ขั้นตอน"><p>เนื้อหาหลัก</p></Panel>
+        </PageLayout>
       </div>
       <h3>AppShell 390</h3>
       <div className="gallery-kit__shell gallery-kit__shell--phone">

@@ -9,6 +9,7 @@ export { ICON_LABELS, IconPicker, type IconPickerProps } from './IconPicker.tsx'
 export { MaskIcon } from './MaskIcon.tsx';
 export { Stepper } from './Stepper.tsx';
 export { EmptyState, ErrorState, HitCard, Meter, Panel, Skeleton, StepBar, Toast, VisibilityBadge, type Visibility } from './parts.tsx';
+export { PageLayout, type PageLayoutProps } from './PageLayout.tsx';
 export { ResponsiveTable, type TableColumn } from './ResponsiveTable.tsx';
 export { VoteButtons, type VoteButtonsProps } from './VoteButtons.tsx';
 export { playText, uiText, voteText } from './strings.ts';

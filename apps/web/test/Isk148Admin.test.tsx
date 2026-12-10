@@ -35,7 +35,7 @@ const DETAIL: AiUsageGameResponse = {
   ],
 };
 const FORBIDDEN_MESSAGE = 'หน้านี้สำหรับเจ้าของ server เท่านั้น';
-const NAV = ['การใช้ AI', 'เกม', 'Learning library', 'ข้อมูลเกม', 'ข้อความที่ถูก 👎', 'ทบทวนสำนวน', 'ฟีดแบ็ก'];
+const NAV = ['การใช้ AI', 'เกมทั้งหมด', 'ข้อมูลเกม', 'คลังความรู้', 'คลังบทพูด NPC', 'ข้อความที่ถูกกดไม่ชอบ', 'ทบทวนสำนวน', 'ฟีดแบ็ก'];
 
 function fakeServer(opts: { overview?: () => Response; forbid?: () => boolean } = {}) {
   vi.stubGlobal(
@@ -99,8 +99,8 @@ describe('ISK-148', () => {
     const nav = screen.getByRole('navigation', { name: 'ผู้ดูแล' });
     expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(NAV);
     expect(within(nav).getByRole('button', { name: 'การใช้ AI' }).getAttribute('aria-current')).toBe('page');
-    fireEvent.click(within(nav).getByRole('button', { name: 'เกม' }));
-    expect(within(nav).getByRole('button', { name: 'เกม' }).getAttribute('aria-current')).toBe('page');
+    fireEvent.click(within(nav).getByRole('button', { name: 'เกมทั้งหมด' }));
+    expect(within(nav).getByRole('button', { name: 'เกมทั้งหมด' }).getAttribute('aria-current')).toBe('page');
     expect(within(nav).getByRole('button', { name: 'การใช้ AI' }).getAttribute('aria-current')).toBeNull();
     await screen.findByRole('table', { name: 'รายการเกม' }).catch(() => screen.findByText('ยังไม่มีเกม'));
     fireEvent.click(screen.getByRole('button', { name: 'ออกจากระบบ' }));
@@ -114,7 +114,7 @@ describe('ISK-148', () => {
     await signIn();
     await screen.findByRole('table', { name: 'รายเกม' });
     forbid = true;
-    fireEvent.click(screen.getByRole('button', { name: 'เกม' }));
+    fireEvent.click(screen.getByRole('button', { name: 'เกมทั้งหมด' }));
     expect(await screen.findByLabelText('admin code')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toBe(FORBIDDEN_MESSAGE);
   });

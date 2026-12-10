@@ -88,7 +88,7 @@ function server({
 async function openTab() {
   localStorage.setItem(ADMIN_TOKEN_KEY, JSON.stringify({ token: 'adm-1', expiresAt: '2999-01-01T00:00:00.000Z' }));
   render(<AdminDashboard apiBaseUrl="http://api" />);
-  fireEvent.click(screen.getByRole('button', { name: 'เกม' }));
+  fireEvent.click(screen.getByRole('button', { name: 'เกมทั้งหมด' }));
   await screen.findByRole('table', { name: 'รายการเกม' });
 }
 const openGame = (name: string) => fireEvent.click(screen.getByRole('button', { name }));

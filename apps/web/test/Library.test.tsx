@@ -49,7 +49,7 @@ async function signIn() {
   fireEvent.change(screen.getByLabelText('admin code'), { target: { value: 'รหัส' } });
   fireEvent.click(screen.getByRole('button', { name: 'เข้า dashboard' }));
   await screen.findByRole('heading', { name: 'การใช้ AI ทุกเกม' });
-  fireEvent.click(screen.getByRole('button', { name: 'Learning library' }));
+  fireEvent.click(screen.getByRole('button', { name: 'คลังความรู้' }));
 }
 
 describe('GEN-084 Learning library', () => {
@@ -177,7 +177,7 @@ describe('GEN-084 Learning library', () => {
     libraryServer(FULL);
     await signIn();
     await screen.findByRole('region', { name: 'เกมต้นทาง คืนจันทราโลหิต' });
-    fireEvent.click(screen.getByRole('button', { name: 'คลังบทพูดต่อ NPC' }));
+    fireEvent.click(screen.getByRole('button', { name: 'คลังบทพูด NPC' }));
     const good = within(await screen.findByRole('region', { name: 'บทพูดที่ผู้เล่นส่วนใหญ่ชอบ' }));
     const line = NPC_LIB.goodLines[0]!;
     expect(good.getByText('มีรา หัวเราะ "ผู้เล่นกล้าดีนี่"')).toBeTruthy();

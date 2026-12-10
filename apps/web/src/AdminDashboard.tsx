@@ -30,14 +30,14 @@ export const USAGE_POLL_MS = 10_000;
  */
 export const ADMIN_TOKEN_KEY = 'isekai.adminToken';
 
-function loadAdminToken(): string | null {
+function loadAdminToken(): { token: string; expiresAt: string } | null {
   try {
     const raw = localStorage.getItem(ADMIN_TOKEN_KEY);
     if (raw === null) return null;
     try {
       const saved = JSON.parse(raw) as { token?: unknown; expiresAt?: unknown } | null;
       if (typeof saved?.token === 'string' && saved.token && typeof saved.expiresAt === 'string' && Date.parse(saved.expiresAt) > Date.now()) {
-        return saved.token;
+        return { token: saved.token, expiresAt: saved.expiresAt };
       }
     } catch {
       // not JSON: dropped below
@@ -101,13 +101,14 @@ function ceilingText(c: UsageCeiling): string {
 
 type View =
   | { state: 'login'; message?: string }
-  | { state: 'dashboard'; token: string };
+  | { state: 'dashboard'; token: string; expiresAt?: string };
 
 /** `signedInAs` = a token already in hand (the dev gallery); otherwise the stored session decides. */
 export function AdminDashboard({ apiBaseUrl, signedInAs }: { apiBaseUrl: string; signedInAs?: string }) {
   const [view, setView] = useState<View>(() => {
-    const token = signedInAs ?? loadAdminToken();
-    return token ? { state: 'dashboard', token } : { state: 'login' };
+    if (signedInAs) return { state: 'dashboard', token: signedInAs };
+    const saved = loadAdminToken();
+    return saved ? { state: 'dashboard', ...saved } : { state: 'login' };
   });
 
   const [page, setPage] = useState<AdminPage>('usage');
@@ -115,7 +116,7 @@ export function AdminDashboard({ apiBaseUrl, signedInAs }: { apiBaseUrl: string;
 
   function signedIn(session: { token: string; expiresAt: string }) {
     saveAdminToken(session);
-    setView({ state: 'dashboard', token: session.token });
+    setView({ state: 'dashboard', ...session });
   }
 
   function signedOut(message?: string) {
@@ -133,7 +134,12 @@ export function AdminDashboard({ apiBaseUrl, signedInAs }: { apiBaseUrl: string;
   return (
     <AdminShell
       page={page}
-      onPage={setPage}
+      libraryTab={libraryTab}
+      expiresAt={view.expiresAt}
+      onPage={(p, tab) => {
+        setPage(p);
+        if (tab) setLibraryTab(tab);
+      }}
       onLogout={() => {
         void postAdminLogout(apiBaseUrl, view.token);
         signedOut();
@@ -151,14 +157,7 @@ export function AdminDashboard({ apiBaseUrl, signedInAs }: { apiBaseUrl: string;
           ) : page === 'library' ? (
             <section aria-label={libraryText.title}>
               <h2>{libraryText.title}</h2>
-              {/* GEN-084 / Q-322: the NPC example library (GEN-151) is a tab of the same page. */}
-              <nav className="admin__nav" aria-label={libraryText.title}>
-                {(['entries', 'npc'] as const).map((tab) => (
-                  <button key={tab} type="button" aria-pressed={libraryTab === tab} onClick={() => setLibraryTab(tab)}>
-                    {libraryText.tabs[tab]}
-                  </button>
-                ))}
-              </nav>
+              {/* GEN-084 / Q-322: the NPC example library (GEN-151) is the page's second tab, picked in the left menu (ISK-172). */}
               {libraryTab === 'entries' ? (
                 <LearningLibrary apiBaseUrl={apiBaseUrl} token={view.token} onForbidden={signedOut} />
               ) : (
