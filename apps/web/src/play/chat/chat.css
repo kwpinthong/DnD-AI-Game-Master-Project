@@ -6,7 +6,7 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr);
 }
 
 .v3-hud {
@@ -18,10 +18,101 @@
   display: none;
 }
 
+/* ISK-174, mockup P1: party 280 / story (the rest) / character 300. From 768 to 1365 the party shrinks to the faces. */
 .v3-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: 280px minmax(0, 1fr) 300px;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
   min-height: 0;
+}
+
+.v3-party,
+.v3-story,
+.v3-char {
+  min-width: 0;
+  min-height: 0;
+}
+
+.v3-party {
+  overflow: auto;
+}
+
+.v3-story {
+  display: flex;
+  flex-direction: column;
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-lg, var(--radius));
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.v3-char {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  overflow: auto;
+}
+
+.v3-char > .info-panel {
+  flex: 1;
+}
+
+.party__title {
+  margin: 0 0 var(--space-2);
+}
+
+.party__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.party__member {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: var(--line-w) solid var(--line);
+}
+
+.party__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.party__state {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+@media (max-width: 1365.98px) {
+  .v3-main {
+    grid-template-columns: 88px minmax(0, 1fr) 300px;
+  }
+
+  .party__title,
+  .party__name,
+  .party__state {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .party__member {
+    justify-content: center;
+  }
+}
+
+.char-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 /* The texture fills the whole middle area (stars from tokens: --star at low strength); the feed sits centred on it, 900 at most. */
@@ -411,6 +502,38 @@
   border: var(--line-w) solid var(--line);
   border-radius: var(--radius-pill);
   padding: var(--space-1) var(--space-3);
+}
+
+.hud--p1 {
+  flex-wrap: nowrap;
+  gap: var(--space-4);
+}
+
+.hud-game {
+  margin: 0;
+  font-size: var(--text-lg, var(--text-md));
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* name left, pill in the middle of the bar, [☰] right: the pill's own margins push it between the two. */
+.hud--p1 .hud-time {
+  margin-inline: auto;
+}
+
+.hud-pill {
+  font-size: var(--text-sm);
+  color: var(--highlight);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-4);
+  white-space: nowrap;
+}
+
+.play .v3 .hud-burger {
+  padding-inline: var(--space-3);
 }
 
 .hud-menu {
@@ -823,7 +946,8 @@
   display: flex;
   flex-direction: column;
   background: var(--panel);
-  border-left: var(--line-w) solid var(--line);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-lg, var(--radius));
 }
 
 .chat-tabs {

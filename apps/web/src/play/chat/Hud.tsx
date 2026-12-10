@@ -7,7 +7,6 @@ import { injuryWord, staminaWord, topBar } from '../../screen-models.ts';
 import { Button, MaskIcon, playText } from '../../ui/index.ts';
 import { Avatar } from './Bubbles.tsx';
 import { PERIOD_WORD, dialAngle, dialLabel } from './chat-model.ts';
-import { ClockHud } from './ClockHud.tsx';
 
 const t = playText.chat.hud;
 
@@ -83,21 +82,43 @@ export function PeriodDial({ room }: { room: Pick<RoomState, 'day' | 'phase' | '
   );
 }
 
-/** The whole top bar: who you are, your values, the time, and the way to the menu / history. `character` is null for the Human GM. */
-export function HudBar({ room, character, menuOpen, onMenu, onHistory }: { room: RoomState; character: CharacterView | null | undefined; menuOpen: boolean; onMenu: () => void; onHistory: () => void }) {
-  const t2 = playText.top;
+/** The ☰ of mockup P1: three lines, drawn here so the bar has no picture file to load. */
+const BURGER = (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </svg>
+);
+
+/**
+ * The thin top bar of mockup P1 (ISK-174): the game's name on the left, the day / period / turn pill in the middle, [☰]
+ * on the right. Your values live in the character card; History is in the menu.
+ */
+export function HudBar({ room, gameName, menuOpen, onMenu }: { room: RoomState; gameName?: string | undefined; menuOpen: boolean; onMenu: () => void }) {
+  const bar = topBar(room);
   return (
-    <div className="hud">
-      {character !== null && <CharacterTag character={character} />}
-      {character !== null && <StatusHud character={character} />}
-      <ClockHud room={room}>
-        <div className="hud-menu">
-          <Button onClick={onHistory}>{t2.history}</Button>
-          <Button aria-expanded={menuOpen} onClick={onMenu}>
-            {t2.menu}
-          </Button>
-        </div>
-      </ClockHud>
+    <div className="hud hud--p1" role="group" aria-label={playText.top.label}>
+      <h3 className="display hud-game">{gameName ?? playText.room}</h3>
+      <div className="hud-time hud-time--pill">
+        <span className="hud-pill">{`${bar.day} · ${PERIOD_WORD[room.phase]} · ${playText.top.turn(room.turn)}`}</span>
+        <span className="hud-time__weather">
+          <span className="sr-only">{playText.top.weather} </span>
+          {room.weather ? weatherText(room.weather) : bar.weather}
+        </span>
+        {bar.submitted && <span className="hud-sent">{bar.submitted}</span>}
+      </div>
+      <Button className="hud-burger" aria-label={playText.top.menu} aria-expanded={menuOpen} data-menu-trigger="" onClick={onMenu}>
+        {BURGER}
+      </Button>
+    </div>
+  );
+}
+
+/** The top of the right column: who you are and your values (they left the top bar in ISK-174). */
+export function CharacterCard({ character }: { character: CharacterView | null | undefined }) {
+  return (
+    <div className="panel char-card">
+      <CharacterTag character={character} />
+      <StatusHud character={character} />
     </div>
   );
 }

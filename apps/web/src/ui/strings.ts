@@ -536,6 +536,8 @@ export const playText = {
   /** GEN-122: the chat-style Play page. */
   chat: {
     feedMain: 'บทสนทนาในฉาก',
+    /** ISK-174: the three columns of the desktop Play page (mockup P1). */
+    cols: { party: 'ปาร์ตี้', story: 'เนื้อเรื่อง', character: 'ตัวละคร', partyList: 'สมาชิกปาร์ตี้' },
     you: 'คุณ',
     secret: 'ลับ',
     privateLine: 'พูดกับคุณคนเดียว',

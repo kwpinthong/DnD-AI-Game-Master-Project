@@ -728,7 +728,8 @@ describe('GEN-101 history, companions, arrival line (Q-268)', () => {
     });
     render(<App apiBaseUrl="" />);
     await openRoom();
-    fireEvent.click(within(topBar()).getByRole('button', { name: 'ประวัติ' }));
+    fireEvent.click(within(topBar()).getByRole('button', { name: 'เมนู' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ประวัติ' }));
     const back = await screen.findByRole('button', { name: /กลับ/ });
     expect(asked).toEqual(['log']);
     fireEvent.click(back);
@@ -742,7 +743,8 @@ describe('GEN-101 history, companions, arrival line (Q-268)', () => {
     });
     render(<App apiBaseUrl="" />);
     await openRoom();
-    fireEvent.click(within(topBar()).getByRole('button', { name: 'ประวัติ' }));
+    fireEvent.click(within(topBar()).getByRole('button', { name: 'เมนู' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ประวัติ' }));
     const panel = within(await screen.findByRole('region', { name: 'เล่นรอบใหม่' }));
     expect(panel.getByRole('button', { name: 'เล่นรอบใหม่' })).toBeTruthy();
     expect(await panel.findByText(/^พร้อมเล่นรอบใหม่ 0\/\d+$/)).toBeTruthy();
