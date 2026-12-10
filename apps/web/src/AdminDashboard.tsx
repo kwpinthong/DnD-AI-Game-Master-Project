@@ -289,10 +289,11 @@ function Dashboard({
         error ? <ErrorState message={error} onRetry={() => { setError(undefined); setAttempt((a) => a + 1); }} /> : <p>กำลังโหลด…</p>
       ) : (
         <>
-          <section aria-label="ยอดรวมทุกเกม">
+          <Panel title="ยอดรวมทุกเกม" audience="private">
             {overview.totals.calls === 0 ? <EmptyState title="ยังไม่มีการเรียก AI" /> : <TotalsTable label="ยอดรวมทุกเกม (ตาราง)" totals={overview.totals} />}
             <p>อัปเดตล่าสุด {new Date(overview.generatedAt).toLocaleTimeString('th-TH', { hour12: false })} (อัปเดตเองทุก {USAGE_POLL_MS / 1000} วินาที)</p>
-          </section>
+          </Panel>
+          <Panel title="การใช้ AI แยกรายเกม" audience="private">
           <ResponsiveTable
             label="รายเกม"
             empty="ยังไม่มีเกม"
@@ -323,6 +324,7 @@ function Dashboard({
               ceiling: ceilingText(ceiling),
             }))}
           />
+          </Panel>
         </>
       )}
       {selected && detail && <GameUsage usage={detail} onClose={() => setSelected(undefined)} />}

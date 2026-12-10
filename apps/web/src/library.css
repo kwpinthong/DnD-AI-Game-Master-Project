@@ -10,13 +10,19 @@
   display: flex;
   gap: var(--space-2);
   padding-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
   border-bottom: var(--line-w) solid var(--ornament);
   overflow-x: auto;
 }
 
 .admin__nav button {
+  flex-shrink: 0; /* theme.css min-width:44px on a phone would otherwise let tabs shrink below their text */
   min-height: 44px;
   white-space: nowrap;
+}
+
+.admin .panel + .panel {
+  margin-top: var(--space-4);
 }
 
 /* GEN-147: the game data editor tab. */
