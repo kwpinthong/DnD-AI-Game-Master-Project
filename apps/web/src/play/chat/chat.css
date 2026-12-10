@@ -1390,3 +1390,74 @@
   gap: var(--space-2);
   min-height: 44px;
 }
+
+/* ---------- ISK-176: narrator label, roll card, small vote icons (mockup P1) ---------- */
+.chat-tag--narrator {
+  color: var(--highlight);
+  font-weight: 600;
+  font-style: normal;
+}
+
+.chat-roll {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border: var(--line-w) solid var(--highlight);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text-soft);
+  font-size: var(--text-sm, 14px);
+}
+
+.chat-roll__die {
+  flex: none;
+  color: var(--highlight);
+}
+
+.chat-roll__face {
+  font-weight: 700;
+  font-size: var(--text-lg, 18px);
+  color: var(--highlight);
+}
+
+/* the outcome is a word in a pill; failures use the danger colour, never the colour alone */
+.chat-roll__out {
+  padding: 0 var(--space-3);
+  border: var(--line-w) solid var(--success);
+  border-radius: var(--radius-pill);
+  color: var(--success);
+  font-size: var(--text-xs);
+}
+
+.chat-roll[data-outcome='failure'] .chat-roll__out,
+.chat-roll[data-outcome='critical_failure'] .chat-roll__out {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* vote icons: always in the layout (no jump), seen while the bubble is hovered / focused / tapped, or once voted */
+.play .vote-buttons[data-shown='false'] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.play .chat-narration:focus-within .vote-buttons[data-shown],
+.play .chat-col:focus-within .vote-buttons[data-shown],
+.play .vote-buttons[data-shown='true'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.play .vote-buttons[data-shown] .vote-btn--odd[aria-pressed='true'] {
+  color: var(--highlight);
+  border-color: var(--highlight);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .play .vote-buttons[data-shown] {
+    transition: opacity 0.15s;
+  }
+}

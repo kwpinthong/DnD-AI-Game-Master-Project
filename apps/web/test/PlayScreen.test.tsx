@@ -66,7 +66,7 @@ describe('C1 every kind of message, each on its side', () => {
       expect(line.closest('.chat-row')).toBeNull();
     }
     // centre badges: the roll and each changed value (coins gained in the amber tone)
-    expect(feed.getByText('ทอย 14 · สำเร็จ').closest('.chat-center')).toBeTruthy();
+    expect(feed.getByText('ทอย 14').closest('.chat-center')).toBeTruthy();
     expect(feed.getByText('แรง −3 · เดินทางข้ามโซน')).toBeTruthy();
     expect(feed.getByText('เหรียญ −5 · ค่าที่พักโรงเตี๊ยม').className).not.toContain('gain');
     expect(feed.getAllByText(/^— .* · เทิร์น \d/).length).toBeGreaterThan(0);
@@ -338,7 +338,7 @@ describe('C9 ถูกใจ / ไม่ถูกใจ', () => {
     const groups = feed.getAllByRole('group', { name: /AI GM/ });
     expect(groups).toHaveLength(6);
     for (const g of groups) expect(g.closest('.chat-narration, .chat-col')).toBeTruthy();
-    expect(feed.queryByText('ทอย 14 · สำเร็จ')!.closest('.chat-center')!.querySelector('.vote-buttons')).toBeNull();
+    expect(feed.queryByText('ทอย 14')!.closest('.chat-center')!.querySelector('.vote-buttons')).toBeNull();
     fireEvent.change(await screen.findByLabelText(/^พิมพ์สิ่งที่จะทำ/), { target: { value: 'เดินดู' } });
     fireEvent.click(screen.getByRole('button', { name: 'ส่ง action' }));
     const own = (await feed.findByText('เดินดู')).closest('li')!;

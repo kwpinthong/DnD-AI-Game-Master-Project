@@ -24,6 +24,8 @@ export const voteText = {
   group: 'ให้คะแนนข้อความของ AI GM',
   up: { label: 'ถูกใจ', icon: '👍' },
   down: { label: 'ไม่ถูกใจ', icon: '👎' },
+  /** ISK-176: 👎 + the reason `translation` in one press; icon only, the name is for a screen reader. */
+  odd: { label: 'สำนวนแปลก', icon: '⚑' },
   reasons: 'เหตุผลที่ไม่ถูกใจ (ไม่บังคับ เลือกได้หลายข้อ)',
 } as const;
 
@@ -544,6 +546,8 @@ export const playText = {
     /** ISK-175: the character card and its skill grid on the right of the desktop page (mockup P1). */
     card: { details: 'รายละเอียดตัวละคร', skills: 'สกิล', hpMeter: 'HP', staminaMeter: 'Stamina แรง', temporary: 'สถานะชั่วคราว', own: 'คุณ' },
     you: 'คุณ',
+    narrator: 'ผู้บรรยาย',
+    roll: 'ทอย',
     secret: 'ลับ',
     privateLine: 'พูดกับคุณคนเดียว',
     typing: 'กำลังพิมพ์…',

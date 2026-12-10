@@ -3,13 +3,38 @@ import { useState, type ReactNode } from 'react';
 import { playText } from '../../ui/strings.ts';
 import { avatarArt, RING_ART, ringFor } from '../ring-art.ts';
 import type { BadgeTone } from './chat-model.ts';
-import { rollBadge } from './chat-model.ts';
 import { splitBubbles } from './stream.ts';
 
 /**
  * The pieces of one chat feed (GEN-122), all props and no state, so the phone layout (GEN-123) puts them in
  * its own frame. Who speaks is told by the side, the box and a word, never by colour alone.
  */
+
+/** ISK-176: what a bubble holds under its text: the vote buttons get to know whether the bubble is hovered, focused or tapped. */
+export type Under = ReactNode | ((active: boolean) => ReactNode);
+
+/**
+ * One bubble of the feed: its side (`data-side`) and whether the pointer / focus / a tap is on it, so the small vote
+ * icons under it show only then (they stay once a vote is made). Keyboard: focus-within shows them too.
+ */
+function Bubble({ side, className, children }: { side: 'left' | 'right'; className: string; children: (active: boolean) => ReactNode }) {
+  const [active, setActive] = useState(false);
+  return (
+    <div
+      className={className}
+      data-side={side}
+      onMouseEnter={() => setActive(true)}
+      onMouseLeave={() => setActive(false)}
+      onFocus={() => setActive(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setActive(false);
+      }}
+      onClick={() => setActive(true)}
+    >
+      {children(active)}
+    </div>
+  );
+}
 
 export type Grade = NonNullable<NpcLineView['grade']>;
 
@@ -33,7 +58,7 @@ export function Avatar({ name, grade, size = 'md', own = false, slot, avatarId, 
 /** Our own action: amber box on the right with "คุณ" above; "ลับ" is a word badge, not only a colour. */
 export function OwnBubble({ text, secret = false, self }: { text: string; secret?: boolean; /** ISK-007: our avatar beside the box (left out = none). */ self?: { name: string; avatarId: string | null } | undefined }) {
   return (
-    <div className="chat-row chat-row--own">
+    <div className="chat-row chat-row--own" data-side="right">
       <div className="chat-col chat-col--own">
         <span className="chat-who">
           {playText.chat.you}
@@ -65,10 +90,12 @@ export function NpcBubble({
   slot?: number | undefined;
   lines?: readonly string[];
   privateLine?: boolean;
-  children?: ReactNode;
+  children?: Under;
 }) {
   return (
-    <div className="chat-row chat-row--left">
+    <Bubble side="left" className="chat-row chat-row--left">
+      {(active) => (
+        <>
       <Avatar name={name} grade={grade} slot={slot} />
       <div className="chat-col">
         <span className={`chat-who chat-who--npc${slot ? ` chat-npc-${slot}` : ''}`}>
@@ -80,9 +107,11 @@ export function NpcBubble({
             {line}
           </p>
         ))}
-        {children}
+        {typeof children === 'function' ? children(active) : children}
       </div>
-    </div>
+        </>
+      )}
+    </Bubble>
   );
 }
 
@@ -90,7 +119,7 @@ export function NpcBubble({
 export function TypingBubble({ name, grade, slot }: { name?: string | undefined; grade?: Grade | undefined; slot?: number | undefined }) {
   const label = name ? `${name} ${playText.chat.typing}` : playText.chat.typing;
   return (
-    <div className="chat-row chat-row--left" role="status" aria-label={label}>
+    <div className="chat-row chat-row--left" data-side="left" role="status" aria-label={label}>
       <Avatar name={name ?? '…'} grade={grade} slot={slot} />
       <div className="chat-col">
         {name && <span className={`chat-who chat-who--npc${slot ? ` chat-npc-${slot}` : ''}`}>{name}</span>}
@@ -110,7 +139,7 @@ export function TypingBubble({ name, grade, slot }: { name?: string | undefined;
 /** What another player did: avatar + their alias (never the name, GEN-117) + box, on the left. */
 export function PlayerBubble({ alias, text, avatarId }: { alias: string; text: string; avatarId?: string | null | undefined }) {
   return (
-    <div className="chat-row chat-row--left">
+    <div className="chat-row chat-row--left" data-side="left">
       <Avatar name={alias} avatarId={avatarId} />
       <div className="chat-col">
         <span className="chat-who chat-who--player">{alias}</span>
@@ -120,14 +149,20 @@ export function PlayerBubble({ alias, text, avatarId }: { alias: string; text: s
   );
 }
 
-/** GM narration and NPC reactions: italic, no box, no avatar, indented. */
-export function NarrationLine({ text, tag, children }: { text: string; tag?: string | undefined; children?: ReactNode }) {
+/** GM narration and NPC reactions (ISK-176): the word "ผู้บรรยาย" above, italic text, no box, on the left. */
+export function NarrationLine({ text, tag, note, children }: { text: string; tag?: string | undefined; /** Under the text, before the votes (the fallback label). */ note?: ReactNode; children?: Under }) {
   return (
-    <div className="chat-narration">
-      {tag && <span className="chat-tag">{tag}</span>}
-      <p className="chat-narration__text">{text}</p>
-      {children}
-    </div>
+    <Bubble side="left" className="chat-narration">
+      {(active) => (
+        <>
+          <span className="chat-tag chat-tag--narrator">{playText.chat.narrator}</span>
+          {tag && <span className="chat-tag">{tag}</span>}
+          <p className="chat-narration__text">{text}</p>
+          {note}
+          {typeof children === 'function' ? children(active) : children}
+        </>
+      )}
+    </Bubble>
   );
 }
 
@@ -136,11 +171,21 @@ export function ResultBadge({ tone = 'plain', children }: { tone?: BadgeTone | '
   return <span className={`chat-result chat-result--${tone}`}>{children}</span>;
 }
 
-/** The roll of our own action: the capsule, and why in a fold (words only). */
+/**
+ * The roll of our own action as a small card (mockup P1): a d20, the face, the difficulty word and the outcome as a
+ * word (not only a colour); why in a fold (words only). `RollView` has no DC, so no target is drawn.
+ */
 export function RollBadge({ roll }: { roll: RollView }) {
   return (
     <div className="chat-center">
-      <ResultBadge>{rollBadge(roll)}</ResultBadge>
+      <div className="chat-roll" data-outcome={roll.outcome}>
+        <svg className="chat-roll__die" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 2l9 5v10l-9 5-9-5V7z M12 2v20 M3 7l9 5 9-5" />
+        </svg>
+        <span className="chat-roll__face">{`${playText.chat.roll} ${roll.d20}`}</span>
+        <span className="chat-roll__hard">{roll.difficulty}</span>
+        <span className="chat-roll__out">{playText.outcome[roll.outcome]}</span>
+      </div>
       {roll.factors.length > 0 && (
         <details className="chat-why">
           <summary>{playText.private.why}</summary>
