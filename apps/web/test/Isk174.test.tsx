@@ -41,7 +41,8 @@ describe('ISK-174', () => {
     expect(bar.queryByText('HP')).toBeNull();
     expect(bar.queryByText(/แรง|เหรียญ/)).toBeNull();
     // the character did load (the values live in the right column now), so the empty bar is not an empty page
-    expect(await screen.findByText('HP')).toBeTruthy();
+    // (ISK-197: the party column has our HP too, so ask the character column)
+    expect(await within(await screen.findByRole('region', { name: 'ตัวละคร' })).findByText('HP')).toBeTruthy();
   });
 
   it('ISK-174_C2_three_regions_story_holds_feed_and_form', async () => {

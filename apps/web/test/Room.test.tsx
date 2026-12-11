@@ -207,9 +207,10 @@ describe('GEN-056 play room (web)', () => {
   it('C3 / Q-195: players see how many sent, never who; your own action is shown back to you', async () => {
     const socket = await enterRoom();
     socket.receive(roomState({ members: [roomState().members[0]!, { memberId: 'm-bee', name: 'บี', role: 'player', online: true }], submittedCount: 1 }));
-    // ISK-196: the count is not in the top bar any more; it stays with the party
+    // ISK-196 / ISK-197: the count is neither in the top bar nor in the party column; the party shows the new member
     expect(within(topBar()).queryByText(/ส่งแล้ว/)).toBeNull();
-    expect(within(screen.getByRole('region', { name: 'ปาร์ตี้' })).getByText('ส่งแล้ว 1/2')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'ปาร์ตี้' })).getByText('บี')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'ปาร์ตี้' })).queryByText(/ส่งแล้ว/)).toBeNull();
     fireEvent.click(within(topBar()).getByRole('button', { name: 'เมนู' }));
     const list = screen.getByRole('list', { name: 'ผู้เล่นในห้อง' });
     expect(within(list).getByText('บี ออนไลน์')).toBeTruthy();

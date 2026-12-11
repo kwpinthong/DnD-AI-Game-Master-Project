@@ -85,7 +85,8 @@ describe('ISK-178', () => {
     const party = await within(sheet).findByRole('list', { name: 'สมาชิกปาร์ตี้' });
     expect(within(party).getByText('เบล')).toBeTruthy();
     expect(within(party).getByText('ต้น')).toBeTruthy();
-    expect(within(sheet).getByText('ส่งแล้ว 0/3')).toBeTruthy();
+    // ISK-197: the count is not under the party list any more
+    expect(within(sheet).queryByText(/ส่งแล้ว/)).toBeNull();
     fireEvent.click(within(sheet).getByRole('button', { name: 'ปิด' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'แผงข้อมูล' })).toBeNull());
 

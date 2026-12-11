@@ -256,9 +256,10 @@ describe('C6 locked states: disabled, with the reason in words', () => {
     playRoom('waiting');
     const bar = await waitFor(topBar);
     const partyList = within(await screen.findByRole('region', { name: 'ปาร์ตี้' }));
-    // ISK-196: the count is not in the top bar any more; it stays with the party
+    // ISK-196 / ISK-197: the count is not in the top bar nor in the party column (the eye bar of ISK-198 will carry it)
     expect(within(bar).queryByText(/ส่งแล้ว/)).toBeNull();
-    expect(await partyList.findByText('ส่งแล้ว 2/3')).toBeTruthy();
+    expect(await partyList.findByText('เบล')).toBeTruthy();
+    expect(partyList.queryByText(/ส่งแล้ว/)).toBeNull();
     const box = screen.getByRole('form', { name: 'ส่ง action' });
     expect(within(box).getByText('ส่งแล้ว (เปิดเผย): ตามนักบวชไปดูว่าเอาขนมปังมาจากไหน')).toBeTruthy();
     expect(within(box).getByText('รอผู้เล่นอื่น ส่งแล้ว 2/3')).toBeTruthy();
@@ -267,7 +268,7 @@ describe('C6 locked states: disabled, with the reason in words', () => {
     fireEvent.click(within(bar).getByRole('button', { name: 'เมนู' }));
     const members = screen.getByRole('list', { name: 'ผู้เล่นในห้อง' });
     expect(members.textContent).not.toMatch(/ส่งแล้ว|ยังไม่ส่ง/);
-    expect(await partyList.findByText('ส่งแล้ว 3/3', {}, { timeout: 3000 })).toBeTruthy();
+    await waitFor(() => expect(within(box).getByText('รอผู้เล่นอื่น ส่งแล้ว 3/3')).toBeTruthy(), { timeout: 3000 });
   });
 
   it('the Secret quota is used: only ลับ is closed, with the day it resets', async () => {

@@ -15,7 +15,7 @@ export function DesktopLayout({ hud, notices, party, feed, side, actions }: { hu
       </header>
       <div className="v3-notices">{notices}</div>
       <div className="v3-main" data-design="play-main">
-        <section className="v3-party panel" aria-label={cols.party}>
+        <section className="v3-party panel" aria-label={cols.party} data-design="party">
           {party}
         </section>
         <section className="v3-story" aria-label={cols.story}>

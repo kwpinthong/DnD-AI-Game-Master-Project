@@ -381,7 +381,7 @@ export function PlayRoom({
                 // ISK-143: [เดินทาง] / [คุย] open their box in the feed, under this sheet: the sheet steps aside first.
                 panel={(tab, close) => (
                   <>
-                    {/* ISK-178: who is in the party and how many have sent, which the phone's header no longer carries */}
+                    {/* ISK-178: who is in the party (the phone header has your own values) */}
                     {tab === 'people' && <PartyColumn room={room} selfAvatarId={data.character?.avatarId} />}
                     <InfoTabBody
                       tab={tab}
@@ -399,7 +399,7 @@ export function PlayRoom({
               <DesktopLayout
                 hud={<HudBar room={room} gameName={gameName} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} />}
                 notices={notices}
-                party={<PartyColumn room={room} selfAvatarId={data.character?.avatarId} />}
+                party={<PartyColumn room={room} character={data.character} selfAvatarId={data.character?.avatarId} />}
                 feed={feed}
                 side={
                   <>

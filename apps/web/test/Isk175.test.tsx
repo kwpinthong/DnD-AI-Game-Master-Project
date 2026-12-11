@@ -38,26 +38,28 @@ describe('ISK-175', () => {
     playRoom('normal');
     const list = within(await party());
     for (const name of ['นก', 'เบล', 'ต้น']) expect(await list.findByText(name)).toBeTruthy();
-    expect(within(await row('ต้น')).getByRole('img', { name: 'ออฟไลน์' })).toBeTruthy();
-    expect(within(await row('เบล')).getByRole('img', { name: 'ออนไลน์' })).toBeTruthy();
-    expect(within(await row('นก')).getByText('คุณ')).toBeTruthy();
-    expect(within(await row('เบล')).queryByText('คุณ')).toBeNull();
-    expect(list.getByText('ส่งแล้ว 0/3')).toBeTruthy();
-    expect(list.queryByText('HP')).toBeNull();
-    expect(list.queryAllByRole('meter')).toHaveLength(0);
+    // ISK-197: the tag on the right: "เจ้า" on yours, online / offline as a word on the others; HP is only on your row
+    expect(within(await row('ต้น')).getByText('ออฟไลน์')).toBeTruthy();
+    expect(within(await row('เบล')).getByText('ออนไลน์')).toBeTruthy();
+    expect(within(await row('นก')).getByText('เจ้า')).toBeTruthy();
+    expect(within(await row('เบล')).queryByText('เจ้า')).toBeNull();
+    expect(within(await row('เบล')).queryAllByRole('meter')).toHaveLength(0);
+    await waitFor(() => expect(list.getAllByRole('meter')).toHaveLength(1));
+    expect(within(await row('นก')).getAllByRole('meter')).toHaveLength(1);
+    // ISK-197: the "ส่งแล้ว x/y" line is not under the list any more (the eye bar of ISK-198 carries it)
+    expect(list.queryByText(/ส่งแล้ว/)).toBeNull();
   });
 
   it('ISK-175_C2_waiting_shows_only_the_count', { timeout: 10_000 }, async () => {
     slowScripts();
     playRoom('waiting');
     const list = within(await party());
-    expect(await list.findByText('ส่งแล้ว 2/3')).toBeTruthy();
     for (const name of ['เบล', 'ต้น']) {
       const li = await row(name);
       expect(li.textContent).toContain(name);
       expect(li.textContent).not.toMatch(/ส่งแล้ว|ยังไม่ส่ง/);
     }
-    // the rows of everyone: no sent / not-sent word anywhere but the count line
+    // the rows of everyone: no sent / not-sent word anywhere
     expect(list.getAllByRole('listitem').every((li) => !/ส่งแล้ว|ยังไม่ส่ง/.test(li.textContent ?? ''))).toBe(true);
   });
 

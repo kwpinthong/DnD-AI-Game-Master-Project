@@ -34,8 +34,10 @@
   min-height: 0;
 }
 
-.v3-party {
+.v3-party.panel {
   overflow: auto;
+  padding: 18px; /* ISK-197: the P1 panel */
+  border-radius: 10px;
 }
 
 .v3-story {
@@ -67,58 +69,132 @@
   flex: none;
 }
 
-.party__title {
-  margin: 0 0 var(--space-2);
+/* ISK-197, mockup P1: the panel's heading, rows 44px face + name + tag, then HP and the status icons (values of UI-P1.html) */
+.v3-party .party__title {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
 }
 
 .party__list {
   list-style: none;
   margin: 0;
   padding: 0;
+  line-height: 1.6;
 }
 
 .party__member {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2) 0;
+  padding: 10px 0;
   border-bottom: var(--line-w) solid var(--line);
 }
 
-.party__name {
+.party__av {
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border: 2px solid var(--ornament);
+  border-radius: 50%;
+  background: var(--panel2);
+  box-shadow: 0 0 0 2px var(--page), 0 4px 12px color-mix(in srgb, black 40%, transparent);
+  font-weight: 600;
+}
+
+.party__av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.party__body {
   flex: 1;
+  min-width: 0;
+}
+
+.party__head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.party__name {
   min-width: 0;
   overflow-wrap: anywhere;
   font-weight: 600;
 }
 
-.party__you {
-  padding: 0 var(--space-2);
-  border: var(--line-w) solid var(--highlight);
-  border-radius: 99px;
-  color: var(--highlight);
-  font-size: var(--text-xs);
-  line-height: 1.6;
-}
-
-.party__dot {
+.party__tag {
   flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  border: 2px solid var(--muted);
-  box-sizing: border-box;
-}
-
-.party__dot--on {
-  background: var(--success, var(--accent));
-  border-color: var(--success, var(--accent));
-}
-
-.party__sent {
-  margin: var(--space-3) 0 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   color: var(--muted);
+}
+
+/* the room under the name: HP + status icons (yours), empty on the others so the rows are as tall as yours */
+.party__room {
+  display: flex;
+  flex-direction: column;
+  min-height: 61px;
+}
+
+.party__hp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+}
+
+.party__hp-text {
+  display: flex;
+  justify-content: space-between;
+}
+
+.party__hp-label {
+  color: var(--muted);
+}
+
+.party__hp-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.party__meter {
+  display: block;
+  box-sizing: border-box;
+  height: 8px;
+  overflow: hidden;
+  border: var(--line-w) solid var(--line);
+  border-radius: 99px;
+  background: var(--page);
+}
+
+.party__meter-fill {
+  display: block;
+  width: var(--fill, 0%);
+  height: 100%;
+  border-radius: 99px;
+  background: var(--success);
+}
+
+.party__meter--low .party__meter-fill {
+  background: var(--danger);
+}
+
+.party__status {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: 6px;
+}
+
+.party__status .game-icon {
+  border-radius: 4px;
 }
 
 /* (not on a phone: the ☰ menu's people sheet shows the same list with the names) */
@@ -128,8 +204,7 @@
   }
 
   .party__title,
-  .party__name,
-  .party__you {
+  .party__head {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -138,21 +213,17 @@
     white-space: nowrap;
   }
 
+  .party__room {
+    display: none;
+  }
+
   .party__member {
     position: relative;
     justify-content: center;
   }
 
-  .party__dot {
-    position: absolute;
-    right: 8px;
-    bottom: 8px;
-    border-color: var(--panel);
-  }
-
-  .party__sent {
-    text-align: center;
-    font-size: var(--text-xs);
+  .party__member--off .party__av {
+    opacity: 0.5;
   }
 }
 
