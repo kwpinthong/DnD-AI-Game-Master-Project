@@ -30,6 +30,30 @@ export const EMPTY_DRAFT: ActionDraft = { text: '', visibility: 'public', rest: 
 
 const QUICK_ICON: Record<QuickWord, string> = { พูดคุย: persuadeIcon, สังเกต: observeIcon, สืบค้น: investigateIcon, โจมตี: attackIcon, ป้องกัน: defendIcon, สวด: prayIcon, ลอบเร้น: stealthIcon, พัก: restIcon };
 
+/** ISK-199: the 16px line icons of the tools row (UI-P1.html): sparkle, eye, list. */
+const TOOL_ICON = {
+  skill: 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18',
+  secret: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  kind: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+  send: 'M4 12l16-8-6 16-3-7z',
+} as const;
+function ToolIcon({ name, size = 16 }: { name: keyof typeof TOOL_ICON; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={TOOL_ICON[name]} />
+    </svg>
+  );
+}
+
+/** A warning of the bar as a small one-line chip: the whole text stays in the DOM and in the title. */
+function BarChip({ text, tone, children }: { text: string; tone?: 'lock'; children?: React.ReactNode }) {
+  return (
+    <span className={tone ? `chat-chip chat-chip--${tone}` : 'chat-chip'} title={text}>
+      {children ?? text}
+    </span>
+  );
+}
+
 /** ISK-012: "x/200" under a player's text box, and why a long paste got shorter. */
 export function TextCount({ text, cut }: { text: string; cut: boolean }) {
   return (
@@ -77,7 +101,7 @@ export interface ActionBarProps {
 export function ActionBar({ room, seenBy, draft, setDraft, problem, sending, onSend, onRetry, compact, skills, onUseSkill = null }: ActionBarProps) {
   const { you } = room;
   const textId = useId();
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const quota = secretQuota(room);
   const lock = you.lock;
   const sent = you.action;
@@ -131,99 +155,115 @@ export function ActionBar({ room, seenBy, draft, setDraft, problem, sending, onS
 
   return (
     <>
-    <form className={visibility === 'secret' && !off ? 'chat-bar chat-bar--secret' : 'chat-bar'} onSubmit={submit} aria-label={t.action.form}>
-      <GmStatus room={room} onRetry={onRetry} />
-      {lock && (
-        <div className="play-lock" role="note" aria-label={lockTitle(lock.code)}>
-          <strong>{lockTitle(lock.code)}</strong>
-          <p>{lock.message}</p>
-          {lockDetail(room, lock.code) && <p className="muted">{lockDetail(room, lock.code)}</p>}
-        </div>
-      )}
-      {sent && !draft.editing && !lock && (
-        <div className="chat-bar__sent">
-          <p>{t.action.sent(sentHow(sent, VISIBILITY_LABEL), sent.text)}</p>
-          <p className="muted">{room.mode === 'single' ? t.action.waitResult : t.action.waitOthers(t.submitted(room.submittedCount, room.members.filter((m) => m.role === 'player').length))}</p>
-          {room.status === 'collecting' && (
-            <Button onClick={() => setDraft({ text: sent.text, visibility: sent.visibility, rest: sent.rest, train: Boolean(sent.train), placeAction: null, editing: true })}>{t.action.edit}</Button>
-          )}
-        </div>
-      )}
-      <div className="chat-compose">
-        <label htmlFor={textId} className="sr-only">
-          {bar.input}
-        </label>
-        <input
-          ref={input}
-          id={textId}
-          type="text"
-          className="chat-input"
-          autoComplete="off"
-          value={off ? '' : draft.text}
-          disabled={off}
-          placeholder={lock ? t.action.closed : waiting ? bar.waiting : bar.placeholder}
-          onChange={(e) => {
-            const next = limitPlayerText(e.target.value);
-            setCut(next.cut);
-            setDraft({ ...draft, text: next.text });
-          }}
-        />
-      </div>
-      {/* ISK-012: its own line under the box (not in the row with [ส่ง], and still there when the phone keyboard hides the hint). */}
-      {!off && <TextCount text={draft.text} cut={cut} />}
-      <div className="chat-tools">
-          <div className="chat-tools__menu" ref={menuBox} onKeyDown={closeMenuOnEscape}>
-            <button ref={menuBtn} type="button" className="chat-tools__btn" aria-haspopup="menu" aria-expanded={menu} disabled={off} onClick={() => setMenu(!menu)}>
-              {bar.kind}
-            </button>
-            {menu && (
-              <div className="chat-menu" role="menu" aria-label={bar.group}>
-                {QUICK_WORDS.map((word) => (
-                  <button key={word} type="button" role="menuitem" className="chat-menu__item" onClick={() => quick(word)}>
-                    <MaskIcon src={QUICK_ICON[word]} />
-                    {bar.actions[word]}
-                  </button>
-                ))}
-                {chips === undefined && (
-                  <button type="button" role="menuitemcheckbox" aria-checked={draft.train} className="chat-menu__item" onClick={() => { setDraft({ ...draft, train: !draft.train, rest: false, placeAction: null }); setMenu(false); }}>
-                    {t.action.train}
-                  </button>
-                )}
-                {chips?.map((chip) => (
-                  <button key={chip.id} type="button" role="menuitem" className="chat-menu__item" disabled={chip.blocked !== null} title={chip.blocked ?? undefined} onClick={() => pickChip(chip.id, chip.label)}>
-                    {chip.label}
-                  </button>
-                ))}
-              </div>
+    <form className={visibility === 'secret' && !off ? 'chat-bar chat-bar--secret' : 'chat-bar'} onSubmit={submit} aria-label={t.action.form} data-design="action-bar">
+      {/* GmStatus, the sent action (+ [แก้ไข]) and a problem: they sit over the box, so the form stays 140px high */}
+      <div className="chat-bar__notes">
+        <GmStatus room={room} onRetry={onRetry} />
+        {sent && !draft.editing && !lock && (
+          <div className="chat-bar__sent">
+            <p>{t.action.sent(sentHow(sent, VISIBILITY_LABEL), sent.text)}</p>
+            <p className="muted">{room.mode === 'single' ? t.action.waitResult : t.action.waitOthers(t.submitted(room.submittedCount, room.members.filter((m) => m.role === 'player').length))}</p>
+            {room.status === 'collecting' && (
+              <Button onClick={() => setDraft({ text: sent.text, visibility: sent.visibility, rest: sent.rest, train: Boolean(sent.train), placeAction: null, editing: true })}>{t.action.edit}</Button>
             )}
           </div>
-          {/* the phone has the skill row above the form (ISK-178) instead */}
-          {!compact && (
-            <button ref={skillBtn} type="button" className="chat-tools__btn" aria-haspopup="dialog" disabled={off} onClick={() => setSkillOpen(true)}>
-              {bar.skill}
-            </button>
-          )}
-          <button type="button" className="chat-tools__btn chat-tools__btn--secret" aria-label={bar.secretAction} aria-pressed={visibility === 'secret'} disabled={off || you.secretUsed} onClick={() => setDraft({ ...draft, visibility: visibility === 'secret' ? 'public' : 'secret' })}>
-            {bar.secretAction}
-          </button>
-          <Button className="chat-send" variant="primary" type="submit" aria-label={sent ? bar.resend : bar.sendLabel} disabled={off} loading={sending} loadingText={t.action.sending}>
-            {bar.send}
-          </Button>
+        )}
+        {problem && <p role="alert">{problem}</p>}
       </div>
-      {!off && (
-        <p className="chat-bar__hint">
-          {quota.blocked && <span className="play-action__quota">{quota.blocked} </span>}
-          <span>{visibility === 'secret' ? t.action.secretEffect : t.action.publicEffect(seenBy)}</span>
-          {room.phase === 'NOCTHERION' && <span> {t.action.night}</span>}
-        </p>
-      )}
-      {off && quota.blocked && <p className="chat-bar__hint">{quota.blocked}</p>}
-      {you.drowsy && (
-        <p className="chat-bar__hint" role="note">
-          {t.action.drowsy}
-        </p>
-      )}
-      {problem && <p role="alert">{problem}</p>}
+      <div className="chat-compose">
+        <div className="chat-compose__box">
+          <label htmlFor={textId} className="sr-only">
+            {bar.input}
+          </label>
+          <textarea
+            ref={input}
+            id={textId}
+            rows={2}
+            className="chat-input"
+            autoComplete="off"
+            value={off ? '' : draft.text}
+            disabled={off}
+            placeholder={lock ? t.action.closed : waiting ? bar.waiting : bar.placeholder}
+            onKeyDown={(e) => {
+              // [Enter] sends like the one-line box did; [Shift+Enter] is a new line
+              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || sending) return;
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }}
+            onChange={(e) => {
+              const next = limitPlayerText(e.target.value);
+              setCut(next.cut);
+              setDraft({ ...draft, text: next.text });
+            }}
+          />
+          {/* ISK-012 / ISK-199: "x/200" in the corner of the box (still there when the phone keyboard hides the hint) */}
+          {!off && <TextCount text={draft.text} cut={cut} />}
+        </div>
+        <Button className="chat-send" variant="primary" type="submit" aria-label={sent ? bar.resend : bar.sendLabel} disabled={off} loading={sending} loadingText={t.action.sending}>
+          <ToolIcon name="send" size={18} />
+          {bar.send}
+        </Button>
+      </div>
+      <div className="chat-tools">
+        {/* the phone has the skill row above the form (ISK-178) instead */}
+        {!compact && (
+          <button ref={skillBtn} type="button" className="chat-tools__btn" aria-haspopup="dialog" disabled={off} onClick={() => setSkillOpen(true)}>
+            <ToolIcon name="skill" />
+            {bar.skill}
+          </button>
+        )}
+        <button type="button" className="chat-tools__btn chat-tools__btn--secret" aria-label={bar.secretAction} aria-pressed={visibility === 'secret'} disabled={off || you.secretUsed} onClick={() => setDraft({ ...draft, visibility: visibility === 'secret' ? 'public' : 'secret' })}>
+          <ToolIcon name="secret" />
+          {bar.secretAction}
+        </button>
+        <div className="chat-tools__menu" ref={menuBox} onKeyDown={closeMenuOnEscape}>
+          <button ref={menuBtn} type="button" className="chat-tools__btn" aria-haspopup="menu" aria-expanded={menu} disabled={off} onClick={() => setMenu(!menu)}>
+            <ToolIcon name="kind" />
+            {bar.kind}
+          </button>
+          {menu && (
+            <div className="chat-menu" role="menu" aria-label={bar.group}>
+              {QUICK_WORDS.map((word) => (
+                <button key={word} type="button" role="menuitem" className="chat-menu__item" onClick={() => quick(word)}>
+                  <MaskIcon src={QUICK_ICON[word]} />
+                  {bar.actions[word]}
+                </button>
+              ))}
+              {chips === undefined && (
+                <button type="button" role="menuitemcheckbox" aria-checked={draft.train} className="chat-menu__item" onClick={() => { setDraft({ ...draft, train: !draft.train, rest: false, placeAction: null }); setMenu(false); }}>
+                  {t.action.train}
+                </button>
+              )}
+              {chips?.map((chip) => (
+                <button key={chip.id} type="button" role="menuitem" className="chat-menu__item" disabled={chip.blocked !== null} title={chip.blocked ?? undefined} onClick={() => pickChip(chip.id, chip.label)}>
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {/* ISK-199: what used to be the lines under the form, now small one-line chips (the full text is in the title) */}
+        <div className="chat-tools__chips">
+          {lock && (
+            <span className="chat-chip chat-chip--lock" role="note" aria-label={lockTitle(lock.code)} title={[lockTitle(lock.code), lock.message, lockDetail(room, lock.code)].filter(Boolean).join(' ')}>
+              <strong>{lockTitle(lock.code)}</strong> <span>{lock.message}</span> <span>{lockDetail(room, lock.code)}</span>
+            </span>
+          )}
+          {quota.blocked && <BarChip text={quota.blocked} />}
+          {!off && (
+            <>
+              <BarChip text={visibility === 'secret' ? t.action.secretEffect : t.action.publicEffect(seenBy)} />
+              {room.phase === 'NOCTHERION' && <BarChip text={t.action.night} />}
+            </>
+          )}
+          {you.drowsy && (
+            <span role="note" className="chat-chip" title={t.action.drowsy}>
+              {t.action.drowsy}
+            </span>
+          )}
+        </div>
+        {!compact && <span className="chat-tools__edit">{bar.editHint}</span>}
+      </div>
     </form>
     {/* outside the form: a portal still bubbles React events, and a press in the dialog must not submit it */}
     {!compact && (

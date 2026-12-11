@@ -460,7 +460,7 @@
 
 /* the keyboard is open: the room goes to the text box and [ส่ง], so the skill row and the hint step aside */
 .v3m[data-keyboard] .skill-row,
-.v3m[data-keyboard] .chat-bar__hint {
+.v3m[data-keyboard] .chat-tools__chips {
   display: none;
 }
 
@@ -1285,7 +1285,6 @@
   border: var(--line-w) dashed var(--muted);
 }
 
-.chat-bar__hint,
 .chat-bar__count,
 .chat-bar__sent p {
   font-size: var(--text-xs);
@@ -1655,4 +1654,176 @@
 
 .skill-sheet .skill-grid__detail {
   align-self: stretch;
+}
+
+/* ---------- ISK-199: the action bar as mockup P1 (values of UI-P1.html): box + teal [ส่ง], the tools row, chips ---------- */
+.chat-compose__box {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-compose__box .chat-input {
+  display: block;
+  width: 100%;
+  resize: none;
+  line-height: 1.6;
+}
+
+.chat-bar__count {
+  margin: 0;
+}
+
+.chat-tools__chips {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* one line always: a long warning is cut with … (the whole text is in the DOM and in the title) */
+.chat-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  border: var(--line-w) solid var(--line);
+  border-radius: 99px;
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-chip--lock {
+  border-color: var(--highlight);
+}
+
+.chat-chip--lock strong {
+  color: var(--highlight);
+}
+
+.chat-tools__edit {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.v3m-bar .chat-compose {
+  align-items: flex-start;
+}
+
+.v3m-bar .chat-input {
+  height: 48px;
+  line-height: 1.4;
+}
+
+/* desktop (>= 768): the form is 140px high, as P1 */
+.v3-bar {
+  padding: 0 26px 18px;
+  border-top: 0;
+}
+
+.v3-bar .chat-bar {
+  position: relative;
+  box-sizing: border-box;
+  height: 140px;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: var(--line-w) solid var(--line);
+}
+
+/* the sent action, the AI GM status and a problem sit over the feed, so the form stays 140px */
+.v3-bar .chat-bar__notes {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background: var(--panel);
+}
+
+.v3-bar .chat-compose {
+  align-items: flex-end;
+  gap: 10px;
+  min-height: 77px;
+}
+
+.v3-bar .chat-compose__box {
+  align-self: flex-start;
+}
+
+.play .v3-bar form.chat-bar .chat-input {
+  height: 70px;
+  min-height: 0;
+  padding: 10px 12px;
+  border: var(--line-w) solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--page);
+  font-size: 15px;
+}
+
+.play .v3-bar form.chat-bar--secret .chat-input {
+  border-color: var(--secret);
+}
+
+.v3-bar .chat-bar__count {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.play .v3 .v3-bar .chat-send {
+  gap: 8px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 0 18px;
+  border: var(--line-w) solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 15px;
+}
+
+.play .v3 .v3-bar .chat-send:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.play .v3 .v3-bar .chat-send:disabled {
+  border: var(--line-w) solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  opacity: 0.45;
+}
+
+.v3-bar .chat-tools {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.play .v3-bar .chat-tools__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.play .v3-bar .chat-tools__btn:not([aria-pressed='true'], [aria-expanded='true'], :disabled) {
+  background: var(--panel2);
 }

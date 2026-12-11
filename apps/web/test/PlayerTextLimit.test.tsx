@@ -67,8 +67,10 @@ describe.each([
     fireEvent.change(box, { target: { value: `${'ก'.repeat(200)}ข` } });
     expect(box.value).toBe('ก'.repeat(200));
 
-    // C5: the counter is under the box, not in the row with the box and [ส่ง], so it cannot push them off a 390 screen.
-    expect(screen.getByText(`200/${PLAYER_TEXT_MAX}`).closest('.chat-compose')).toBeNull();
+    // C5 (ISK-199): the counter sits in the box's own wrapper, not as a third item in the row with the box and [ส่ง], so it cannot push them off a 390 screen.
+    const counter = screen.getByText(`200/${PLAYER_TEXT_MAX}`).closest('[role=status]') as HTMLElement;
+    expect(counter.parentElement).toBe(box.parentElement);
+    expect(counter.parentElement?.classList.contains('chat-compose')).toBe(false);
   });
 });
 
