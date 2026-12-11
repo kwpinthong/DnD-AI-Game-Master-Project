@@ -227,98 +227,166 @@
   }
 }
 
+/* ISK-200, mockup P1: the right column's two boxes (values of UI-P1.html): the character card on top, the skill card under it */
 .v3-char > .char-card,
 .v3-char > .skill-card {
   flex: none;
+  padding: 18px;
+  border-radius: 10px;
+  line-height: 1.6; /* P1: 15px / 1.6 */
 }
 
-.char-card {
+.v3-char > .skill-card {
+  flex: 1 0 auto;
+}
+
+.v3-char .char-card__who {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.char-card .hud-who {
   align-items: center;
+  justify-content: flex-start;
   gap: var(--space-3);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.char-card__vitals {
+.char-card__av {
+  flex: none;
   display: grid;
-  gap: var(--space-2);
-}
-
-.vital {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  align-items: baseline;
-  gap: 0 var(--space-2);
-}
-
-.vital__label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.vital__label .icon {
-  width: 18px;
-  height: 18px;
-  color: var(--accent);
-}
-
-.vital__num {
-  font-size: var(--text-md);
+  place-items: center;
+  box-sizing: border-box;
+  width: 60px;
+  height: 60px;
+  overflow: hidden;
+  border: 2px solid var(--ornament);
+  border-radius: 50%;
+  background: var(--panel2);
+  box-shadow: 0 0 0 2px var(--page), 0 4px 12px color-mix(in srgb, black 40%, transparent);
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 
-.vital__word {
-  min-width: 3.2em;
+.char-card__av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.char-card__id {
+  min-width: 0;
+}
+
+.char-card__name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.char-card__karma {
+  display: block;
   color: var(--muted);
   font-size: var(--text-xs);
 }
 
-.vital__bar {
-  grid-column: 1 / -1;
-  margin-top: var(--space-1);
-}
-
-.vital--coins {
-  grid-template-columns: 1fr auto;
-}
-
-.char-card__fold {
+.char-card__vitals {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: 14px;
+}
+
+.vital {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+}
+
+.vital__head {
+  display: flex;
   justify-content: space-between;
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border: var(--line-w) solid var(--line);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
 }
 
-.char-card__fold::after {
-  content: '▾';
+.vital__label {
   color: var(--muted);
-  transition: transform 0.15s;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .char-card__fold::after {
-    transition: none;
-  }
+.vital__num {
+  font-variant-numeric: tabular-nums;
 }
 
-.char-card__fold[aria-expanded='true']::after {
-  transform: rotate(180deg);
+.vital__bar {
+  display: block;
+  box-sizing: border-box;
+  height: 8px;
+  overflow: hidden;
+  border: var(--line-w) solid var(--line);
+  border-radius: 99px;
+  background: var(--page);
+}
+
+.vital__fill {
+  display: block;
+  width: var(--fill, 0%);
+  height: 100%;
+  border-radius: 99px;
+  background: var(--accent);
+}
+
+/* P1: HP is always the red of --debuff (= --danger), Stamina the accent */
+.vital__bar--hp .vital__fill {
+  background: var(--danger);
+}
+
+.char-card__coins {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 20px; /* a whole-pixel line, so the boxes under it sit on the same pixel rows as the P1 board */
+  font-variant-numeric: tabular-nums;
+}
+
+.v3-char .char-card__h {
+  margin: 14px 0 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.char-card__status ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.status-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.status-row .game-icon {
+  flex: none;
+  border-radius: 8px;
+}
+
+.status-row strong {
+  font-size: 15px; /* P1 */
+  font-weight: 700;
+}
+
+.status-row__desc {
+  color: var(--muted);
+  font-size: var(--text-xs);
 }
 
 .char-card__details {
@@ -327,36 +395,83 @@
   font-size: var(--text-sm);
 }
 
-.char-card__details h4 {
+.char-card__details h4,
+.char-card__details p {
   margin: 0;
 }
 
-.char-card .panel.play-panel {
-  border-image: none;
-  padding: 0;
-  overflow: visible;
-  background: transparent;
-  border: 0;
+.v3-char .skill-card__h {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
 }
 
-.skill-card {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.skill-card h3 {
-  margin: 0;
-}
-
-/* three or four to a row in the 300 px column; the name is under the icon and never cut */
+/* three to a row in the 300 px column: a 56 px icon, the name under it, and the badge "left/limit" on a used skill */
 .skill-grid--card {
-  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+  justify-items: center;
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.skill-grid__btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.play .skill-card .skill-grid__btn {
+  gap: 6px;
+  width: 80px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+}
+
+.play .skill-card .skill-grid__name {
+  font-size: var(--text-xs);
+}
+
+.skill-grid__ico {
+  position: relative;
+  display: block;
+}
+
+.skill-grid__ico .game-icon {
+  display: block;
+  border-radius: 8px;
+  box-shadow: 0 3px 10px color-mix(in srgb, black 35%, transparent);
+}
+
+.skill-grid__ico--used .game-icon {
+  filter: grayscale(0.85) brightness(0.6);
+}
+
+.skill-grid__badge {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  padding: 0 7px;
+  border: var(--line-w) solid var(--highlight);
+  border-radius: 99px;
+  background: var(--panel2);
+  color: var(--highlight);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Passive skills and a skill with no use left stay as bright as the others; only the pointer says it does nothing */
+.play .skill-card .skill-grid__btn:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.v3-char .skill-card__hint {
+  margin: var(--space-3) 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
 }
 
 /* The texture fills the whole middle area (stars from tokens: --star at low strength); the feed sits centred on it, 900 at most. */

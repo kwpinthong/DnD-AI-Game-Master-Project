@@ -16,28 +16,46 @@ export function SkillGrid({ inventory, onUse }: { inventory: InventoryView | nul
   const title = useId();
   return (
     <section className="panel skill-card" aria-labelledby={title}>
-      <h3 id={title}>{c.skills}</h3>
       {inventory === undefined ? (
-        <Skeleton lines={2} />
+        <>
+          <h3 id={title} className="skill-card__h">{c.skills}</h3>
+          <Skeleton lines={2} />
+        </>
       ) : inventory === null ? (
-        <p className="muted">{playText.loadFailed}</p>
-      ) : inventory.skills.length === 0 ? (
-        <p className="muted">{playText.skillSheet.empty}</p>
+        <>
+          <h3 id={title} className="skill-card__h">{c.skills}</h3>
+          <p className="muted">{playText.loadFailed}</p>
+        </>
       ) : (
-        <div role="group" aria-label={c.skills}>
-          <ul className="skill-grid skill-grid--card">
-            {inventory.skills.map((s) => {
-              const meta = [s.rank ? inv.rank(s.rank) : null, s.triggerType, s.usesLeftToday != null ? inv.usesLeft(s.usesLeftToday) : null].filter(Boolean).join(' · ');
-              return (
-                <li key={s.id}>
-                  <button type="button" className="skill-grid__btn" aria-label={s.name} title={[meta, s.description].filter(Boolean).join(' — ')} disabled={!onUse || !isActive(s)} onClick={() => onUse?.(s.name)}>
-                    <GameIcon icon={s.icon} label={s.name} size={48} fallback={fallbackIcon(s)} art={skillArt(s.name) ?? undefined} />
-                    <span className="skill-grid__name">{s.name}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+        <div className="skill-card__content" data-design="skills-content">
+          <h3 id={title} className="skill-card__h">{c.skills}</h3>
+          {inventory.skills.length === 0 ? (
+            <p className="muted">{playText.skillSheet.empty}</p>
+          ) : (
+            <>
+              <div role="group" aria-label={c.skills}>
+                <ul className="skill-grid skill-grid--card">
+                  {inventory.skills.map((s) => {
+                    const meta = [s.rank ? inv.rank(s.rank) : null, s.triggerType, s.usesLeftToday != null ? inv.usesLeft(s.usesLeftToday) : null].filter(Boolean).join(' · ');
+                    // P1: the badge "left/limit" sits on the icon of a skill that was used today
+                    const used = s.dailyLimit > 0 && s.usesLeftToday != null && s.usesLeftToday < s.dailyLimit;
+                    return (
+                      <li key={s.id}>
+                        <button type="button" className="skill-grid__btn" aria-label={s.name} title={[meta, s.description].filter(Boolean).join(' — ')} disabled={!onUse || !isActive(s)} onClick={() => onUse?.(s.name)}>
+                          <span className={`skill-grid__ico${used ? ' skill-grid__ico--used' : ''}`}>
+                            <GameIcon icon={s.icon} label={s.name} size={56} fallback={fallbackIcon(s)} art={skillArt(s.name) ?? undefined} />
+                            {used && <span className="skill-grid__badge">{`${s.usesLeftToday}/${s.dailyLimit}`}</span>}
+                          </span>
+                          <span className="skill-grid__name">{s.name}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+              <p className="skill-card__hint">{c.skillHint}</p>
+            </>
+          )}
         </div>
       )}
     </section>

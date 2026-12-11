@@ -153,17 +153,17 @@ describe('C2 the dial follows the period', () => {
     expect(within(bar).getByLabelText(/· ภัยพิบัติ$/)).toBeTruthy();
   });
 
-  it('the HUD names the character and how others see them, with HP, Stamina as a word, and coins', async () => {
+  it('the character card names the character with HP, Stamina and coins, and the others\' view opens in the details (ISK-200)', async () => {
     playRoom('normal');
-    const who = await screen.findByRole('group', { name: 'ตัวละครของคุณ' });
-    await within(who).findByText('ลิน');
-    expect(who.textContent).toContain('คนอื่นเห็นคุณเป็น: หญิงผ้าคลุมเทา');
-    const stats = who.nextElementSibling as HTMLElement;
-    expect(stats.textContent).toContain('HP');
-    expect(stats.textContent).toMatch(/22\/30/);
-    expect(stats.textContent).toContain('แรง');
-    expect(stats.textContent).toContain('เหรียญ');
-    expect(stats.querySelectorAll('.icon')).toHaveLength(3);
+    const card = within(await screen.findByRole('region', { name: 'สถานะของคุณ' }));
+    await card.findByText('ลิน');
+    expect(card.getByRole('meter', { name: 'HP' }).getAttribute('aria-valuenow')).toBe('22');
+    expect(card.getByText('22/30')).toBeTruthy();
+    expect(card.getByText('Stamina')).toBeTruthy();
+    expect(card.getByText('เหรียญ')).toBeTruthy();
+    expect(card.queryByText(/คนอื่นเห็นคุณเป็น/)).toBeNull();
+    fireEvent.click(card.getByRole('button', { name: 'รายละเอียดตัวละคร' }));
+    expect((await screen.findByText(/^คนอื่นเห็นคุณเป็น/)).textContent).toContain('คนอื่นเห็นคุณเป็น: หญิงผ้าคลุมเทา');
   });
 });
 
@@ -409,13 +409,17 @@ describe('C3 words, never the hidden numbers', () => {
     // ISK-175: the values are in the character card; title, conduct and the rest open with "รายละเอียดตัวละคร"
     const status = await region('สถานะของคุณ');
     fireEvent.click(await within(status).findByRole('button', { name: 'รายละเอียดตัวละคร' }));
-    const row = (label: string) => within(status).getByText(label).closest('div')!.textContent ?? '';
+    const dialog = within(await screen.findByRole('dialog', { name: 'รายละเอียดตัวละคร' }));
+    const row = (label: string) => dialog.getByText(label).closest('div')!.textContent ?? '';
     await within(status).findByText('ลิน');
     expect(row('กรรม')).toBe('กรรมเป็นกลาง');
     expect(row('ฉายา')).toBe('ฉายาคนคุ้นหน้า');
-    expect(row('HP')).toBe('HP22/30ปกติ');
-    expect(row('แรง')).toBe('แรง18/30ปกติ');
-    expect(row('เหรียญ')).toBe('เหรียญ18');
+    // HP / Stamina / coins are in the card itself (P1), as numbers with a bar
+    expect(within(status).getByText('22/30')).toBeTruthy();
+    expect(within(status).getByText('18/30')).toBeTruthy();
+    expect(within(status).getByText('เหรียญ').closest('div')!.textContent).toBe('เหรียญ 18');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'รายละเอียดตัวละคร' })).toBeNull());
 
     await tab('คนรอบตัว');
     const companions = await region('คู่หู');

@@ -51,6 +51,7 @@ export const textPairs: readonly Pair[] = [
   ['--text', '--bubble-own', 'กล่อง action ของเรา'],
   ['--text', '--bubble-npc', 'กล่องบทพูด NPC'],
   ['--highlight', '--bubble-npc', 'ชื่อ NPC บนกล่อง'],
+  ['--highlight', '--panel2', 'ISK-200 ป้าย "เหลือ/จำกัด" บนไอคอนสกิลที่ใช้แล้ว'],
   ['--muted', '--bubble-own', 'ป้าย "คุณ" / "ลับ" เหนือกล่อง'],
   ['--secret', '--bubble-own', 'ป้าย "ลับ" ในกล่อง action ของเรา'],
   ['--text-soft', '--bg', 'ตัวเอียงบรรยาย / reaction บนพื้น feed'],

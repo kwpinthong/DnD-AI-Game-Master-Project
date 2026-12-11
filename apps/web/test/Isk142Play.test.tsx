@@ -22,28 +22,23 @@ afterEach(() => {
 function playRoom(scenario: string) {
   render(<PlayRoom apiBaseUrl={mockBaseUrl(scenario, `k${++cell}`)} token={MOCK_TOKEN} onBack={noop} onGameList={noop} onNeedCharacter={noop} onSessionLost={noop} />);
 }
-// ISK-175: the chips are in the character card (the "ตัวฉัน" tab is gone on a desktop screen).
-const chip = async () => {
-  return within(await screen.findByRole('list', { name: 'สถานะ' })).findByRole('button', { name: 'หวาดกลัว' });
-};
 
 describe('ISK-142', () => {
+  // ISK-200 (P1): the card lists a status as a row: icon, name and the words, all shown at once (no tap, no focus)
   it('ISK-142_C1_status_chip_icon_name', async () => {
     playRoom('statuses');
-    const btn = await chip();
-    expect(btn.querySelector('img, svg, [role="img"]')).toBeTruthy();
-    expect(btn.textContent).toContain('หวาดกลัว');
-    expect(screen.getByRole('list', { name: 'สถานะ' }).textContent).not.toMatch(/\d/);
+    const list = await screen.findByRole('list', { name: 'สถานะ' });
+    const row = (await within(list).findByText('หวาดกลัว')).closest('li') as HTMLElement;
+    expect(within(row).getByRole('img', { name: 'หวาดกลัว' })).toBeTruthy();
+    expect(list.textContent).not.toMatch(/\d/);
   });
 
   it('ISK-142_C2_focus_shows_description', async () => {
     playRoom('statuses');
-    const btn = await chip();
-    expect(screen.queryByText('ใจสั่น ทำอะไรก็พลาดง่ายขึ้น')).toBeNull();
-    fireEvent.focus(btn);
-    expect(screen.getByText('ใจสั่น ทำอะไรก็พลาดง่ายขึ้น')).toBeTruthy();
-    fireEvent.blur(btn);
-    expect(screen.queryByText('ใจสั่น ทำอะไรก็พลาดง่ายขึ้น')).toBeNull();
+    const list = await screen.findByRole('list', { name: 'สถานะ' });
+    const row = (await within(list).findByText('หวาดกลัว')).closest('li') as HTMLElement;
+    expect(within(row).getByText('ใจสั่น ทำอะไรก็พลาดง่ายขึ้น')).toBeTruthy();
+    expect(within(row).queryByRole('button')).toBeNull();
   });
 
   it('ISK-142_C3_vote_reason_chips_one_group', async () => {

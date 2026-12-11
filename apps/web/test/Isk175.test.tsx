@@ -73,10 +73,12 @@ describe('ISK-175', () => {
     expect(stamina.getAttribute('aria-valuenow')).toBe('18');
     expect(stamina.getAttribute('aria-valuemax')).toBe('30');
     expect(card.getByText('เหรียญ').closest('div')!.textContent).toContain('18');
-    const chip = await within(await card.findByRole('list', { name: 'สถานะ' })).findByRole('button', { name: 'หวาดกลัว' });
-    expect(screen.queryByText('ใจสั่น ทำอะไรก็พลาดง่ายขึ้น')).toBeNull();
-    fireEvent.click(chip);
-    expect(screen.getByText('ใจสั่น ทำอะไรก็พลาดง่ายขึ้น')).toBeTruthy();
+    // ISK-200 (P1): the status is a row with its icon, name and words; nothing to tap
+    const list = within(await card.findByRole('list', { name: 'สถานะ' }));
+    expect(list.getByText('หวาดกลัว')).toBeTruthy();
+    expect(list.getByRole('img', { name: 'หวาดกลัว' })).toBeTruthy();
+    expect(list.getByText('ใจสั่น ทำอะไรก็พลาดง่ายขึ้น')).toBeTruthy();
+    expect(list.queryByRole('button')).toBeNull();
   });
 
   it('ISK-175_C4_skill_button_fills_the_action_box', async () => {
@@ -130,15 +132,18 @@ describe('ISK-175', () => {
   it('ISK-175_C7_details_fold_and_no_self_tab', async () => {
     playRoom('normal');
     const card = within(await character());
+    // ISK-200: the face + name is the button; the details open in a dialog
     const toggle = await card.findByRole('button', { name: 'รายละเอียดตัวละคร' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(card.queryByText('กลัวความมืด')).toBeNull();
+    expect(screen.queryByText('กลัวความมืด')).toBeNull();
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(card.getByText('วันนี้เหลือ 1')).toBeTruthy();
+    const dialog = within(await screen.findByRole('dialog', { name: 'รายละเอียดตัวละคร' }));
+    expect(dialog.getByText('วันนี้เหลือ 1')).toBeTruthy();
+    expect(dialog.getByText('ช่างสังเกต')).toBeTruthy();
+    expect(dialog.getByText('กลัวความมืด')).toBeTruthy();
+    // the drowsy status is in the list "สถานะ" of the card
     expect(card.getByText('ง่วงซึม')).toBeTruthy();
-    expect(card.getByText('ช่างสังเกต')).toBeTruthy();
-    expect(card.getByText('กลัวความมืด')).toBeTruthy();
     expect(screen.queryByRole('tab', { name: 'ตัวฉัน' })).toBeNull();
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['สถานที่', 'กระเป๋า', 'คนรอบตัว']);
   });

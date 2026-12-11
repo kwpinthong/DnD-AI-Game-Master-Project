@@ -549,7 +549,7 @@ export const playText = {
     /** ISK-197: the tag at the right of your own row in the party column (mockup P1). */
     partyOwner: 'เจ้า',
     /** ISK-175: the character card and its skill grid on the right of the desktop page (mockup P1). */
-    card: { details: 'รายละเอียดตัวละคร', skills: 'สกิล', hpMeter: 'HP', staminaMeter: 'Stamina แรง', temporary: 'สถานะชั่วคราว', own: 'คุณ' },
+    card: { details: 'รายละเอียดตัวละคร', karma: 'กรรม', staminaLabel: 'Stamina', statusHead: 'สถานะ', skills: 'สกิล', skillHint: 'แตะสกิลเพื่อดูรายละเอียด', hpMeter: 'HP', staminaMeter: 'Stamina แรง', temporary: 'สถานะชั่วคราว', own: 'คุณ' },
     you: 'คุณ',
     narrator: 'ผู้เล่าเรื่อง',
     roll: 'ทอย',
