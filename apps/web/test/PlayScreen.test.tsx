@@ -134,14 +134,14 @@ describe('C2 the dial follows the period', () => {
     playRoom('period-change');
     await region('ห้องเล่น');
     const bar = await waitFor(topBar);
-    expect(within(bar).getByText('วันที่ 3/12 · บ่าย · เทิร์น 1/2')).toBeTruthy();
-    expect(within(bar).getByText('ฝนตก')).toBeTruthy();
+    expect(within(bar).getByText('วันที่ 3 · ยามบ่าย · ตา 1/2')).toBeTruthy();
+    expect(within(bar).getByLabelText('ฝนตก')).toBeTruthy();
     // ISK-174: no sun dial / weather painting on the bar any more; the words carry it
 
-    await waitFor(() => expect(within(bar).getByText('วันที่ 3/12 · บ่าย · เทิร์น 2/2')).toBeTruthy(), { timeout: 3000 });
-    await waitFor(() => expect(within(bar).getByText('วันที่ 3/12 · ค่ำ · เทิร์น 1/2')).toBeTruthy(), { timeout: 3000 });
-    expect(within(bar).queryByText('ฝนตก')).toBeNull();
-    expect(within(bar).getByText('หมอกจัด')).toBeTruthy();
+    await waitFor(() => expect(within(bar).getByText('วันที่ 3 · ยามบ่าย · ตา 2/2')).toBeTruthy(), { timeout: 3000 });
+    await waitFor(() => expect(within(bar).getByText('วันที่ 3 · ยามค่ำ · ตา 1/2')).toBeTruthy(), { timeout: 3000 });
+    expect(within(bar).queryByLabelText('ฝนตก')).toBeNull();
+    expect(within(bar).getByLabelText('หมอกจัด')).toBeTruthy();
   });
 
   it('from day 5 the disaster is named next to the weather', async () => {
@@ -149,8 +149,8 @@ describe('C2 the dial follows the period', () => {
     const bar = await waitFor(topBar);
     const server = mockRoom(baseUrl);
     for (let i = 0; i < 14; i++) server.nextTurn();
-    await waitFor(() => expect(within(bar).getByText(/^วันที่ 5\/12 · /)).toBeTruthy());
-    expect(within(bar).getByText(/· ภัยพิบัติ$/)).toBeTruthy();
+    await waitFor(() => expect(within(bar).getByText(/^วันที่ 5 · /)).toBeTruthy());
+    expect(within(bar).getByLabelText(/· ภัยพิบัติ$/)).toBeTruthy();
   });
 
   it('the HUD names the character and how others see them, with HP, Stamina as a word, and coins', async () => {
@@ -255,7 +255,10 @@ describe('C6 locked states: disabled, with the reason in words', () => {
     slowScripts();
     playRoom('waiting');
     const bar = await waitFor(topBar);
-    expect(await within(bar).findByText('ส่งแล้ว 2/3')).toBeTruthy();
+    const partyList = within(await screen.findByRole('region', { name: 'ปาร์ตี้' }));
+    // ISK-196: the count is not in the top bar any more; it stays with the party
+    expect(within(bar).queryByText(/ส่งแล้ว/)).toBeNull();
+    expect(await partyList.findByText('ส่งแล้ว 2/3')).toBeTruthy();
     const box = screen.getByRole('form', { name: 'ส่ง action' });
     expect(within(box).getByText('ส่งแล้ว (เปิดเผย): ตามนักบวชไปดูว่าเอาขนมปังมาจากไหน')).toBeTruthy();
     expect(within(box).getByText('รอผู้เล่นอื่น ส่งแล้ว 2/3')).toBeTruthy();
@@ -264,7 +267,7 @@ describe('C6 locked states: disabled, with the reason in words', () => {
     fireEvent.click(within(bar).getByRole('button', { name: 'เมนู' }));
     const members = screen.getByRole('list', { name: 'ผู้เล่นในห้อง' });
     expect(members.textContent).not.toMatch(/ส่งแล้ว|ยังไม่ส่ง/);
-    expect(await within(bar).findByText('ส่งแล้ว 3/3', {}, { timeout: 3000 })).toBeTruthy();
+    expect(await partyList.findByText('ส่งแล้ว 3/3', {}, { timeout: 3000 })).toBeTruthy();
   });
 
   it('the Secret quota is used: only ลับ is closed, with the day it resets', async () => {
@@ -279,7 +282,7 @@ describe('C6 locked states: disabled, with the reason in words', () => {
   it('Single mode has no counter at all', async () => {
     playRoom('single');
     const bar = await waitFor(topBar);
-    await within(bar).findByText(/^วันที่ 3\/12 · /);
+    await within(bar).findByText(/^วันที่ 3 · /);
     expect((await region('ห้องเล่น')).textContent).not.toMatch(/ส่งแล้ว \d+\/\d+/);
   });
 });
@@ -473,7 +476,7 @@ describe('the hit card, the socket, travel and skills', () => {
     expect(card.textContent).toContain('ไม่รู้ว่าใครทำ');
     expect(card.closest('.play-pin')!.compareDocumentPosition(screen.getByRole('region', { name: 'เหตุการณ์ที่นี่' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     mockRoom(baseUrl).nextTurn();
-    await waitFor(() => expect(within(topBar()).getByText('วันที่ 3/12 · บ่าย · เทิร์น 2/2')).toBeTruthy());
+    await waitFor(() => expect(within(topBar()).getByText('วันที่ 3 · ยามบ่าย · ตา 2/2')).toBeTruthy());
     expect(screen.getByRole('heading', { name: 'เกิดกับคุณ' })).toBeTruthy();
     fireEvent.click(within(card).getByRole('button', { name: 'รับทราบ' }));
     expect(screen.queryByRole('heading', { name: 'เกิดกับคุณ' })).toBeNull();

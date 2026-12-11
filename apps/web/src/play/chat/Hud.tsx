@@ -90,26 +90,59 @@ const BURGER = (
   </svg>
 );
 
+const ICON = { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+const BOOK = (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 21V5" />
+  </svg>
+);
+
+/** The weather as a small icon in the date chip (ISK-196); the night is the moon of mockup P1. Its word is the aria-label. */
+function WeatherIcon({ weather, label }: { weather: RoomState['weather']; label: string }) {
+  const kind = weather?.weather;
+  const path =
+    kind === 'Clear Night' || kind === 'Dark Night' ? (
+      <path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z" />
+    ) : kind === 'Rain' ? (
+      <path d="M7 15a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 18 8.5a3.3 3.3 0 0 1-.5 6.5z M8 18l-1 3 M12 18l-1 3 M16 18l-1 3" />
+    ) : kind === 'Storm' ? (
+      <path d="M7 14a4 4 0 0 1 .5-7A5.5 5.5 0 0 1 18 7.5a3.3 3.3 0 0 1-.5 6.5z M12 14l-2 4h3l-2 4" />
+    ) : kind === 'Fog' ? (
+      <path d="M4 8h16M3 12h18M6 16h14M9 20h8" />
+    ) : kind === 'Clear' ? (
+      <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" />
+    ) : (
+      <path d="M7 17a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 18 10.5a3.3 3.3 0 0 1-.5 6.5z" />
+    );
+  return (
+    <svg {...ICON} role="img" aria-label={label}>
+      {path}
+    </svg>
+  );
+}
+
 /**
- * The thin top bar of mockup P1 (ISK-174): the game's name on the left, the day / period / turn pill in the middle, [☰]
- * on the right. Your values live in the character card; History is in the menu.
+ * The top bar of mockup P1 (ISK-196, desktop only; the phone has `CompactHudBar`): the brand and the game's name on the
+ * left, the date chip (weather as an icon in it) and [☰] on the right. The count of who sent lives with the party.
  */
 export function HudBar({ room, gameName, menuOpen, onMenu }: { room: RoomState; gameName?: string | undefined; menuOpen: boolean; onMenu: () => void }) {
   const bar = topBar(room);
   return (
     <div className="hud hud--p1" role="group" aria-label={playText.top.label}>
-      <h3 className="display hud-game">{gameName ?? playText.room}</h3>
-      <div className="hud-time hud-time--pill">
-        <span className="hud-pill">{`${bar.day} · ${PERIOD_WORD[room.phase]} · ${playText.top.turn(room.turn)}`}</span>
-        <span className="hud-time__weather">
-          <span className="sr-only">{playText.top.weather} </span>
-          {room.weather ? weatherText(room.weather) : bar.weather}
-        </span>
-        {bar.submitted && <span className="hud-sent">{bar.submitted}</span>}
+      <div className="hud-brand display">
+        {BOOK}
+        <span>{playText.top.brand}</span>
       </div>
-      <Button className="hud-burger" aria-label={playText.top.menu} aria-expanded={menuOpen} data-menu-trigger="" onClick={onMenu}>
-        {BURGER}
-      </Button>
+      <h3 className="display hud-game">{gameName ?? playText.room}</h3>
+      <div className="hud-me">
+        <span className="hud-chip">
+          <WeatherIcon weather={room.weather} label={room.weather ? weatherText(room.weather) : bar.weather} />
+          <span>{playText.top.chip(room.day, PERIOD_WORD[room.phase], room.turn)}</span>
+        </span>
+        <Button className="hud-burger" aria-label={playText.top.menu} aria-expanded={menuOpen} data-menu-trigger="" onClick={onMenu}>
+          {BURGER}
+        </Button>
+      </div>
     </div>
   );
 }

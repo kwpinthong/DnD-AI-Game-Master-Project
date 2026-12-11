@@ -364,6 +364,9 @@ export const playText = {
     label: 'เวลาและสถานะเกม',
     periods: 'ช่วงเวลา',
     turn: (turn: number) => `เทิร์น ${turn}/2`,
+    /** ISK-196, mockup P1: the date chip of the desktop top bar. */
+    brand: 'Isekai Chronicles',
+    chip: (day: number, word: string, turn: number) => `วันที่ ${day} · ยาม${word} · ตา ${turn}/2`,
     now: 'ตอนนี้',
     done: 'ผ่านแล้ว',
     todo: 'ยังไม่ถึง',

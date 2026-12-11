@@ -10,11 +10,11 @@ export function DesktopLayout({ hud, notices, party, feed, side, actions }: { hu
   const cols = playText.chat.cols;
   return (
     <div className="v3">
-      <header role="banner" className="v3-hud">
+      <header role="banner" className="v3-hud" data-design="topbar">
         {hud}
       </header>
       <div className="v3-notices">{notices}</div>
-      <div className="v3-main">
+      <div className="v3-main" data-design="play-main">
         <section className="v3-party panel" aria-label={cols.party}>
           {party}
         </section>
