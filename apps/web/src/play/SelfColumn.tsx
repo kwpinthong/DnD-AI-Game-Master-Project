@@ -1,7 +1,7 @@
 import { fallbackIcon, type CharacterView, type CompanionView, type InventoryEntry, type InventoryView, type StatusView } from '@isekai/protocol';
 import { useRef, useState, type ReactNode } from 'react';
 import { bondBar, injuryWord, staminaWord } from '../screen-models.ts';
-import { Banner, BottomSheet, Button, EmptyState, GameIcon, Meter, Panel, Skeleton, StepBar, playText } from '../ui/index.ts';
+import { Banner, BottomSheet, Button, GameIcon, Meter, Panel, Skeleton, StepBar, playText } from '../ui/index.ts';
 import { skillArt, statusArt } from '../ui/gen-art.ts';
 import { useCompact } from './chat/useCompact.ts';
 import type { PlayData } from './play-api.ts';
@@ -171,32 +171,6 @@ export function SkillDetail({ skill, onUse, close }: { skill: InventoryEntry; on
         </Button>
       )}
     </div>
-  );
-}
-
-/** ISK-143 (P2): the skill sheet's body: a grid of icons with the name under each; a tap shows the text, [ใช้] puts the name in the action box. */
-export function SkillSheetBody({ skills, onUse, close }: { skills: readonly InventoryEntry[]; onUse: ((name: string) => void) | null; close: () => void }) {
-  const [pick, setPick] = useState<string | null>(null);
-  if (skills.length === 0) return <EmptyState title={t.skillSheet.empty} />;
-  const chosen = skills.find((s) => s.id === pick);
-  return (
-    <>
-      <ul className="skill-grid">
-        {skills.map((s) => (
-          <li key={s.id}>
-            <button type="button" className="skill-grid__btn" aria-label={s.name} aria-pressed={pick === s.id} onClick={() => setPick(s.id)}>
-              <GameIcon icon={s.icon} label={s.name} size={48} fallback={fallbackIcon(s)} art={skillArt(s.name) ?? undefined} />
-              <span className="skill-grid__name">{s.name}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {chosen ? (
-        <SkillDetail skill={chosen} onUse={onUse} close={close} />
-      ) : (
-        <p className="muted">{t.skillSheet.hint}</p>
-      )}
-    </>
   );
 }
 

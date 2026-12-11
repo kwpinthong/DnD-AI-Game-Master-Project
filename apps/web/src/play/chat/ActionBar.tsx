@@ -9,9 +9,9 @@ import prayIcon from '../../assets/icons/action-pray.svg';
 import restIcon from '../../assets/icons/action-rest.svg';
 import stealthIcon from '../../assets/icons/action-stealth.svg';
 import { lockDetail, lockTitle, secretQuota, sentHow } from '../../screen-models.ts';
-import { BottomSheet, Button, MaskIcon, playText, uiText } from '../../ui/index.ts';
-import { SkillSheetBody } from '../SelfColumn.tsx';
+import { Button, MaskIcon, playText, uiText } from '../../ui/index.ts';
 import { QUICK_WORDS, limitPlayerText, prefillAction, type QuickWord } from './chat-model.ts';
+import { SkillDialog } from './SkillDialog.tsx';
 
 const t = playText;
 const bar = t.chat.bar;
@@ -267,9 +267,7 @@ export function ActionBar({ room, seenBy, draft, setDraft, problem, sending, onS
     </form>
     {/* outside the form: a portal still bubbles React events, and a press in the dialog must not submit it */}
     {!compact && (
-      <BottomSheet open={skillOpen} onClose={() => setSkillOpen(false)} label={bar.skillTitle} returnTo={skillBtn}>
-        <SkillSheetBody skills={skills ?? []} onUse={onUseSkill} close={() => setSkillOpen(false)} />
-      </BottomSheet>
+      <SkillDialog open={skillOpen} onClose={() => setSkillOpen(false)} returnTo={skillBtn} skills={skills ?? []} onUse={onUseSkill} />
     )}
     </>
   );
