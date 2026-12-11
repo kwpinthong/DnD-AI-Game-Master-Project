@@ -14,6 +14,7 @@ import { SkillGrid } from './play/chat/SkillGrid.tsx';
 import { PartyColumn } from './play/chat/PartyColumn.tsx';
 import { InfoPanel, InfoTabBody, type InfoData } from './play/chat/InfoPanel.tsx';
 import { MobileLayout } from './play/chat/MobileLayout.tsx';
+import { TurnBar } from './play/chat/TurnBar.tsx';
 import { NpcChatBox, httpNpcChatApi } from './play/chat/NpcChat.tsx';
 import { useCompact } from './play/chat/useCompact.ts';
 import { useEntryVotes } from './play/chat/useEntryVotes.ts';
@@ -400,6 +401,7 @@ export function PlayRoom({
                 hud={<HudBar room={room} gameName={gameName} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} />}
                 notices={notices}
                 party={<PartyColumn room={room} character={data.character} selfAvatarId={data.character?.avatarId} />}
+                turn={<TurnBar room={room} selfAvatarId={data.character?.avatarId} />}
                 feed={feed}
                 side={
                   <>

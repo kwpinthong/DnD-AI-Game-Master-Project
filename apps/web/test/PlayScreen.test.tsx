@@ -53,7 +53,7 @@ describe('C1 every kind of message, each on its side', () => {
     const npc = feed.getByText('ถ้าเจ้าอยากรู้เรื่องนาฬิกา ก็นั่งลงก่อนสิ').closest('.chat-row')!;
     expect(npc.className).toContain('chat-row--left');
     expect(npc.querySelector('.chat-avatar--g-f')).toBeTruthy();
-    expect(within(npc as HTMLElement).getByText('ลูเซีย')).toBeTruthy();
+    expect(within(npc as HTMLElement).getByText('ลูเซีย · NPC')).toBeTruthy();
     // a private line from an NPC whose grade is not sent: neutral ring, and the words say it is for you alone
     const priv = feed.getByText('ข้าเห็นว่าเจ้าไม่ได้มาที่นี่เพื่อน้ำพุเท่านั้น').closest('.chat-row')!;
     expect(priv.querySelector('.chat-avatar--plain')).toBeTruthy();
@@ -66,7 +66,7 @@ describe('C1 every kind of message, each on its side', () => {
       expect(line.closest('.chat-row')).toBeNull();
     }
     // centre badges: the roll and each changed value (coins gained in the amber tone)
-    expect(feed.getByText('ทอย 14').closest('.chat-center')).toBeTruthy();
+    expect(feed.getByText('ทอย d20').closest('.chat-center')).toBeTruthy();
     expect(feed.getByText('แรง −3 · เดินทางข้ามโซน')).toBeTruthy();
     expect(feed.getByText('เหรียญ −5 · ค่าที่พักโรงเตี๊ยม').className).not.toContain('gain');
     expect(feed.getAllByText(/^— .* · เทิร์น \d/).length).toBeGreaterThan(0);
@@ -75,7 +75,7 @@ describe('C1 every kind of message, each on its side', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ส่ง action' }));
     const own = (await feed.findByText('เล่นพิณใต้ซุ้มประตู')).closest('.chat-row')!;
     expect(own.className).toContain('chat-row--own');
-    expect(within(own as HTMLElement).getByText('คุณ')).toBeTruthy();
+    expect(within(own as HTMLElement).getByText(/ \(เจ้า\)$/)).toBeTruthy();
   });
 
   it('another player is a left box with the alias, never a name', () => {
@@ -345,7 +345,7 @@ describe('C9 ถูกใจ / ไม่ถูกใจ', () => {
     const groups = feed.getAllByRole('group', { name: /AI GM/ });
     expect(groups).toHaveLength(6);
     for (const g of groups) expect(g.closest('.chat-narration, .chat-col')).toBeTruthy();
-    expect(feed.queryByText('ทอย 14')!.closest('.chat-center')!.querySelector('.vote-buttons')).toBeNull();
+    expect(feed.queryByText('ทอย d20')!.closest('.chat-center')!.querySelector('.vote-buttons')).toBeNull();
     fireEvent.change(await screen.findByLabelText(/^พิมพ์สิ่งที่จะทำ/), { target: { value: 'เดินดู' } });
     fireEvent.click(screen.getByRole('button', { name: 'ส่ง action' }));
     const own = (await feed.findByText('เดินดู')).closest('li')!;

@@ -191,9 +191,9 @@ const DESIGN_ROOM: RoomState = {
 const DESIGN_ENTRIES: RoomEntry[] = [
   { seq: 1, kind: 'time', ...DESIGN_AT, turn: 1, place: null, text: 'วันที่ 3 · ยามค่ำ' },
   { seq: 2, kind: 'narration', ...DESIGN_AT, place: null, text: 'ประตูหินเปิดออกช้าๆ ฝุ่นละอองลอยวนในแสงคบเพลิง กลิ่นกำมะถันโชยขึ้นมาจากโถงเบื้องล่าง เสียงระฆังดังขึ้นหนึ่งครั้งจากที่ไหนสักแห่ง' },
-  { seq: 3, kind: 'npc', ...DESIGN_AT, place: BASE_ROOM.you.place, text: 'อย่าเพิ่งเข้าไป ข้าได้ยินเสียงบางอย่างขยับอยู่ในความมืด', npc: { ref: 'n-seren', name: 'อาจารย์เซเรน', kind: 'dialogue' } },
+  { seq: 3, kind: 'npc', ...DESIGN_AT, place: null, text: 'อย่าเพิ่งเข้าไป ข้าได้ยินเสียงบางอย่างขยับอยู่ในความมืด', npc: { ref: 'n-seren', name: 'อาจารย์เซเรน', kind: 'dialogue' } },
   // our own action, in feed order (the real server sends it as the turn's record; the boards show it here)
-  { seq: 4, kind: 'player', ...DESIGN_AT, place: BASE_ROOM.you.place, text: 'ข้าจะใช้ Luminous Strike ส่องทาง แล้วค่อยๆ เดินลงไป', actor: { name: 'ไค', avatarId: 'avatar-01' } },
+  { seq: 4, kind: 'player', ...DESIGN_AT, place: null, text: 'ข้าจะใช้ Luminous Strike ส่องทาง แล้วค่อยๆ เดินลงไป', actor: { name: 'ไค', avatarId: 'avatar-01' } },
   {
     seq: 5,
     kind: 'narration',

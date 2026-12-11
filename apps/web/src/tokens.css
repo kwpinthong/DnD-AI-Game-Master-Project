@@ -24,6 +24,7 @@
   --npc-1: #F2B35E;  --npc-2: #7CC8F2;  --npc-3: #F29CC0;  --npc-4: #9FD67A;  --npc-5: #F5A37A;  --npc-6: #D9A8EE; /* GEN-148 สีประจำ NPC ตามลำดับที่พูดใน feed: ชื่อบนพื้น feed/กล่อง และพื้น avatar ใต้ตัวอักษร --on-accent (>= 4.5:1 ทุกคู่) */
   --clue: #C9B6F2; /* ISK-013 กล่องเบาะแส (ขอบ + ตัวอักษร) ม่วงอ่อน: 10.4:1 บน --page, 8.8:1 บน --panel */
   --panel2: #1D2C45;  --line-strong: #4A6280;  --accent-hover: #5BE0D3;  --placeholder: #8597AC; /* ISK-135 ค่า mockup UI v1 ที่ยังไม่มี token: เส้นเด่น / ปุ่ม primary ตอน hover / placeholder */
+  --own: #2E2A1C; /* ISK-198 พื้นกล่องข้อความของเรา ตาม UI-P1 (ชนะ --bubble-own) */
   --font-display: "Trirong", serif;
   --font-body: "Anuphan", sans-serif;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px;

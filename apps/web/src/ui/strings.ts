@@ -551,8 +551,12 @@ export const playText = {
     /** ISK-175: the character card and its skill grid on the right of the desktop page (mockup P1). */
     card: { details: 'รายละเอียดตัวละคร', skills: 'สกิล', hpMeter: 'HP', staminaMeter: 'Stamina แรง', temporary: 'สถานะชั่วคราว', own: 'คุณ' },
     you: 'คุณ',
-    narrator: 'ผู้บรรยาย',
+    narrator: 'ผู้เล่าเรื่อง',
     roll: 'ทอย',
+    /** ISK-198: the roll card, the NPC tag, the name of our own bubble and the turn bar of the middle column (mockup P1). */
+    rollD20: 'ทอย d20',
+    npcTag: 'NPC',
+    turnBar: { label: 'ตาและสมาชิก', turn: (turn: number, of: number) => `ตา ${turn}/${of}`, members: 'สมาชิกที่ต้องส่ง' },
     secret: 'ลับ',
     privateLine: 'พูดกับคุณคนเดียว',
     typing: 'กำลังพิมพ์…',

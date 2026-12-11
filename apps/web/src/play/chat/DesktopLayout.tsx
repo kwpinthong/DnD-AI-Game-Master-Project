@@ -6,7 +6,7 @@ import { playText } from '../../ui/index.ts';
  * the party (280), the story with the action bar under it (the rest), the character with its tabs (300). It only
  * places the slots; every piece in them is a reusable component, so the phone makes its own frame from the same pieces.
  */
-export function DesktopLayout({ hud, notices, party, feed, side, actions }: { hud: ReactNode; notices?: ReactNode; party: ReactNode; feed: ReactNode; side: ReactNode; actions: ReactNode }) {
+export function DesktopLayout({ hud, notices, party, turn, feed, side, actions }: { hud: ReactNode; notices?: ReactNode; party: ReactNode; /** ISK-198: the turn bar over the story. */ turn?: ReactNode; feed: ReactNode; side: ReactNode; actions: ReactNode }) {
   const cols = playText.chat.cols;
   return (
     <div className="v3">
@@ -18,7 +18,8 @@ export function DesktopLayout({ hud, notices, party, feed, side, actions }: { hu
         <section className="v3-party panel" aria-label={cols.party} data-design="party">
           {party}
         </section>
-        <section className="v3-story" aria-label={cols.story}>
+        <section className="v3-story" aria-label={cols.story} data-design="feed">
+          {turn && <div className="v3-turn">{turn}</div>}
           <main className="v3-feed" aria-label={playText.chat.feedMain}>
             {feed}
           </main>

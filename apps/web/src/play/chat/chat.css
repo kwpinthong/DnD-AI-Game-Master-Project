@@ -1827,3 +1827,281 @@
 .play .v3-bar .chat-tools__btn:not([aria-pressed='true'], [aria-expanded='true'], :disabled) {
   background: var(--panel2);
 }
+
+/* ---------- ISK-198: the middle column as mockup P1 (values of UI-P1.html): turn bar, divider, narrator, bubbles, roll card, status chips ---------- */
+/* a bubble holds the name and its lines; on the phone it is only a stack, the desktop draws the box on it (below) */
+.chat-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.chat-dayhead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.chat-divider {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.chat-divider__art {
+  display: block;
+  width: 100%;
+  height: 26px;
+  margin: 4px 0;
+  object-fit: contain;
+}
+
+.v3-turn {
+  padding: 18px 26px 0;
+}
+
+.turn-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 10px 14px;
+  border: var(--line-w) solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--page);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.turn-bar__members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.turn-bar__chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 2px;
+  border: var(--line-w) solid var(--line-strong);
+  border-radius: 99px;
+  font-size: 13px;
+}
+
+.turn-bar__chip[data-sent] {
+  border-color: var(--success);
+}
+
+.turn-bar__chip[data-own] {
+  border-color: var(--highlight);
+}
+
+.turn-bar__face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--line);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.turn-bar__face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.turn-bar__sent {
+  margin-left: auto;
+  color: var(--highlight);
+  font-weight: 600;
+}
+
+.v3-story .chat-scroll {
+  padding: 12px 26px;
+}
+
+.v3-story .chat-time {
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* the narrator: a small gold word, the text as it is, across the whole width */
+.v3-story .chat-narration {
+  padding-left: 0;
+  color: var(--text);
+  font-size: 15px;
+  font-style: normal;
+  line-height: 1.6;
+}
+
+.v3-story .chat-tag--narrator {
+  color: var(--ornament);
+  font-size: 13px;
+}
+
+.v3-story .chat-narration__text {
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+/* NPC / player / own: a face and a box with the name inside */
+.v3-story .chat-row {
+  gap: 12px;
+  width: fit-content;
+  max-width: 80%;
+}
+
+.v3-story .chat-row--own {
+  margin-left: auto;
+}
+
+.v3-story .chat-col {
+  max-width: none;
+}
+
+.play .v3-story .chat-avatar.chat-avatar {
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--ornament);
+  box-shadow: 0 0 0 2px var(--page), 0 4px 12px color-mix(in srgb, black 40%, transparent);
+}
+
+.v3-story .chat-avatar__ring {
+  display: none;
+}
+
+.v3-story .chat-bubble {
+  gap: 0;
+  padding: 10px 14px;
+  border: var(--line-w) solid var(--line);
+  border-radius: 4px 14px 14px 14px;
+  background: var(--panel2);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.v3-story .chat-bubble--own {
+  border-color: color-mix(in srgb, var(--highlight) 35%, var(--line));
+  border-radius: 14px 4px 14px 14px;
+  background: var(--own);
+}
+
+.play .v3-story .chat-bubble .chat-who {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.play .v3-story .chat-bubble .chat-who--own {
+  color: var(--highlight);
+}
+
+.play .v3-story .chat-bubble .chat-box {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* the roll: skill picture, die, words, the face big in gold, the outcome */
+.v3-story .chat-roll {
+  flex-wrap: nowrap;
+  gap: 12px;
+  padding: 10px 16px;
+  border-color: var(--ornament);
+  background: var(--page);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.chat-roll__skill {
+  flex: none;
+  border-radius: 8px;
+  box-shadow: 0 3px 10px color-mix(in srgb, black 35%, transparent);
+}
+
+.v3-story .chat-roll__die {
+  color: currentColor;
+}
+
+.v3-story .chat-roll__face {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.6;
+}
+
+.chat-roll__hard {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.v3-story .chat-roll__out {
+  padding: 2px 10px;
+  border-color: color-mix(in srgb, var(--success) 50%, transparent);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.v3-story .chat-roll[data-outcome='failure'] .chat-roll__out,
+.v3-story .chat-roll[data-outcome='critical_failure'] .chat-roll__out {
+  border-color: color-mix(in srgb, var(--danger) 50%, transparent);
+}
+
+/* a status we gained: its picture, the colour of its kind (curse = purple, dashed), the word says it too */
+.chat-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 2px 3px;
+  border: var(--line-w) solid currentColor;
+  border-radius: 99px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.chat-status img {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+
+.chat-status[data-kind='buff'] {
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+  color: var(--success);
+}
+
+.chat-status[data-kind='debuff'] {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+
+.chat-status[data-kind='curse'] {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--secret) 14%, transparent);
+  color: var(--secret);
+}
+
+.v3-story .v3-feed {
+  padding: 0;
+}
