@@ -41,6 +41,13 @@ export function SkillDialog({ open, onClose, returnTo, skills, onUse }: { open: 
     };
   }, [open, returnTo]);
 
+  // ISK-205: the detail + [ใช้] open under the list, below the fold: bring them in and focus the button
+  useEffect(() => {
+    const use = pick ? panel.current?.querySelector<HTMLElement>('.skill-dlg__body .skill-grid__use') : null;
+    use?.focus();
+    use?.scrollIntoView?.({ block: 'nearest' });
+  }, [pick]);
+
   if (!open) return null;
   const chosen = skills.find((s) => s.id === pick);
   return createPortal(

@@ -2292,6 +2292,11 @@
   padding: 0;
 }
 
+/* ISK-205: a short feed still fills the column, so the send bar stays at the bottom */
+.v3-story > .v3-feed {
+  flex: 1;
+}
+
 /* ---------- ISK-202: the phone's box row and sheets (values of UI-M1.html / UI-M2.html) ---------- */
 /* the row: [ประเภท] [การกระทำลับ] 44 icons, the box (44 high, round corners), [ส่ง] a teal square: 8 + 44 + 18 = 70 */
 .v3m-bar .chat-bar {
