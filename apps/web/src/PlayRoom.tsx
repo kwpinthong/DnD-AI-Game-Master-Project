@@ -4,12 +4,12 @@ import type { GameClosure } from './GameClosed.tsx';
 import { GameSummaryPage } from './GameHistory.tsx';
 import { GmConsole } from './GmConsole.tsx';
 import { GmNarrating } from './play/GmNarrating.tsx';
-import { ActionBar, EMPTY_DRAFT, type ActionDraft } from './play/chat/ActionBar.tsx';
+import { ActionBar, ActionChips, EMPTY_DRAFT, type ActionDraft } from './play/chat/ActionBar.tsx';
 import { ChatFeed } from './play/chat/ChatFeed.tsx';
 import { DesktopLayout } from './play/chat/DesktopLayout.tsx';
 import { HitPin } from './play/chat/HitPin.tsx';
 import { CharacterCard } from './play/chat/CharacterCard.tsx';
-import { CompactHudBar, HudBar } from './play/chat/Hud.tsx';
+import { CompactHudBar, CompactStatusRow, HudBar } from './play/chat/Hud.tsx';
 import { SkillGrid } from './play/chat/SkillGrid.tsx';
 import { PartyColumn } from './play/chat/PartyColumn.tsx';
 import { InfoPanel, InfoTabBody, type InfoData } from './play/chat/InfoPanel.tsx';
@@ -369,7 +369,8 @@ export function PlayRoom({
           <div className="play-frame" hidden={historyOpen}>
             {compact ? (
               <MobileLayout
-                hud={<CompactHudBar room={room} character={data.character} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} menuRef={menuBtn} />}
+                hud={<CompactHudBar room={room} character={data.character} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} menuRef={menuBtn} info={info} />}
+                status={<CompactStatusRow room={room} character={data.character} warnings={you.astral ? null : <ActionChips room={room} seenBy={data.seenBy} draft={draft} />} />}
                 menu={{
                   open: menuOpen,
                   onClose: () => setMenuOpen(false),

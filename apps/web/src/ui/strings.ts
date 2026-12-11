@@ -367,6 +367,8 @@ export const playText = {
     /** ISK-196, mockup P1: the date chip of the desktop top bar. */
     brand: 'Isekai Chronicles',
     chip: (day: number, word: string, turn: number) => `วันที่ ${day} · ยาม${word} · ตา ${turn}/2`,
+    /** ISK-202, mockup M1: the date chip of the phone's header ("วัน 3 · ค่ำ"). */
+    chipShort: (day: number, word: string) => `วัน ${day} · ${word}`,
     now: 'ตอนนี้',
     done: 'ผ่านแล้ว',
     todo: 'ยังไม่ถึง',
@@ -434,7 +436,7 @@ export const playText = {
     discoveries: (n: number) => `เบาะแสที่ค้นพบ ${n}`,
   },
   // ISK-143: the phone's skill sheet (P2 / M2) and the status detail sheet.
-  skillSheet: { open: 'สกิล', title: 'สกิลของเจ้า', empty: 'ยังไม่มีสกิล', hint: 'แตะสกิลเพื่อดูรายละเอียด', passive: 'ติดตัว', statusKind: { buff: 'บัฟ', debuff: 'ดีบัฟ' } as Record<string, string>,
+  skillSheet: { open: 'สกิล', title: 'สกิลของเจ้า', empty: 'ยังไม่มีสกิล', hint: 'แตะสกิลเพื่อดูรายละเอียด', passive: 'ติดตัว', statusKind: { buff: 'บัฟ', debuff: 'ดีบัฟ', curse: 'คำสาป' } as Record<string, string>,
     /** ISK-201 (P2): the chip of a skill's category in the skill dialog, and what stands at the right of its row */
     category: { Buff: 'บัฟ', Offensive: 'โจมตี', Defensive: 'ป้องกัน', Debuff: 'ดีบัฟ', 'Mind-Control': 'ควบคุม' } as Record<string, string>,
     state: { passive: 'ติดตัว', ready: 'ใช้ได้', spent: 'ใช้แล้ววันนี้' } },
@@ -569,6 +571,8 @@ export const playText = {
     news: (day: number) => `ข่าวเช้าวันที่ ${day}`,
     clue: 'เบาะแส',
     hud: { label: 'ตัวละครของคุณ', seenAs: 'คนอื่นเห็นคุณเป็น:', hp: 'HP', stamina: 'แรง', coins: 'เหรียญ', coinsLabel: 'เหรียญ', loading: '…' },
+    /** ISK-202 (M1 / M2): the phone's header numbers, the row of status chips and warnings under it, the box's words */
+    phone: { staminaShort: 'ST', chips: 'สถานะและคำเตือน', placeholder: 'เจ้าจะทำอะไรต่อ…', turnAndSent: (turn: string, sent: string) => `${turn} · ${sent}` },
     panel: { label: 'แผงข้อมูล', place: 'สถานที่', scene: 'ฉาก', self: 'ตัวฉัน', bag: 'กระเป๋า', people: 'คนรอบตัว', alias: 'ฉายา', traits: 'จุดแข็ง / จุดอ่อน', strength: 'จุดแข็ง', weakness: 'จุดอ่อน', skills: (n: number) => `สกิล (${n})`, log: 'บันทึกค่าที่เปลี่ยน', logNone: 'ยังไม่มีค่าที่เปลี่ยน', bagEmpty: 'ยังไม่มีของติดตัว', around: 'คนที่อยู่ที่นี่', mates: 'คู่หู' },
     bar: { group: 'แถบ action', more: 'อื่นๆ', moreGroup: 'การกระทำทั้งหมด', close: 'ปิด', kind: 'ประเภท', skill: 'ใช้สกิล', skillTitle: 'เลือกสกิลที่จะใช้', secretAction: 'การกระทำลับ', input: 'พิมพ์สิ่งที่จะทำ', placeholder: 'พิมพ์สิ่งที่จะทำ…', secret: 'ลับ', send: 'ส่ง', sendLabel: 'ส่ง action', resend: 'ส่งแทนของเดิม', editHint: 'ส่งแล้วแก้ได้จนหมดเวลา', actions: { พูดคุย: 'พูดคุย', สังเกต: 'สังเกต', สืบค้น: 'สืบค้น', โจมตี: 'โจมตี', ป้องกัน: 'ป้องกัน', สวด: 'สวด', ลอบเร้น: 'ลอบเร้น', พัก: 'พัก' }, lockedBecause: (why: string) => `ส่งไม่ได้ตอนนี้: ${why}`, waiting: 'ส่งแล้ว รอเทิร์นถัดไป' },
   },

@@ -47,7 +47,7 @@ function Row({ label, children }: { label: string; children: string }) {
 }
 
 /** What the old "ตัวฉัน" tab held besides the values: the Secret quota line, Drowsy, the title and conduct, strength / weakness, the log. (The companions stay in "คนรอบตัว", where [ปล่อย] and Whisper are: never twice on a screen.) */
-function CharacterDetails({ character, info }: { character: CharacterView; info: InfoData }) {
+export function CharacterDetails({ character, info, coins = false }: { character: CharacterView; info: InfoData; /** ISK-202: the phone's header has no coins, so they are here */ coins?: boolean }) {
   const { entries, secret } = info;
   return (
     <div className="char-card__details">
@@ -55,6 +55,7 @@ function CharacterDetails({ character, info }: { character: CharacterView; info:
         {t.seenAs} {character.appearance}
       </p>
       <dl className="play-stats">
+        {coins && <Row label={t.coinsLabel}>{String(character.coins)}</Row>}
         <Row label={playText.self.title}>{character.socialTitle}</Row>
         <Row label={playText.self.conduct}>{character.conduct}</Row>
         <Row label={playText.self.secret}>{secret}</Row>

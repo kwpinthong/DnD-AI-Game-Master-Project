@@ -7,7 +7,7 @@ import { SkillDetail, isActive } from '../SelfColumn.tsx';
 import './skill-dialog.css';
 
 const sheet = playText.skillSheet;
-const CAT_CLASS: Record<string, string> = { Buff: 'buff', Offensive: 'off', Defensive: 'def', Debuff: 'debuff', 'Mind-Control': 'mind' };
+export const CAT_CLASS: Record<string, string> = { Buff: 'buff', Offensive: 'off', Defensive: 'def', Debuff: 'debuff', 'Mind-Control': 'mind' };
 
 /** What stands at the right of a row: Passive = on you, no use left today = spent, else ready. */
 function stateOf(s: InventoryEntry): { text: string; off: boolean } {

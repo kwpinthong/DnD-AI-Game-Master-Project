@@ -55,12 +55,14 @@ describe('ISK-143', () => {
     }
     expect(screen.queryByRole('button', { name: /^ใช้ / })).toBeNull();
     fireEvent.click(within(row).getByRole('button', { name: 'The First Light' }));
-    const sheet = await screen.findByRole('dialog', { name: 'The First Light' });
+    // ISK-202 (M2): the icon opens the list of skills; a tap on a row shows its words (the row has them too) and [ใช้ …]
+    const sheet = await screen.findByRole('dialog', { name: 'สกิลของเจ้า' });
     expect(sheet.getAttribute('aria-modal')).toBe('true');
-    expect(within(sheet).getByText('The First Light ช่วยให้ผ่านด่านได้')).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'The First Light' }));
+    expect(within(sheet).getAllByText('The First Light ช่วยให้ผ่านด่านได้')).toHaveLength(2);
     fireEvent.click(within(sheet).getByRole('button', { name: 'ใช้ The First Light' }));
     expect((screen.getByLabelText('พิมพ์สิ่งที่จะทำ') as HTMLInputElement).value).toContain('The First Light');
-    expect(screen.queryByRole('dialog', { name: 'The First Light' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'สกิลของเจ้า' })).toBeNull();
   });
 
   it('ISK-143_C2_sheet_esc_backdrop_focus', async () => {
@@ -69,14 +71,14 @@ describe('ISK-143', () => {
     const opener = await within(await screen.findByRole('group', { name: 'สกิล' })).findByRole('button', { name: 'The First Light' });
     opener.focus();
     fireEvent.click(opener);
-    await screen.findByRole('dialog', { name: 'The First Light' });
+    await screen.findByRole('dialog', { name: 'สกิลของเจ้า' });
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: 'The First Light' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'สกิลของเจ้า' })).toBeNull();
     expect(document.activeElement).toBe(opener);
     fireEvent.click(opener);
-    await screen.findByRole('dialog', { name: 'The First Light' });
-    fireEvent.click(document.querySelector('.bsheet__backdrop')!);
-    expect(screen.queryByRole('dialog', { name: 'The First Light' })).toBeNull();
+    await screen.findByRole('dialog', { name: 'สกิลของเจ้า' });
+    fireEvent.click(document.querySelector('.phone-sheet__backdrop')!);
+    expect(screen.queryByRole('dialog', { name: 'สกิลของเจ้า' })).toBeNull();
 
     // the component alone: the close button, Esc and the backdrop each call onClose once
     const onClose = vi.fn();
