@@ -47,7 +47,7 @@ describe('ISK-176', () => {
     playRoom('normal');
     const feed = await feedOf();
     const lucia = await waitFor(() => {
-      const hit = feed.getAllByText('ลูเซีย').filter((el) => el.closest('[data-side]'));
+      const hit = feed.getAllByText('ลูเซีย · NPC').filter((el) => el.closest('[data-side]'));
       expect(hit.length).toBeGreaterThan(0);
       return hit[0]!;
     });
@@ -58,7 +58,7 @@ describe('ISK-176', () => {
     expect(visitor.getAttribute('data-side')).toBe('left');
     expect(visitor.querySelector('.chat-avatar')).toBeTruthy();
     expect(visitor.innerHTML).not.toMatch(/own|gold|ทอง/);
-    const labels = feed.getAllByText('ผู้บรรยาย');
+    const labels = feed.getAllByText('ผู้เล่าเรื่อง');
     expect(labels.length).toBeGreaterThan(0);
     for (const l of labels) expect(l.closest('.chat-narration')?.getAttribute('data-side')).toBe('left');
     cleanup();
@@ -70,9 +70,10 @@ describe('ISK-176', () => {
   it('ISK-176_C2_roll_card', async () => {
     playRoom('normal');
     const feed = await feedOf();
-    const value = await feed.findByText('ทอย 14');
+    const value = await feed.findByText('ทอย d20');
     const card = value.closest<HTMLElement>('.chat-roll')!;
     expect(card).toBeTruthy();
+    expect(within(card).getByText('14')).toBeTruthy();
     expect(within(card).getByText('ยาก')).toBeTruthy();
     expect(within(card).getByText('สำเร็จ')).toBeTruthy();
   });

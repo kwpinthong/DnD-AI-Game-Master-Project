@@ -4,7 +4,10 @@
 Nok เลือกทิศทาง A (2026-12-06) และอนุมัติ mockup v1 + แผนที่ภาพวาด (2026-12-06) — ใช้เป็น **ดีไซน์อ้างอิง** ของชุดงานโค้ด UI ใหม่
 
 - asset ทั้งหมดอยู่ใน `apps/web/src/assets` (PR #2, ดู `gen-v1-index.json`)
-- token: `apps/web/src/tokens.css` (ค่าเดิม ไม่เปลี่ยน) — CSS ของ mockup อยู่ที่ [`mockup-reference.css`](mockup-reference.css) ใช้ดูค่าเท่านั้น
+- token: `apps/web/src/tokens.css` — CSS ของ mockup อยู่ที่ [`mockup-reference.css`](mockup-reference.css)
+- **design คือเป้าที่ต้องตรง** (ISK-195): สี ขนาด ระยะ ฟอนต์ ตามที่ design เขียน ถ้าค่าใน design ต่างจาก `tokens.css` ให้ **ค่าจาก design ชนะ** — แก้หรือเพิ่ม token ให้ตรง ไม่ใช่ปรับ design ให้เข้า token
+- ส่วนที่ต่างจาก design ได้มีเฉพาะที่ Requirement ของ task เขียนไว้ใน 'ต่างจากดีไซน์ได้' (เช่น ข้อมูลที่ protocol ไม่ส่ง) นอกนั้นต้องตรง
+- งานจอที่มี design ต้องมี Case `[design]` เทียบภาพ design | app | diff ด้วย `compareRegion` (`e2e/design/compare.ts`, รัน `pnpm design -- e2e/design/<ID>*.design.ts`): ล้มเมื่อขนาด region ต่าง > 2 px หรือพิกเซลต่าง > 2% นอก mask. ข้อมูลฝั่ง app ใช้ scenario ที่เนื้อหาเหมือน design (ห้องเล่น: `design-play`, เปิดที่ `/dev/gallery?screen=play-action&scenario=design-play&bare=1`)
 - กฎที่ตกลงหลัง critique/audit: ทองใช้เฉพาะกรอบ/ornament (ไม่ใช้กับตัวหนังสือเนื้อหา), ชื่อสกิลอยู่ใต้ไอคอนเสมอ, ปุ่มบนมือถือสูง ≥ 44 px, ชิปสถานะมี role + ชื่อสำหรับ screen reader, GM เห็นเนื้อเรื่องใน console
 
 | บอร์ด | หน้า | ภาพ |

@@ -333,3 +333,11 @@
   font-size: var(--text-sm);
   color: var(--muted);
 }
+
+/* ISK-195: ?bare=1, the page alone at the full viewport (a design board is compared with it). */
+.gallery-bare {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+}

@@ -177,7 +177,7 @@ describe('C2 every scenario shows its state', () => {
     slowScripts();
     playRoom('period-change');
     expect(await screen.findByRole('heading', { name: /SOLARION.*เทิร์น 1\/2/ })).toBeTruthy();
-    const weather = () => document.querySelector('.hud-time__weather')!.textContent;
+    const weather = () => document.querySelector('[role=banner] svg[role=img]')!.getAttribute('aria-label');
     const rain = weather();
     expect(rain).toContain('ฝนตก');
     expect(await screen.findByRole('heading', { name: /HESPERION.*เทิร์น 1\/2/ }, { timeout: 3000 })).toBeTruthy();

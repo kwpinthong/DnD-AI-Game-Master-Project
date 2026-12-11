@@ -31,16 +31,18 @@ describe('ISK-174', () => {
   it('ISK-174_C1_thin_bar_game_name_and_pill', async () => {
     playRoom('normal');
     const el = await banner();
-    await pill(el, 'วันที่ 3/12 · บ่าย · เทิร์น 1/2');
+    await pill(el, 'วันที่ 3 · ยามบ่าย · ตา 1/2');
     const bar = within(el);
     expect(await bar.findByText(GAME_NAME)).toBeTruthy();
     expect(bar.getByRole('button', { name: 'เมนู' })).toBeTruthy();
-    expect(bar.queryAllByRole('img')).toHaveLength(0);
+    // ISK-196: the weather icon of the date chip is the only picture
+    expect(bar.getAllByRole('img').map((i) => i.getAttribute('aria-label'))).toEqual(['ฝนตก']);
     expect(bar.queryAllByRole('meter')).toHaveLength(0);
     expect(bar.queryByText('HP')).toBeNull();
     expect(bar.queryByText(/แรง|เหรียญ/)).toBeNull();
     // the character did load (the values live in the right column now), so the empty bar is not an empty page
-    expect(await screen.findByText('HP')).toBeTruthy();
+    // (ISK-197: the party column has our HP too, so ask the character column)
+    expect(await within(await screen.findByRole('region', { name: 'ตัวละคร' })).findByText('HP')).toBeTruthy();
   });
 
   it('ISK-174_C2_three_regions_story_holds_feed_and_form', async () => {
@@ -86,9 +88,9 @@ describe('ISK-174', () => {
     uninstall = installMock({ timeScale: 0.5, latencyMs: 0 });
     playRoom('period-change');
     const bar = await banner();
-    await pill(bar, 'วันที่ 3/12 · บ่าย · เทิร์น 1/2');
-    await pill(bar, 'วันที่ 3/12 · ค่ำ · เทิร์น 1/2', 5000);
-    expect(within(bar).queryByText('วันที่ 3/12 · บ่าย · เทิร์น 1/2')).toBeNull();
+    await pill(bar, 'วันที่ 3 · ยามบ่าย · ตา 1/2');
+    await pill(bar, 'วันที่ 3 · ยามค่ำ · ตา 1/2', 5000);
+    expect(within(bar).queryByText('วันที่ 3 · ยามบ่าย · ตา 1/2')).toBeNull();
   });
 
   it('ISK-174_C5_gm_keeps_console_alert_and_menu_history', async () => {
@@ -103,7 +105,7 @@ describe('ISK-174', () => {
       return found!;
     });
     const bar = within(top);
-    await bar.findByText(/^วันที่ \d+\/12 · .+ · เทิร์น \d\/2$/);
+    await bar.findByText(/^วันที่ \d+ · ยาม.+ · ตา \d\/2$/);
     fireEvent.click(bar.getByRole('button', { name: 'เมนู' }));
     expect(screen.getByRole('button', { name: 'ประวัติ' })).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'ตัวละคร' })).toBeNull();

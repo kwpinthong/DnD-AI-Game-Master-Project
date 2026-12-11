@@ -36,6 +36,8 @@ export type BadgeTone = 'plain' | 'gain';
 export interface ChangeBadge {
   text: string;
   tone: BadgeTone;
+  /** ISK-198: a status we gained (its name): drawn as a chip with its picture, "<name> · <character>". */
+  status?: string;
 }
 
 const STAT = playText.changes.stat;
@@ -44,7 +46,7 @@ export function changeBadges(changes: readonly TurnChange[]): ChangeBadge[] {
   return changes.map((c) => {
     const label = STAT[c.stat];
     const what = 'delta' in c ? `${label} ${c.delta > 0 ? '+' : '−'}${Math.abs(c.delta)}` : c.stat === 'conduct' ? `${label} ${c.from} → ${c.to}` : c.stat === 'bond' ? `${label} ${c.name} ${c.from} → ${c.to}` : `${label}: ${c.name}`;
-    return { text: `${what} · ${c.reason}`, tone: c.stat === 'coins' && c.delta > 0 ? 'gain' : 'plain' };
+    return { text: `${what} · ${c.reason}`, tone: c.stat === 'coins' && c.delta > 0 ? 'gain' : 'plain', ...(c.stat === 'status_gained' ? { status: c.name } : {}) };
   });
 }
 

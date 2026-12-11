@@ -3,8 +3,8 @@ import { fallbackIcon, type InventoryView } from '@isekai/protocol';
 import { BottomSheet, GameIcon, playText } from '../../ui/index.ts';
 import { skillArt } from '../../ui/gen-art.ts';
 import { feedbackText } from '../../ui/strings.ts';
-import { SkillDetail } from '../SelfColumn.tsx';
 import { InfoTabs, PHONE_TAB_DEFS, type InfoTab } from './InfoPanel.tsx';
+import { SkillSheet } from './PhoneSheets.tsx';
 import { useInfoSheet } from './useInfoSheet.ts';
 
 const t = playText.chat.panel;
@@ -70,18 +70,11 @@ function SkillRow({ inventory, onUse }: { inventory: InventoryView | null | unde
             aria-haspopup="dialog"
             onClick={() => setOpen(s.id)}
           >
-            <GameIcon icon={s.icon} label={s.name} size={40} fallback={fallbackIcon(s)} art={skillArt(s.name) ?? undefined} />
+            <GameIcon icon={s.icon} label={s.name} size={50} fallback={fallbackIcon(s)} art={skillArt(s.name) ?? undefined} />
           </button>
         ))}
       </div>
-      <BottomSheet open={Boolean(chosen)} onClose={() => setOpen(null)} label={chosen?.name ?? ''} returnTo={back}>
-        {chosen && (
-          <div className="skill-sheet">
-            <GameIcon icon={chosen.icon} label={chosen.name} size={64} fallback={fallbackIcon(chosen)} art={skillArt(chosen.name) ?? undefined} />
-            <SkillDetail skill={chosen} onUse={onUse} close={() => setOpen(null)} />
-          </div>
-        )}
-      </BottomSheet>
+      {chosen && <SkillSheet skills={inventory.skills} focusId={chosen.id} onUse={onUse} onClose={() => setOpen(null)} returnTo={back} />}
     </>
   );
 }
@@ -94,6 +87,7 @@ function SkillRow({ inventory, onUse }: { inventory: InventoryView | null | unde
  */
 export function MobileLayout({
   hud,
+  status,
   notices,
   feed,
   actions,
@@ -106,6 +100,8 @@ export function MobileLayout({
   /** ISK-157: the 'แผนที่' item; null / left out = none (an Astral Spirit) */
   onMap?: (() => void) | null;
   hud: ReactNode;
+  /** ISK-202: the row of status chips and warnings under the header */
+  status?: ReactNode;
   notices?: ReactNode;
   feed: ReactNode;
   actions: ReactNode;
@@ -138,10 +134,12 @@ export function MobileLayout({
   }, [sheetTab, closeSheet, menu.trigger]);
 
   return (
-    <div className="v3m" ref={frame}>
+    <div className="v3m" ref={frame} data-design="mobile-play">
       <header className="v3m-hud">{hud}</header>
+      {status}
       <div className="v3-notices">{notices}</div>
-      <main className="v3-feed v3m-feed" aria-label={playText.chat.feedMain}>
+      {/* v3-story: the feed's words, bubbles and cards are styled by it (mockup P1 and M1 are one design); v3m-feed undoes its frame */}
+      <main className="v3-story v3-feed v3m-feed" aria-label={playText.chat.feedMain}>
         {feed}
       </main>
       <footer className="v3m-bar">

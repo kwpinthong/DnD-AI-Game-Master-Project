@@ -3,7 +3,7 @@ import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 're
 import { hitChangeText } from '../../screen-models.ts';
 import investigateIcon from '../../assets/icons/action-investigate.svg';
 import { MaskIcon, VoteButtons, playText } from '../../ui/index.ts';
-import { FeedDivider, NarrationLine, NpcBubble, OwnBubble, PlayerBubble, ResultBadge, RollBadge, TypingBubble, type Under } from './Bubbles.tsx';
+import { FeedDivider, NarrationLine, NpcBubble, OwnBubble, PlayerBubble, ResultBadge, RollBadge, StatusChip, TypingBubble, type Under } from './Bubbles.tsx';
 import { changeBadges, dividerText, entryLook, shownVote } from './chat-model.ts';
 import { awaitingDialogue, npcSlots, revealBubbles, revealPhase, revealPlan, revealShare, splitBubbles, useReducedMotion, type Reveal, type RevealPhase } from './stream.ts';
 
@@ -101,6 +101,9 @@ export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledge
   };
 
   let before = '';
+  // ISK-198: a "time" entry (the new period) is its own ornament divider with the day under it; it carries the period, so the
+  // turn divider right after it (same day and period) is left out.
+  let headed = '';
   const rows: ReactNode[] = [];
   for (const e of shown) {
     const look = entryLook(e, acknowledged?.has(e.seq));
@@ -109,18 +112,33 @@ export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledge
     const view: Shown = { phase: revealPhase(reveal, now), share: revealShare(reveal, now), slot: e.npc ? slots.get(e.npc.ref) : undefined };
     if (view.phase === 'queued') continue;
     const where = `${e.day}|${e.phase}|${e.turn}|${e.place?.id ?? ''}`;
-    if (where !== before) {
+    const period = `${e.day}|${e.phase}`;
+    if (look === 'time') {
       before = where;
+      headed = period;
+    } else if (where !== before) {
+      before = where;
+      if (headed !== period) {
+        rows.push(
+          <li key={`d${e.seq}`} className="chat-item">
+            <FeedDivider text={dividerText(e, day)} />
+          </li>,
+        );
+      }
+      headed = '';
+    }
+    // The roll of our action comes before the narration that tells what it did.
+    if (e.roll && view.phase === 'done' && (look === 'narration' || look === 'omen')) {
       rows.push(
-        <li key={`d${e.seq}`} className="chat-item">
-          <FeedDivider text={dividerText(e, day)} />
+        <li key={`r${e.seq}`} className="chat-item">
+          <RollBadge roll={e.roll} />
         </li>,
       );
     }
     rows.push(
       <Fragment key={e.seq}>
         <li className="chat-item" aria-busy={view.phase !== 'done' || undefined}>
-          {entryView(e, look, view.phase === 'done' ? vote : () => null, placeId, astral, view)}
+          {entryView(e, look, view.phase === 'done' ? vote : () => null, placeId, astral, view, self)}
         </li>
         {e.seq === arrivedAfter && placeName && (
           <li className="chat-item chat-item--arrival">
@@ -178,7 +196,7 @@ export function ChatFeed({ entries, day, placeId, placeName, astral, acknowledge
   );
 }
 
-function entryView(e: RoomEntry, look: ReturnType<typeof entryLook>, vote: (entry: RoomEntry) => Under | null, placeId: string | null, astral: boolean, view: Shown): ReactNode {
+function entryView(e: RoomEntry, look: ReturnType<typeof entryLook>, vote: (entry: RoomEntry) => Under | null, placeId: string | null, astral: boolean, view: Shown, self: ChatFeedProps['self']): ReactNode {
   // Something said or seen at another place (or by the whole town): a word says where, not only the divider.
   const tag = e.kind === 'omen' ? t.chat.omen : !e.place && e.kind === 'feed' ? t.feed.town : e.place && e.place.id !== placeId && astral ? t.feed.at(e.place.name) : undefined;
   const done = view.phase === 'done';
@@ -189,12 +207,9 @@ function entryView(e: RoomEntry, look: ReturnType<typeof entryLook>, vote: (entr
     case 'narration':
     case 'omen':
       return (
-        <>
-          <NarrationLine text={text} tag={tag} note={fallback}>
-            {vote(e)}
-          </NarrationLine>
-          {e.roll && done && <RollBadge roll={e.roll} />}
-        </>
+        <NarrationLine text={text} tag={tag} note={fallback}>
+          {vote(e)}
+        </NarrationLine>
       );
     case 'clue':
       // ISK-013: found Hidden Evidence, the server's text for us alone (no votes).
@@ -222,6 +237,8 @@ function entryView(e: RoomEntry, look: ReturnType<typeof entryLook>, vote: (entr
         </NpcBubble>
       );
     case 'player-action':
+      // our own action as an entry (the boards show it in feed order): the right-hand box, like our action of this turn
+      if (self && e.actor!.name === self.name) return <OwnBubble text={e.text} self={self} />;
       return <PlayerBubble alias={e.actor!.name} text={e.text} avatarId={e.actor!.avatarId} />;
     case 'npc-reaction':
       return (
@@ -234,9 +251,7 @@ function entryView(e: RoomEntry, look: ReturnType<typeof entryLook>, vote: (entr
       return badges.length === 0 ? null : (
         <ul className="chat-center" aria-label={t.changes.label}>
           {badges.map((b, i) => (
-            <li key={i}>
-              <ResultBadge tone={b.tone}>{b.text}</ResultBadge>
-            </li>
+            <li key={i}>{b.status ? <StatusChip label={b.status} who={e.text} /> : <ResultBadge tone={b.tone}>{b.text}</ResultBadge>}</li>
           ))}
         </ul>
       );
@@ -249,7 +264,12 @@ function entryView(e: RoomEntry, look: ReturnType<typeof entryLook>, vote: (entr
       );
     case 'time':
       // GEN-145: the server's announcement of a new period, a centred line (no box, no votes).
-      return <p className="chat-time">{e.text}</p>;
+      return (
+        <div className="chat-dayhead">
+          <FeedDivider />
+          <p className="chat-time">{e.text}</p>
+        </div>
+      );
     case 'news':
       // ISK-014: the morning news, one line per item, for everyone alike (no votes).
       return (

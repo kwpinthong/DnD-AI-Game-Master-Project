@@ -21,10 +21,14 @@
     "db:backup": "pnpm --filter @isekai/server db:backup",
     "db:restore": "pnpm --filter @isekai/server db:restore",
     "assets:import": "pnpm --filter @isekai/server assets:import",
-    "eval:style": "pnpm --filter @isekai/server eval:style"
+    "eval:style": "pnpm --filter @isekai/server eval:style",
+    "design": "playwright test -c e2e/design/playwright.design.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
+    "@types/pngjs": "^6.0.5",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
     "railway": "3.17.0",
     "typescript": "7.0.2",
     "vitest": "5.1.1"

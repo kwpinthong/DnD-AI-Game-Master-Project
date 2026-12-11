@@ -1,12 +1,15 @@
-import { PHASES, fallbackIcon, weatherText, type CharacterView, type RoomState, type StatusView } from '@isekai/protocol';
-import type { CSSProperties, ReactNode, RefObject } from 'react';
+import { PHASES, TURNS_PER_PERIOD, fallbackIcon, weatherText, type CharacterView, type RoomState, type StatusView } from '@isekai/protocol';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import coinIcon from '../../assets/icons/status-coin.svg';
 import hpIcon from '../../assets/icons/status-hp.svg';
 import staminaIcon from '../../assets/icons/status-stamina.svg';
 import { injuryWord, staminaWord, topBar } from '../../screen-models.ts';
-import { Button, MaskIcon, playText } from '../../ui/index.ts';
-import { StatusChip } from '../SelfColumn.tsx';
+import { BottomSheet, Button, MaskIcon, playText } from '../../ui/index.ts';
+import { avatarArt } from '../ring-art.ts';
 import { Avatar } from './Bubbles.tsx';
+import { CharacterDetails } from './CharacterCard.tsx';
+import type { InfoData } from './InfoPanel.tsx';
+import { PhoneStatusChip } from './PhoneSheets.tsx';
 import { PERIOD_WORD, dialAngle, dialLabel } from './chat-model.ts';
 
 const t = playText.chat.hud;
@@ -90,50 +93,67 @@ const BURGER = (
   </svg>
 );
 
+const ICON = { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+const BOOK = (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 21V5" />
+  </svg>
+);
+
+/** The weather as a small icon in the date chip (ISK-196); the night is the moon of mockup P1. Its word is the aria-label. */
+function WeatherIcon({ weather, label }: { weather: RoomState['weather']; label: string }) {
+  const kind = weather?.weather;
+  const path =
+    kind === 'Clear Night' || kind === 'Dark Night' ? (
+      <path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z" />
+    ) : kind === 'Rain' ? (
+      <path d="M7 15a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 18 8.5a3.3 3.3 0 0 1-.5 6.5z M8 18l-1 3 M12 18l-1 3 M16 18l-1 3" />
+    ) : kind === 'Storm' ? (
+      <path d="M7 14a4 4 0 0 1 .5-7A5.5 5.5 0 0 1 18 7.5a3.3 3.3 0 0 1-.5 6.5z M12 14l-2 4h3l-2 4" />
+    ) : kind === 'Fog' ? (
+      <path d="M4 8h16M3 12h18M6 16h14M9 20h8" />
+    ) : kind === 'Clear' ? (
+      <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" />
+    ) : (
+      <path d="M7 17a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 18 10.5a3.3 3.3 0 0 1-.5 6.5z" />
+    );
+  return (
+    <svg {...ICON} role="img" aria-label={label}>
+      {path}
+    </svg>
+  );
+}
+
 /**
- * The thin top bar of mockup P1 (ISK-174): the game's name on the left, the day / period / turn pill in the middle, [☰]
- * on the right. Your values live in the character card; History is in the menu.
+ * The top bar of mockup P1 (ISK-196, desktop only; the phone has `CompactHudBar`): the brand and the game's name on the
+ * left, the date chip (weather as an icon in it) and [☰] on the right. The count of who sent lives with the party.
  */
 export function HudBar({ room, gameName, menuOpen, onMenu }: { room: RoomState; gameName?: string | undefined; menuOpen: boolean; onMenu: () => void }) {
   const bar = topBar(room);
   return (
     <div className="hud hud--p1" role="group" aria-label={playText.top.label}>
-      <h3 className="display hud-game">{gameName ?? playText.room}</h3>
-      <div className="hud-time hud-time--pill">
-        <span className="hud-pill">{`${bar.day} · ${PERIOD_WORD[room.phase]} · ${playText.top.turn(room.turn)}`}</span>
-        <span className="hud-time__weather">
-          <span className="sr-only">{playText.top.weather} </span>
-          {room.weather ? weatherText(room.weather) : bar.weather}
-        </span>
-        {bar.submitted && <span className="hud-sent">{bar.submitted}</span>}
+      <div className="hud-brand display">
+        {BOOK}
+        <span>{playText.top.brand}</span>
       </div>
-      <Button className="hud-burger" aria-label={playText.top.menu} aria-expanded={menuOpen} data-menu-trigger="" onClick={onMenu}>
-        {BURGER}
-      </Button>
+      <h3 className="display hud-game">{gameName ?? playText.room}</h3>
+      <div className="hud-me">
+        <span className="hud-chip">
+          <WeatherIcon weather={room.weather} label={room.weather ? weatherText(room.weather) : bar.weather} />
+          <span>{playText.top.chip(room.day, PERIOD_WORD[room.phase], room.turn)}</span>
+        </span>
+        <Button className="hud-burger" aria-label={playText.top.menu} aria-expanded={menuOpen} data-menu-trigger="" onClick={onMenu}>
+          {BURGER}
+        </Button>
+      </div>
     </div>
   );
 }
 
-/** A small bar for one of your own values in the phone's header: "label now/max" over a thin bar; the screen reader gets a meter. */
-function MiniMeter({ label, shown, meterLabel, gauge }: { label: string; shown: string; meterLabel: string; gauge: { current: number; max: number } }) {
-  const share = Math.max(0, Math.min(1, gauge.max > 0 ? gauge.current / gauge.max : 0));
-  const tone = gauge.current <= 0 ? 'spent' : gauge.current * 4 < gauge.max ? 'low' : 'ok';
-  return (
-    <span className="hud-mini">
-      <span className="hud-mini__text" aria-hidden="true">
-        {label} {shown}
-      </span>
-      <span className={`meter meter--${tone}`} role="meter" aria-label={meterLabel} aria-valuemin={0} aria-valuenow={gauge.current} aria-valuemax={gauge.max}>
-        <span className="meter__fill" style={{ '--fill': `${Math.round(share * 100)}%` } as CSSProperties} />
-      </span>
-    </span>
-  );
-}
-
 /**
- * The phone's top bar (mockup M1, ISK-178): your face, your name and a small HP / Stamina bar each, [☰]; under it your
- * status chips (a tap opens the why, M2) and the day / period / turn pill. No dial: the numbers live with the character.
- * The tabs and "ส่งแล้ว x/y" are in the menu.
+ * The phone's top bar (mockup M1, ISK-202): your face and name as one button ("รายละเอียดตัวละคร": the rest of what you know
+ * about yourself, the coins too), HP and ST in words (no bars), the date chip with the weather as an icon, and [☰] at the
+ * far right. Your status chips and the warnings are the row under it (`CompactStatusRow`); the tabs are in the menu.
  */
 export function CompactHudBar({
   room,
@@ -141,46 +161,84 @@ export function CompactHudBar({
   menuOpen,
   onMenu,
   menuRef,
+  info,
 }: {
   room: RoomState;
   character: CharacterView | null | undefined;
   menuOpen: boolean;
   onMenu: () => void;
   menuRef?: RefObject<HTMLButtonElement | null>;
+  info: InfoData;
 }) {
   const bar = topBar(room);
-  const card = playText.chat.card;
-  const drowsy: StatusView = room.you.drowsyStatus ?? { label: playText.self.drowsy, kind: 'debuff', description: '', icon: fallbackIcon({ status: 'debuff' }) };
-  const statuses = character ? (room.you.drowsy && !character.statuses.some((s) => s.label === drowsy.label) ? [...character.statuses, drowsy] : character.statuses) : [];
+  const [open, setOpen] = useState(false);
+  const who = useRef<HTMLButtonElement>(null);
+  const art = avatarArt(character?.avatarId);
+  const m = playText.chat.phone;
+  const face = (
+    <span className="hud-m1__av" aria-hidden="true">
+      {art ? <img src={art.src} srcSet={art.srcSet} alt="" /> : ([...(character?.name ?? '?')][0] ?? '?')}
+    </span>
+  );
   return (
     <div className="hud hud--m1">
-      <div className="hud-m1__top">
-        <div className="hud-m1__who" role="group" aria-label={t.label}>
-          <Avatar name={character?.name ?? '?'} own avatarId={character?.avatarId} />
-          <div className="hud-m1__id">
-            <div className="hud-m1__name display">{character?.name ?? t.loading}</div>
-            {character && (
-              <div className="hud-m1__vitals">
-                <MiniMeter label={t.hp} shown={`${character.hp.current}/${character.hp.max}`} meterLabel={card.hpMeter} gauge={character.hp} />
-                <MiniMeter label={t.stamina} shown={`${character.stamina.current}/${character.stamina.max}`} meterLabel={card.staminaMeter} gauge={character.stamina} />
-              </div>
-            )}
-          </div>
-        </div>
-        <button ref={menuRef} type="button" className="btn btn--secondary hud-burger" aria-label={playText.top.menu} aria-haspopup="dialog" aria-expanded={menuOpen} data-menu-trigger="" onClick={onMenu}>
-          {BURGER}
+      {character ? (
+        <button ref={who} type="button" className="hud-m1__who" aria-label={playText.chat.card.details} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+          {face}
+          <span className="hud-m1__id">
+            <strong className="hud-m1__name">{character.name}</strong>
+            <span className="hud-m1__vitals num">
+              <span className="hud-m1__hp">{`${t.hp} ${character.hp.current}/${character.hp.max}`}</span>
+              <span className="hud-m1__st">{`${m.staminaShort} ${character.stamina.current}/${character.stamina.max}`}</span>
+            </span>
+          </span>
         </button>
-      </div>
-      <div className="hud-m1__row">
+      ) : (
+        <div className="hud-m1__who">
+          {face}
+          <span className="hud-m1__id">
+            <strong className="hud-m1__name">{t.loading}</strong>
+          </span>
+        </div>
+      )}
+      <span className="hud-m1__date">
+        <WeatherIcon weather={room.weather} label={room.weather ? weatherText(room.weather) : bar.weather} />
+        {playText.top.chipShort(room.day, PERIOD_WORD[room.phase])}
+      </span>
+      <button ref={menuRef} type="button" className="btn btn--secondary hud-burger" aria-label={playText.top.menu} aria-haspopup="dialog" aria-expanded={menuOpen} data-menu-trigger="" onClick={onMenu}>
+        {BURGER}
+      </button>
+      {character && (
+        <BottomSheet open={open} onClose={() => setOpen(false)} label={playText.chat.card.details} returnTo={who}>
+          <CharacterDetails character={character} info={info} coins />
+        </BottomSheet>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The row under the phone's header (mockup M1, ISK-202): your status chips (a tap opens the why, M2), the warnings of the
+ * box as chips after them (`warnings`, one line: the row slides sideways when they are many), and at the right "ตา 2/2 · ส่งแล้ว 2/4".
+ */
+export function CompactStatusRow({ room, character, warnings }: { room: RoomState; character: CharacterView | null | undefined; warnings?: ReactNode }) {
+  const drowsy: StatusView = room.you.drowsyStatus ?? { label: playText.self.drowsy, kind: 'debuff', description: '', icon: fallbackIcon({ status: 'debuff' }) };
+  const statuses = character ? (room.you.drowsy && !character.statuses.some((s) => s.label === drowsy.label) ? [...character.statuses, drowsy] : character.statuses) : [];
+  const turn = playText.chat.turnBar.turn(room.turn, TURNS_PER_PERIOD);
+  const players = room.members.filter((m) => m.role === 'player').length;
+  return (
+    <div className="hud-m1__row" role="group" aria-label={playText.chat.phone.chips}>
+      <div className="hud-m1__scroll">
         {statuses.length > 0 && (
-          <ul className="play-chips hud-m1__chips" aria-label={playText.self.statuses}>
+          <ul className="hud-m1__chips" aria-label={playText.self.statuses}>
             {statuses.map((s) => (
-              <StatusChip key={s.label} status={s} />
+              <PhoneStatusChip key={s.label} status={s} />
             ))}
           </ul>
         )}
-        <span className="hud-pill hud-m1__time" role="group" aria-label={playText.top.label}>{`${bar.day} · ${PERIOD_WORD[room.phase]} · ${playText.top.turn(room.turn)}`}</span>
+        {warnings}
       </div>
+      <span className="hud-m1__turn num">{room.mode === 'single' ? turn : playText.chat.phone.turnAndSent(turn, playText.submitted(room.submittedCount, players))}</span>
     </div>
   );
 }

@@ -207,7 +207,10 @@ describe('GEN-056 play room (web)', () => {
   it('C3 / Q-195: players see how many sent, never who; your own action is shown back to you', async () => {
     const socket = await enterRoom();
     socket.receive(roomState({ members: [roomState().members[0]!, { memberId: 'm-bee', name: 'บี', role: 'player', online: true }], submittedCount: 1 }));
-    expect(within(topBar()).getByText('ส่งแล้ว 1/2')).toBeTruthy();
+    // ISK-196 / ISK-197: the count is neither in the top bar nor in the party column; the party shows the new member
+    expect(within(topBar()).queryByText(/ส่งแล้ว/)).toBeNull();
+    expect(within(screen.getByRole('region', { name: 'ปาร์ตี้' })).getByText('บี')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'ปาร์ตี้' })).queryByText(/ส่งแล้ว/)).toBeNull();
     fireEvent.click(within(topBar()).getByRole('button', { name: 'เมนู' }));
     const list = screen.getByRole('list', { name: 'ผู้เล่นในห้อง' });
     expect(within(list).getByText('บี ออนไลน์')).toBeTruthy();
@@ -640,12 +643,12 @@ describe('GEN-068 weather (web)', () => {
   it('C1: the top bar shows the period weather in Thai, with Disaster from day 5; "รอ GM" before it is picked', async () => {
     const socket = await enterRoom();
     socket.receive(roomState());
-    expect(within(topBar()).getByText('อากาศ: รอ GM')).toBeTruthy();
+    expect(within(topBar()).getByLabelText('อากาศ: รอ GM')).toBeTruthy();
     socket.receive(roomState({ weather: { weather: 'Rain', disaster: false } }));
-    expect(within(topBar()).getByText('ฝนตก')).toBeTruthy();
-    expect(within(topBar()).queryByText('อากาศ: รอ GM')).toBeNull();
+    expect(within(topBar()).getByLabelText('ฝนตก')).toBeTruthy();
+    expect(within(topBar()).queryByLabelText('อากาศ: รอ GM')).toBeNull();
     socket.receive(roomState({ day: 5, weather: { weather: 'Clear', disaster: true } }));
-    expect(within(topBar()).getByText('แดดจ้า · ภัยพิบัติ')).toBeTruthy();
+    expect(within(topBar()).getByLabelText('แดดจ้า · ภัยพิบัติ')).toBeTruthy();
   });
 });
 

@@ -71,7 +71,9 @@ describe('ISK-188', () => {
     playRoom('secret-used');
     const f = await form();
     expect((f.getByRole('button', { name: 'การกระทำลับ' }) as HTMLButtonElement).disabled).toBe(true);
-    expect(f.getByText('ใช้ลับวันนี้แล้ว รีเซ็ตเช้าวันที่ 4')).toBeTruthy();
+    // ISK-202: the warning chips of the phone are in the row under the header, not in the box's form
+    expect(f.queryByText('ใช้ลับวันนี้แล้ว รีเซ็ตเช้าวันที่ 4')).toBeNull();
+    expect(within(screen.getByRole('group', { name: 'สถานะและคำเตือน' })).getByText('ใช้ลับวันนี้แล้ว รีเซ็ตเช้าวันที่ 4')).toBeTruthy();
     fireEvent.click(f.getByRole('button', { name: 'ประเภท' }));
     expect(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'พัก (5 เหรียญ)' })).toBeTruthy();
   });

@@ -4,16 +4,17 @@ import type { GameClosure } from './GameClosed.tsx';
 import { GameSummaryPage } from './GameHistory.tsx';
 import { GmConsole } from './GmConsole.tsx';
 import { GmNarrating } from './play/GmNarrating.tsx';
-import { ActionBar, EMPTY_DRAFT, type ActionDraft } from './play/chat/ActionBar.tsx';
+import { ActionBar, ActionChips, EMPTY_DRAFT, type ActionDraft } from './play/chat/ActionBar.tsx';
 import { ChatFeed } from './play/chat/ChatFeed.tsx';
 import { DesktopLayout } from './play/chat/DesktopLayout.tsx';
 import { HitPin } from './play/chat/HitPin.tsx';
 import { CharacterCard } from './play/chat/CharacterCard.tsx';
-import { CompactHudBar, HudBar } from './play/chat/Hud.tsx';
+import { CompactHudBar, CompactStatusRow, HudBar } from './play/chat/Hud.tsx';
 import { SkillGrid } from './play/chat/SkillGrid.tsx';
 import { PartyColumn } from './play/chat/PartyColumn.tsx';
 import { InfoPanel, InfoTabBody, type InfoData } from './play/chat/InfoPanel.tsx';
 import { MobileLayout } from './play/chat/MobileLayout.tsx';
+import { TurnBar } from './play/chat/TurnBar.tsx';
 import { NpcChatBox, httpNpcChatApi } from './play/chat/NpcChat.tsx';
 import { useCompact } from './play/chat/useCompact.ts';
 import { useEntryVotes } from './play/chat/useEntryVotes.ts';
@@ -368,7 +369,8 @@ export function PlayRoom({
           <div className="play-frame" hidden={historyOpen}>
             {compact ? (
               <MobileLayout
-                hud={<CompactHudBar room={room} character={data.character} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} menuRef={menuBtn} />}
+                hud={<CompactHudBar room={room} character={data.character} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} menuRef={menuBtn} info={info} />}
+                status={<CompactStatusRow room={room} character={data.character} warnings={you.astral ? null : <ActionChips room={room} seenBy={data.seenBy} draft={draft} />} />}
                 menu={{
                   open: menuOpen,
                   onClose: () => setMenuOpen(false),
@@ -381,7 +383,7 @@ export function PlayRoom({
                 // ISK-143: [เดินทาง] / [คุย] open their box in the feed, under this sheet: the sheet steps aside first.
                 panel={(tab, close) => (
                   <>
-                    {/* ISK-178: who is in the party and how many have sent, which the phone's header no longer carries */}
+                    {/* ISK-178: who is in the party (the phone header has your own values) */}
                     {tab === 'people' && <PartyColumn room={room} selfAvatarId={data.character?.avatarId} />}
                     <InfoTabBody
                       tab={tab}
@@ -399,7 +401,8 @@ export function PlayRoom({
               <DesktopLayout
                 hud={<HudBar room={room} gameName={gameName} menuOpen={menuOpen} onMenu={() => setMenuOpen((v) => !v)} />}
                 notices={notices}
-                party={<PartyColumn room={room} selfAvatarId={data.character?.avatarId} />}
+                party={<PartyColumn room={room} character={data.character} selfAvatarId={data.character?.avatarId} />}
+                turn={<TurnBar room={room} selfAvatarId={data.character?.avatarId} />}
                 feed={feed}
                 side={
                   <>

@@ -177,6 +177,19 @@ export function Gallery({ search }: { search: string }) {
   const screens = CONTRACT_SCREENS.filter((s) => !onlyScreen || s.id === onlyScreen);
   const single = Boolean(onlyScreen && onlyScenario);
 
+  // ISK-195: `bare=1` = only the page of that frame at the full viewport (no gallery head, caption, [เปิดเดี่ยว] or mock bar),
+  // so a screenshot can be compared with a design board. The root is `data-design="screen"`.
+  const bareScenario = SCENARIOS.find((sc) => sc.id === onlyScenario);
+  if (params.get('bare') === '1' && onlyScreen && bareScenario && onlyScreen in SCREEN_VIEWS) {
+    const screenId = onlyScreen as ScreenId;
+    const view = SCREEN_VIEWS[screenId];
+    return (
+      <div className="gallery-bare" data-design="screen">
+        {view.render?.({ baseUrl: mockBaseUrl(bareScenario.id, screenId), token: MOCK_TOKEN, scenario: bareScenario.id })}
+      </div>
+    );
+  }
+
   return (
     <div className={single ? 'gallery gallery--single' : 'gallery'}>
       <header className="gallery__head">

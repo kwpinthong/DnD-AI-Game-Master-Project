@@ -51,7 +51,9 @@ export const textPairs: readonly Pair[] = [
   ['--text', '--bubble-own', 'กล่อง action ของเรา'],
   ['--text', '--bubble-npc', 'กล่องบทพูด NPC'],
   ['--highlight', '--bubble-npc', 'ชื่อ NPC บนกล่อง'],
-  ['--muted', '--bubble-own', 'ป้าย "คุณ" / "ลับ" เหนือกล่อง'],
+  ['--highlight', '--panel2', 'ISK-200 ป้าย "เหลือ/จำกัด" บนไอคอนสกิลที่ใช้แล้ว'],
+  ['--off', '--panel', 'ISK-201 ป้ายชนิดสกิล "โจมตี" ในหน้าต่างเลือกสกิล'],
+  ['--muted', '--bubble-own','ป้าย "คุณ" / "ลับ" เหนือกล่อง'],
   ['--secret', '--bubble-own', 'ป้าย "ลับ" ในกล่อง action ของเรา'],
   ['--text-soft', '--bg', 'ตัวเอียงบรรยาย / reaction บนพื้น feed'],
   ['--text-soft', '--panel', 'ป้ายผลทอย / ค่าที่เปลี่ยน บนแผง'],
@@ -68,6 +70,7 @@ export const textPairs: readonly Pair[] = [
   ['--text-soft', '--bubble-npc', '"กำลังพิมพ์…" ในกล่อง NPC'],
   // ISK-013 กล่องเบาะแส
   ['--clue', '--page', 'กล่องเบาะแส บนพื้นหลังสุด'],
+  ['--text', '--page', 'ISK-198 การ์ดทอยและแถบตา บนพื้นหลังสุด'],
   ['--clue', '--panel', 'กล่องเบาะแส (พื้นกล่อง)'],
   ['--clue', '--bg', 'กล่องเบาะแส บนพื้น feed'],
 ];
